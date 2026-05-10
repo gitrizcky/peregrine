@@ -1,0 +1,182 @@
+import { z } from "zod";
+
+export const roleSchema = z.enum(["Admin", "Member"]);
+export const issuePrioritySchema = z.enum([
+  "Urgent",
+  "High",
+  "Medium",
+  "Low",
+  "No Priority",
+]);
+export const statusTypeSchema = z.enum([
+  "backlog",
+  "started",
+  "completed",
+  "cancelled",
+]);
+export const projectStatusSchema = z.enum([
+  "Planned",
+  "In Progress",
+  "Completed",
+  "Cancelled",
+]);
+export const relationTypeSchema = z.enum([
+  "blocks",
+  "blocked_by",
+  "duplicate",
+  "related",
+]);
+
+export const userSchema = z.object({
+  id: z.string(),
+  email: z.email(),
+  name: z.string(),
+  avatarUrl: z.string().optional(),
+  timezone: z.string(),
+});
+
+export const workspaceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  createdBy: z.string(),
+});
+
+export const teamSchema = z.object({
+  id: z.string(),
+  workspaceId: z.string(),
+  name: z.string(),
+  identifier: z.string(),
+  archived: z.boolean(),
+});
+
+export const statusSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  color: z.string(),
+  type: statusTypeSchema,
+  position: z.number(),
+});
+
+export const labelSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  color: z.string(),
+});
+
+export const projectSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  description: z.string(),
+  status: projectStatusSchema,
+  leadId: z.string(),
+  targetDate: z.string(),
+});
+
+export const issueSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  projectId: z.string().nullable(),
+  identifier: z.string(),
+  title: z.string(),
+  description: z.string(),
+  statusId: z.string(),
+  priority: issuePrioritySchema,
+  assigneeId: z.string().nullable(),
+  parentId: z.string().nullable(),
+  dueDate: z.string().nullable(),
+  labelIds: z.array(z.string()),
+  createdBy: z.string(),
+  createdAt: z.string(),
+});
+
+export const issueRelationSchema = z.object({
+  id: z.string(),
+  issueId: z.string(),
+  relatedIssueId: z.string(),
+  type: relationTypeSchema,
+});
+
+export const commentSchema = z.object({
+  id: z.string(),
+  issueId: z.string(),
+  userId: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+});
+
+export const cycleSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+});
+
+export const savedFilterSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  filters: z.record(z.string(), z.string().array()),
+});
+
+export const displayPreferenceSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  teamId: z.string(),
+  view: z.enum(["list", "board", "cycle"]),
+  grouping: z.enum(["status", "assignee", "project", "none"]),
+  ordering: z.enum(["priority", "dueDate", "createdAt"]),
+  visibleProperties: z.array(
+    z.enum(["status", "labels", "assignee", "dueDate", "project", "priority", "comments"]),
+  ),
+});
+
+export const workspaceSeedSchema = z.object({
+  users: z.array(userSchema),
+  workspace: workspaceSchema,
+  teams: z.array(teamSchema),
+  statuses: z.array(statusSchema),
+  labels: z.array(labelSchema),
+  projects: z.array(projectSchema),
+  issues: z.array(issueSchema),
+  issueRelations: z.array(issueRelationSchema),
+  comments: z.array(commentSchema),
+  cycles: z.array(cycleSchema),
+  cycleIssues: z.array(z.object({ cycleId: z.string(), issueId: z.string() })),
+  savedFilters: z.array(savedFilterSchema),
+  displayPreferences: z.array(displayPreferenceSchema),
+});
+
+export type Role = z.infer<typeof roleSchema>;
+export type IssuePriority = z.infer<typeof issuePrioritySchema>;
+export type StatusType = z.infer<typeof statusTypeSchema>;
+export type ProjectStatus = z.infer<typeof projectStatusSchema>;
+export type RelationType = z.infer<typeof relationTypeSchema>;
+export type User = z.infer<typeof userSchema>;
+export type Workspace = z.infer<typeof workspaceSchema>;
+export type Team = z.infer<typeof teamSchema>;
+export type WorkflowStatus = z.infer<typeof statusSchema>;
+export type Label = z.infer<typeof labelSchema>;
+export type Project = z.infer<typeof projectSchema>;
+export type Issue = z.infer<typeof issueSchema>;
+export type IssueRelation = z.infer<typeof issueRelationSchema>;
+export type Comment = z.infer<typeof commentSchema>;
+export type Cycle = z.infer<typeof cycleSchema>;
+export type SavedFilter = z.infer<typeof savedFilterSchema>;
+export type DisplayPreference = z.infer<typeof displayPreferenceSchema>;
+export type WorkspaceSeed = z.infer<typeof workspaceSeedSchema>;
+
+export type IssueFilters = {
+  status?: string[];
+  assignee?: string[];
+  label?: string[];
+  priority?: IssuePriority[];
+  project?: string[];
+  due?: string[];
+  q?: string[];
+};

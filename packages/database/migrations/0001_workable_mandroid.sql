@@ -1,0 +1,1 @@
+ALTER TABLE "peregrine"."display_preferences" ADD COLUMN "visible_properties" jsonb DEFAULT '["status","labels","assignee","dueDate","comments"]'::jsonb NOT NULL;

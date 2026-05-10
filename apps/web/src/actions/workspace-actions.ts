@@ -1,0 +1,538 @@
+"use server";
+
+import { getDb } from "@peregrine/database";
+import {
+  comments,
+  cycleIssues,
+  cycles,
+  displayPreferences,
+  issues,
+  issueRelations,
+  labels,
+  projects,
+  savedFilters,
+  statuses,
+  teams,
+} from "@peregrine/database/schema";
+import type { IssuePriority, ProjectStatus, RelationType, StatusType } from "@peregrine/types";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/server/auth";
+import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
+
+export async function createIssueAction(input: {
+  teamId: string;
+  title: string;
+  priority: IssuePriority;
+  statusId: string;
+  assigneeId?: string | null;
+  projectId?: string | null;
+  dueDate?: string | null;
+  parentId?: string | null;
+}) {
+  const user = await requireUser();
+  const db = getDb();
+
+  const issue = await db.transaction(async (tx) => {
+    const [team] = await tx
+      .select({ id: teams.id, identifier: teams.identifier, nextIssueNumber: teams.nextIssueNumber })
+      .from(teams)
+      .where(eq(teams.id, input.teamId))
+      .for("update")
+      .limit(1);
+
+    if (!team) {
+      throw new Error("Team not found.");
+    }
+
+    if (input.parentId) {
+      const [parent] = await tx
+        .select({ id: issues.id, teamId: issues.teamId, parentId: issues.parentId })
+        .from(issues)
+        .where(eq(issues.id, input.parentId))
+        .limit(1);
+
+      if (!parent || parent.teamId !== input.teamId || parent.parentId) {
+        throw new Error("Sub-issues can only be one level deep and must belong to the same team.");
+      }
+    }
+
+    const sequenceNumber = team.nextIssueNumber;
+    const identifier = `${team.identifier}-${sequenceNumber}`;
+
+    await tx
+      .update(teams)
+      .set({ nextIssueNumber: sequenceNumber + 1 })
+      .where(eq(teams.id, team.id));
+
+    const [createdIssue] = await tx
+      .insert(issues)
+      .values({
+        teamId: input.teamId,
+        projectId: input.projectId ?? null,
+        identifier,
+        sequenceNumber,
+        title: input.title,
+        statusId: input.statusId,
+        priority: input.priority,
+        assigneeId: input.assigneeId ?? null,
+        parentId: input.parentId ?? null,
+        dueDate: input.dueDate ?? null,
+        createdBy: user.id,
+      })
+      .returning();
+
+    return createdIssue;
+  });
+
+  revalidatePath("/", "layout");
+  return serializeIssue(issue);
+}
+
+export async function updateIssueAction(
+  issueId: string,
+  patch: Partial<{
+    title: string;
+    description: string;
+    statusId: string;
+    priority: IssuePriority;
+    assigneeId: string | null;
+    projectId: string | null;
+    dueDate: string | null;
+    labelIds: string[];
+    parentId: string | null;
+  }>,
+) {
+  await requireUser();
+
+  const [issue] = await getDb()
+    .update(issues)
+    .set(patch)
+    .where(eq(issues.id, issueId))
+    .returning();
+
+  revalidatePath("/", "layout");
+  return issue ? serializeIssue(issue) : null;
+}
+
+export async function deleteIssueAction(issueId: string) {
+  await requireUser();
+  await getDb().transaction(async (tx) => {
+    await tx.delete(comments).where(eq(comments.issueId, issueId));
+    await tx.delete(cycleIssues).where(eq(cycleIssues.issueId, issueId));
+    await tx
+      .delete(issueRelations)
+      .where(or(eq(issueRelations.issueId, issueId), eq(issueRelations.relatedIssueId, issueId)));
+    await tx.update(issues).set({ parentId: null }).where(eq(issues.parentId, issueId));
+    await tx.delete(issues).where(eq(issues.id, issueId));
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function addCommentAction(issueId: string, body: string) {
+  const user = await requireUser();
+  const trimmed = body.trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  const [comment] = await getDb()
+    .insert(comments)
+    .values({
+      issueId,
+      userId: user.id,
+      body: trimmed,
+    })
+    .returning();
+
+  revalidatePath("/", "layout");
+
+  return {
+    id: comment.id,
+    issueId: comment.issueId,
+    userId: comment.userId,
+    body: comment.body,
+    createdAt: comment.createdAt.toISOString(),
+  };
+}
+
+export async function deleteCommentAction(commentId: string) {
+  await requireUser();
+  await getDb().delete(comments).where(eq(comments.id, commentId));
+  revalidatePath("/", "layout");
+}
+
+export async function saveFilterAction(teamId: string, name: string, filters: Record<string, string[]>) {
+  const user = await requireUser();
+
+  const [savedFilter] = await getDb()
+    .insert(savedFilters)
+    .values({
+      userId: user.id,
+      teamId,
+      name,
+      filterJson: filters,
+    })
+    .onConflictDoUpdate({
+      target: [savedFilters.userId, savedFilters.teamId, savedFilters.name],
+      set: { filterJson: filters },
+    })
+    .returning();
+
+  revalidatePath("/", "layout");
+  return {
+    id: savedFilter.id,
+    userId: savedFilter.userId,
+    teamId: savedFilter.teamId,
+    name: savedFilter.name,
+    filters: savedFilter.filterJson,
+  };
+}
+
+export async function createTeamAction(workspaceId: string, name: string, identifier: string) {
+  await requireUser();
+  const result = await getDb().transaction(async (tx) => {
+    const [createdTeam] = await tx.insert(teams).values({ workspaceId, name, identifier }).returning();
+    const createdStatuses = await tx
+      .insert(statuses)
+      .values(defaultStatuses.map((status) => ({ ...status, teamId: createdTeam.id })))
+      .returning();
+    const createdLabels = await tx
+      .insert(labels)
+      .values(defaultLabels.map((label) => ({ ...label, teamId: createdTeam.id })))
+      .returning();
+    return { team: createdTeam, statuses: createdStatuses, labels: createdLabels };
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function updateTeamAction(
+  teamId: string,
+  patch: { name?: string; identifier?: string; archived?: boolean },
+) {
+  await requireUser();
+  const [team] = await getDb().update(teams).set(patch).where(eq(teams.id, teamId)).returning();
+  revalidatePath("/", "layout");
+  return team;
+}
+
+export async function createStatusAction(input: {
+  teamId: string;
+  name: string;
+  color: string;
+  type: StatusType;
+}) {
+  await requireUser();
+  const db = getDb();
+  const [{ position }] = await db
+    .select({ position: sql<number>`coalesce(max(${statuses.position}), -1) + 1` })
+    .from(statuses)
+    .where(eq(statuses.teamId, input.teamId));
+  const [status] = await db.insert(statuses).values({ ...input, position }).returning();
+  revalidatePath("/", "layout");
+  return status;
+}
+
+export async function updateStatusAction(
+  statusId: string,
+  patch: Partial<{
+    name: string;
+    color: string;
+    type: StatusType;
+  }>,
+) {
+  await requireUser();
+  const [status] = await getDb().update(statuses).set(patch).where(eq(statuses.id, statusId)).returning();
+  revalidatePath("/", "layout");
+  return status;
+}
+
+export async function deleteStatusAction(statusId: string) {
+  await requireUser();
+  const [issue] = await getDb().select({ id: issues.id }).from(issues).where(eq(issues.statusId, statusId)).limit(1);
+
+  if (issue) {
+    throw new Error("Cannot delete a status while issues still use it.");
+  }
+
+  await getDb().delete(statuses).where(eq(statuses.id, statusId));
+  revalidatePath("/", "layout");
+}
+
+export async function createLabelAction(teamId: string, name: string, color: string) {
+  await requireUser();
+  const [label] = await getDb().insert(labels).values({ teamId, name, color }).returning();
+  revalidatePath("/", "layout");
+  return label;
+}
+
+export async function updateLabelAction(labelId: string, patch: { name?: string; color?: string }) {
+  await requireUser();
+  const [label] = await getDb().update(labels).set(patch).where(eq(labels.id, labelId)).returning();
+  revalidatePath("/", "layout");
+  return label;
+}
+
+export async function deleteLabelAction(labelId: string) {
+  await requireUser();
+  const db = getDb();
+
+  await db.transaction(async (tx) => {
+    const labeledIssues = await tx.select().from(issues);
+    await Promise.all(
+      labeledIssues
+        .filter((issue) => issue.labelIds.includes(labelId))
+        .map((issue) =>
+          tx
+            .update(issues)
+            .set({ labelIds: issue.labelIds.filter((candidate) => candidate !== labelId) })
+            .where(eq(issues.id, issue.id)),
+        ),
+    );
+    await tx.delete(labels).where(eq(labels.id, labelId));
+  });
+
+  revalidatePath("/", "layout");
+}
+
+export async function createProjectAction(input: {
+  teamId: string;
+  name: string;
+  description: string;
+  status: ProjectStatus;
+  leadId: string;
+  targetDate: string;
+}) {
+  await requireUser();
+  const [project] = await getDb().insert(projects).values(input).returning();
+  revalidatePath("/", "layout");
+  return project;
+}
+
+export async function updateProjectAction(
+  projectId: string,
+  patch: Partial<{
+    name: string;
+    description: string;
+    status: ProjectStatus;
+    leadId: string;
+    targetDate: string;
+  }>,
+) {
+  await requireUser();
+  const [project] = await getDb().update(projects).set(patch).where(eq(projects.id, projectId)).returning();
+  revalidatePath("/", "layout");
+  return project;
+}
+
+export async function deleteProjectAction(projectId: string) {
+  await requireUser();
+  await getDb().transaction(async (tx) => {
+    await tx.update(issues).set({ projectId: null }).where(eq(issues.projectId, projectId));
+    await tx.delete(projects).where(eq(projects.id, projectId));
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function createCycleAction(input: {
+  teamId: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+}) {
+  await requireUser();
+  const [cycle] = await getDb().insert(cycles).values(input).returning();
+  revalidatePath("/", "layout");
+  return cycle;
+}
+
+export async function updateCycleAction(
+  cycleId: string,
+  patch: Partial<{
+    name: string;
+    startsAt: string;
+    endsAt: string;
+  }>,
+) {
+  await requireUser();
+  const [cycle] = await getDb().update(cycles).set(patch).where(eq(cycles.id, cycleId)).returning();
+  revalidatePath("/", "layout");
+  return cycle;
+}
+
+export async function deleteCycleAction(cycleId: string) {
+  await requireUser();
+  await getDb().transaction(async (tx) => {
+    await tx.delete(cycleIssues).where(eq(cycleIssues.cycleId, cycleId));
+    await tx.delete(cycles).where(eq(cycles.id, cycleId));
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function addIssueToCycleAction(cycleId: string, issueId: string) {
+  await requireUser();
+  await getDb()
+    .insert(cycleIssues)
+    .values({ cycleId, issueId })
+    .onConflictDoNothing();
+  revalidatePath("/", "layout");
+}
+
+export async function removeIssueFromCycleAction(cycleId: string, issueId: string) {
+  await requireUser();
+  await getDb()
+    .delete(cycleIssues)
+    .where(and(eq(cycleIssues.cycleId, cycleId), eq(cycleIssues.issueId, issueId)));
+  revalidatePath("/", "layout");
+}
+
+export async function createIssueRelationAction(input: {
+  issueId: string;
+  relatedIssueId: string;
+  type: RelationType;
+}) {
+  await requireUser();
+
+  if (input.issueId === input.relatedIssueId) {
+    throw new Error("An issue cannot be related to itself.");
+  }
+
+  const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(issueRelations)
+    .where(
+      and(
+        eq(issueRelations.issueId, input.issueId),
+        eq(issueRelations.relatedIssueId, input.relatedIssueId),
+        eq(issueRelations.type, input.type),
+      ),
+    )
+    .limit(1);
+
+  if (existing) {
+    return existing;
+  }
+
+  const [relation] = await db.insert(issueRelations).values(input).returning();
+  revalidatePath("/", "layout");
+  return relation;
+}
+
+export async function deleteIssueRelationAction(relationId: string) {
+  await requireUser();
+  await getDb().delete(issueRelations).where(eq(issueRelations.id, relationId));
+  revalidatePath("/", "layout");
+}
+
+export async function bulkUpdateIssuesAction(
+  issueIds: string[],
+  patch: Partial<{
+    statusId: string;
+    priority: IssuePriority;
+    assigneeId: string | null;
+    projectId: string | null;
+    dueDate: string | null;
+  }>,
+) {
+  await requireUser();
+
+  if (!issueIds.length) {
+    return [];
+  }
+
+  const updatedIssues = await getDb().update(issues).set(patch).where(inArray(issues.id, issueIds)).returning();
+  revalidatePath("/", "layout");
+  return updatedIssues.map(serializeIssue);
+}
+
+export async function bulkDeleteIssuesAction(issueIds: string[]) {
+  await requireUser();
+
+  if (!issueIds.length) {
+    return;
+  }
+
+  await getDb().transaction(async (tx) => {
+    await tx.delete(comments).where(inArray(comments.issueId, issueIds));
+    await tx.delete(cycleIssues).where(inArray(cycleIssues.issueId, issueIds));
+    await tx
+      .delete(issueRelations)
+      .where(or(inArray(issueRelations.issueId, issueIds), inArray(issueRelations.relatedIssueId, issueIds)));
+    await tx.update(issues).set({ parentId: null }).where(inArray(issues.parentId, issueIds));
+    await tx.delete(issues).where(inArray(issues.id, issueIds));
+  });
+
+  revalidatePath("/", "layout");
+}
+
+export async function updateDisplayPreferenceAction(input: {
+  teamId: string;
+  view: "list" | "board" | "cycle";
+  grouping: "status" | "assignee" | "project" | "none";
+  ordering: "priority" | "dueDate" | "createdAt";
+  visibleProperties: string[];
+}) {
+  const user = await requireUser();
+  const [preference] = await getDb()
+    .insert(displayPreferences)
+    .values({
+      userId: user.id,
+      teamId: input.teamId,
+      view: input.view,
+      grouping: input.grouping,
+      ordering: input.ordering,
+      visibleProperties: input.visibleProperties,
+    })
+    .onConflictDoUpdate({
+      target: [displayPreferences.userId, displayPreferences.teamId],
+      set: {
+        view: input.view,
+        grouping: input.grouping,
+        ordering: input.ordering,
+        visibleProperties: input.visibleProperties,
+      },
+    })
+    .returning();
+
+  revalidatePath("/", "layout");
+
+  return {
+    id: preference.id,
+    userId: preference.userId,
+    teamId: preference.teamId,
+    view: preference.view as "list" | "board" | "cycle",
+    grouping: preference.grouping as "status" | "assignee" | "project" | "none",
+    ordering: preference.ordering as "priority" | "dueDate" | "createdAt",
+    visibleProperties: preference.visibleProperties as (
+      | "status"
+      | "labels"
+      | "assignee"
+      | "dueDate"
+      | "project"
+      | "priority"
+      | "comments"
+    )[],
+  };
+}
+
+function serializeIssue(issue: typeof issues.$inferSelect) {
+  return {
+    id: issue.id,
+    teamId: issue.teamId,
+    projectId: issue.projectId,
+    identifier: issue.identifier,
+    title: issue.title,
+    description: issue.description,
+    statusId: issue.statusId,
+    priority: issue.priority,
+    assigneeId: issue.assigneeId,
+    parentId: issue.parentId,
+    dueDate: issue.dueDate,
+    labelIds: issue.labelIds,
+    createdBy: issue.createdBy,
+    createdAt: issue.createdAt.toISOString(),
+  };
+}

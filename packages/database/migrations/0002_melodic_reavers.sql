@@ -1,0 +1,4 @@
+ALTER TABLE "peregrine"."issues" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('simple', coalesce("identifier", '')), 'A') || setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("description", '')), 'B')) STORED;--> statement-breakpoint
+ALTER TABLE "peregrine"."projects" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('english', coalesce("name", '')), 'A') || setweight(to_tsvector('english', coalesce("description", '')), 'B')) STORED;--> statement-breakpoint
+CREATE INDEX "issues_search_vector_idx" ON "peregrine"."issues" USING gin ("search_vector");--> statement-breakpoint
+CREATE INDEX "projects_search_vector_idx" ON "peregrine"."projects" USING gin ("search_vector");
