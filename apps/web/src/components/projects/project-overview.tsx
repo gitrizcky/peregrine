@@ -36,8 +36,8 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
-    <div className="h-full overflow-auto">
-      <div className="linear-panel flex items-center gap-2 border-b px-4 py-3">
+    <div className="workspace-scroll h-full overflow-auto">
+      <div className="linear-panel sticky top-0 z-20 flex items-center gap-2 border-b px-3 py-3 sm:px-4">
         <div>
           <h2 className="text-sm font-medium">Projects</h2>
           <p className="text-xs text-muted-foreground">{teamProjects.length} tracked initiatives</p>
@@ -62,16 +62,16 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
         </Dialog>
       </div>
 
-      <div className="grid gap-3 p-4 xl:grid-cols-2">
+      <div className="grid gap-3 p-3 sm:p-4 xl:grid-cols-2">
         {teamProjects.map((project) => {
           const progress = projectProgress(project, issues, statuses);
           const projectIssues = issues.filter((issue) => issue.projectId === project.id);
           const lead = users.find((user) => user.id === project.leadId);
 
           return (
-            <article key={project.id} className="rounded-md border border-border/70 bg-card p-4">
+            <article key={project.id} className="rounded-lg border border-border/70 bg-card/90 p-4 shadow-sm">
               <div className="flex items-start gap-3">
-                <div className="grid size-10 place-items-center rounded-md bg-primary/15 text-primary">
+                <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
                   {project.name.slice(0, 2)}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                       {project.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{project.description}</p>
+                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{project.description}</p>
                 </div>
                 <ProjectActions
                   project={project}
@@ -96,7 +96,7 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
               </div>
               <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                 <span>{progress}% completed</span>
-                <span>{projectIssues.length} linked issues</span>
+                <span>{projectIssues.length} linked tasks</span>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -110,7 +110,7 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                 </span>
               </div>
 
-              <div className="mt-4 divide-y divide-border/70 rounded-md border border-border/70">
+              <div className="mt-4 divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-background/45">
                 {projectIssues.slice(0, 5).map((issue) => (
                   <Button
                     key={issue.id}
@@ -123,7 +123,7 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                   </Button>
                 ))}
                 {!projectIssues.length && (
-                  <div className="px-3 py-4 text-sm text-muted-foreground">No linked issues.</div>
+                  <div className="px-3 py-4 text-sm text-muted-foreground">No linked tasks.</div>
                 )}
               </div>
             </article>

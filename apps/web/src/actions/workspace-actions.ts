@@ -12,24 +12,31 @@ import {
   projects,
   savedFilters,
   statuses,
+  teamMembers,
   teams,
+  users,
+  workspaceMembers,
 } from "@peregrine/database/schema";
-import type { IssuePriority, ProjectStatus, RelationType, StatusType } from "@peregrine/types";
+import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } from "@peregrine/types";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/server/auth";
 import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
 
-export async function createIssueAction(input: {
+type CreateIssueInput = {
   teamId: string;
   title: string;
+  description?: string;
   priority: IssuePriority;
   statusId: string;
   assigneeId?: string | null;
   projectId?: string | null;
   dueDate?: string | null;
+  labelIds?: string[];
   parentId?: string | null;
-}) {
+};
+
+export async function createIssueAction(input: CreateIssueInput) {
   const user = await requireUser();
   const db = getDb();
 
@@ -53,7 +60,7 @@ export async function createIssueAction(input: {
         .limit(1);
 
       if (!parent || parent.teamId !== input.teamId || parent.parentId) {
-        throw new Error("Sub-issues can only be one level deep and must belong to the same team.");
+        throw new Error("Sub-tasks can only be one level deep and must belong to the same team.");
       }
     }
 
@@ -73,11 +80,13 @@ export async function createIssueAction(input: {
         identifier,
         sequenceNumber,
         title: input.title,
+        description: input.description ?? "",
         statusId: input.statusId,
         priority: input.priority,
         assigneeId: input.assigneeId ?? null,
         parentId: input.parentId ?? null,
         dueDate: input.dueDate ?? null,
+        labelIds: input.labelIds ?? [],
         createdBy: user.id,
       })
       .returning();
@@ -87,6 +96,78 @@ export async function createIssueAction(input: {
 
   revalidatePath("/", "layout");
   return serializeIssue(issue);
+}
+
+export async function createIssueWithSubIssueAction(input: {
+  issue: CreateIssueInput;
+  subIssue: Omit<CreateIssueInput, "teamId" | "parentId">;
+}) {
+  const user = await requireUser();
+  const db = getDb();
+
+  const createdIssues = await db.transaction(async (tx) => {
+    const [team] = await tx
+      .select({ id: teams.id, identifier: teams.identifier, nextIssueNumber: teams.nextIssueNumber })
+      .from(teams)
+      .where(eq(teams.id, input.issue.teamId))
+      .for("update")
+      .limit(1);
+
+    if (!team) {
+      throw new Error("Team not found.");
+    }
+
+    const parentSequenceNumber = team.nextIssueNumber;
+    const childSequenceNumber = parentSequenceNumber + 1;
+
+    await tx
+      .update(teams)
+      .set({ nextIssueNumber: childSequenceNumber + 1 })
+      .where(eq(teams.id, team.id));
+
+    const [createdIssue] = await tx
+      .insert(issues)
+      .values({
+        teamId: input.issue.teamId,
+        projectId: input.issue.projectId ?? null,
+        identifier: `${team.identifier}-${parentSequenceNumber}`,
+        sequenceNumber: parentSequenceNumber,
+        title: input.issue.title,
+        description: input.issue.description ?? "",
+        statusId: input.issue.statusId,
+        priority: input.issue.priority,
+        assigneeId: input.issue.assigneeId ?? null,
+        parentId: null,
+        dueDate: input.issue.dueDate ?? null,
+        labelIds: input.issue.labelIds ?? [],
+        createdBy: user.id,
+      })
+      .returning();
+
+    const [createdSubIssue] = await tx
+      .insert(issues)
+      .values({
+        teamId: input.issue.teamId,
+        projectId: input.subIssue.projectId ?? null,
+        identifier: `${team.identifier}-${childSequenceNumber}`,
+        sequenceNumber: childSequenceNumber,
+        title: input.subIssue.title,
+        description: input.subIssue.description ?? "",
+        statusId: input.subIssue.statusId,
+        priority: input.subIssue.priority,
+        assigneeId: input.subIssue.assigneeId ?? null,
+        parentId: createdIssue.id,
+        dueDate: input.subIssue.dueDate ?? null,
+        labelIds: input.subIssue.labelIds ?? [],
+        createdBy: user.id,
+      })
+      .returning();
+
+    return [createdIssue, createdSubIssue];
+  });
+
+  revalidatePath("/", "layout");
+  return createdIssues.map(serializeIssue);
 }
 
 export async function updateIssueAction(
@@ -191,9 +272,13 @@ export async function saveFilterAction(teamId: string, name: string, filters: Re
 }
 
 export async function createTeamAction(workspaceId: string, name: string, identifier: string) {
-  await requireUser();
+  const user = await requireUser();
   const result = await getDb().transaction(async (tx) => {
     const [createdTeam] = await tx.insert(teams).values({ workspaceId, name, identifier }).returning();
+    const [createdTeamMember] = await tx
+      .insert(teamMembers)
+      .values({ teamId: createdTeam.id, userId: user.id, role: "Admin" })
+      .returning();
     const createdStatuses = await tx
       .insert(statuses)
       .values(defaultStatuses.map((status) => ({ ...status, teamId: createdTeam.id })))
@@ -202,8 +287,85 @@ export async function createTeamAction(workspaceId: string, name: string, identi
       .insert(labels)
       .values(defaultLabels.map((label) => ({ ...label, teamId: createdTeam.id })))
       .returning();
-    return { team: createdTeam, statuses: createdStatuses, labels: createdLabels };
+    return { team: createdTeam, teamMember: createdTeamMember, statuses: createdStatuses, labels: createdLabels };
   });
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function inviteTeamMemberAction(input: {
+  teamId: string;
+  name: string;
+  email: string;
+  role?: Role;
+}) {
+  const currentUser = await requireUser();
+  const email = input.email.trim().toLowerCase();
+  const name = input.name.trim();
+  const role = input.role ?? "Member";
+
+  if (!email || !name) {
+    throw new Error("Name and email are required to invite a teammate.");
+  }
+
+  const db = getDb();
+  const [team] = await db
+    .select({ id: teams.id, workspaceId: teams.workspaceId })
+    .from(teams)
+    .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, teams.workspaceId))
+    .where(and(eq(teams.id, input.teamId), eq(workspaceMembers.userId, currentUser.id)))
+    .limit(1);
+
+  if (!team) {
+    throw new Error("Team not found.");
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const [existingUser] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
+    const user =
+      existingUser ??
+      (
+        await tx
+          .insert(users)
+          .values({
+            email,
+            name,
+            avatarUrl: initials(name),
+            timezone: "UTC",
+          })
+          .returning()
+      )[0];
+
+    await tx
+      .insert(workspaceMembers)
+      .values({ workspaceId: team.workspaceId, userId: user.id, role })
+      .onConflictDoNothing();
+
+    const [teamMember] = await tx
+      .insert(teamMembers)
+      .values({ teamId: team.id, userId: user.id, role })
+      .onConflictDoUpdate({
+        target: [teamMembers.teamId, teamMembers.userId],
+        set: { role },
+      })
+      .returning();
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        avatarUrl: user.avatarUrl ?? initials(user.name),
+        timezone: user.timezone,
+      },
+      teamMember: {
+        teamId: teamMember.teamId,
+        userId: teamMember.userId,
+        role: teamMember.role,
+      },
+    };
+  });
+
   revalidatePath("/", "layout");
   return result;
 }
@@ -254,7 +416,7 @@ export async function deleteStatusAction(statusId: string) {
   const [issue] = await getDb().select({ id: issues.id }).from(issues).where(eq(issues.statusId, statusId)).limit(1);
 
   if (issue) {
-    throw new Error("Cannot delete a status while issues still use it.");
+    throw new Error("Cannot delete a status while tasks still use it.");
   }
 
   await getDb().delete(statuses).where(eq(statuses.id, statusId));
@@ -396,7 +558,7 @@ export async function createIssueRelationAction(input: {
   await requireUser();
 
   if (input.issueId === input.relatedIssueId) {
-    throw new Error("An issue cannot be related to itself.");
+    throw new Error("A task cannot be related to itself.");
   }
 
   const db = getDb();
@@ -535,4 +697,13 @@ function serializeIssue(issue: typeof issues.$inferSelect) {
     createdBy: issue.createdBy,
     createdAt: issue.createdAt.toISOString(),
   };
+}
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }

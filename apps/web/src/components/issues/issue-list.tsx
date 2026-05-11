@@ -33,6 +33,7 @@ export function IssueList({
   const statuses = useWorkspaceStore((state) => state.statuses);
   const labels = useWorkspaceStore((state) => state.labels);
   const users = useWorkspaceStore((state) => state.users);
+  const teamMembers = useWorkspaceStore((state) => state.teamMembers);
   const projects = useWorkspaceStore((state) => state.projects);
   const displayPreferences = useWorkspaceStore((state) => state.displayPreferences);
   const currentUserId = useWorkspaceStore((state) => state.currentUserId);
@@ -53,6 +54,11 @@ export function IssueList({
   const scopedStatuses = teamId
     ? statuses.filter((status) => status.teamId === teamId)
     : statuses;
+  const scopedUserIds = new Set(
+    teamId ? teamMembers.filter((member) => member.teamId === teamId).map((member) => member.userId) : [],
+  );
+  const teamScopedUsers = teamId ? users.filter((user) => scopedUserIds.has(user.id)) : users;
+  const scopedUsers = teamScopedUsers.length ? teamScopedUsers : users;
   const visibleIssues = useMemo(() => {
     const base = issues.filter((issue) => {
       if (teamId && issue.teamId !== teamId) return false;
@@ -88,6 +94,12 @@ export function IssueList({
   const firstTeamId = teamId ?? visibleIssues[0]?.teamId ?? "eng";
   const selectedIssueSet = new Set(selectedIds);
   const allVisibleSelected = visibleIssues.length > 0 && visibleIssues.every((issue) => selectedIssueSet.has(issue.id));
+  const selectedTeamId = visibleIssues.find((issue) => selectedIssueSet.has(issue.id))?.teamId ?? teamId;
+  const selectedTeamUserIds = new Set(
+    selectedTeamId ? teamMembers.filter((member) => member.teamId === selectedTeamId).map((member) => member.userId) : [],
+  );
+  const selectedAssignableUsers = selectedTeamId ? users.filter((user) => selectedTeamUserIds.has(user.id)) : users;
+  const selectedTeamUsers = selectedAssignableUsers.length ? selectedAssignableUsers : users;
 
   function toggleSelected(issueId: string) {
     setSelectedIds((current) =>
@@ -101,8 +113,8 @@ export function IssueList({
 
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <div className="linear-panel flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
-        <div className="flex min-w-[260px] flex-1 items-center gap-2">
+      <div className="linear-panel flex shrink-0 flex-col gap-3 border-b px-3 py-3 sm:px-4 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -112,74 +124,76 @@ export function IssueList({
             placeholder="Filter by title, ID, description, or status"
             className="h-9 bg-white/[0.03]"
           />
-          <Button type="button" size="sm" variant="secondary" onClick={applySearch}>
+          <Button type="button" size="sm" variant="secondary" className="shrink-0" onClick={applySearch}>
             Search
           </Button>
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-2">
-              <Filter className="size-4" />
-              Filters
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel>Status</DropdownMenuLabel>
-            {scopedStatuses.map((status) => (
-              <DropdownMenuCheckboxItem
-                key={status.id}
-                checked={filters.status?.includes(status.id) ?? false}
-                onCheckedChange={() => toggleFilter("status", status.id)}
-              >
-                {status.name}
-              </DropdownMenuCheckboxItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Assignee</DropdownMenuLabel>
-            {users.map((user) => (
-              <DropdownMenuCheckboxItem
-                key={user.id}
-                checked={filters.assignee?.includes(user.id) ?? false}
-                onCheckedChange={() => toggleFilter("assignee", user.id)}
-              >
-                {user.name}
-              </DropdownMenuCheckboxItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Label</DropdownMenuLabel>
-            {labels
-              .filter((label) => !teamId || label.teamId === teamId)
-              .map((label) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="gap-2">
+                <Filter className="size-4" />
+                Filters
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Status</DropdownMenuLabel>
+              {scopedStatuses.map((status) => (
                 <DropdownMenuCheckboxItem
-                  key={label.id}
-                  checked={filters.label?.includes(label.id) ?? false}
-                  onCheckedChange={() => toggleFilter("label", label.id)}
+                  key={status.id}
+                  checked={filters.status?.includes(status.id) ?? false}
+                  onCheckedChange={() => toggleFilter("status", status.id)}
                 >
-                  {label.name}
+                  {status.name}
                 </DropdownMenuCheckboxItem>
               ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Assignee</DropdownMenuLabel>
+              {scopedUsers.map((user) => (
+                <DropdownMenuCheckboxItem
+                  key={user.id}
+                  checked={filters.assignee?.includes(user.id) ?? false}
+                  onCheckedChange={() => toggleFilter("assignee", user.id)}
+                >
+                  {user.name}
+                </DropdownMenuCheckboxItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Label</DropdownMenuLabel>
+              {labels
+                .filter((label) => !teamId || label.teamId === teamId)
+                .map((label) => (
+                  <DropdownMenuCheckboxItem
+                    key={label.id}
+                    checked={filters.label?.includes(label.id) ?? false}
+                    onCheckedChange={() => toggleFilter("label", label.id)}
+                  >
+                    {label.name}
+                  </DropdownMenuCheckboxItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-2"
-          onClick={() => saveFilter(firstTeamId, "Saved view", filters)}
-        >
-          <Save className="size-4" />
-          Save
-        </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-2"
+            onClick={() => saveFilter(firstTeamId, "Saved view", filters)}
+          >
+            <Save className="size-4" />
+            Save
+          </Button>
 
-        <Badge variant="secondary" className="gap-1">
-          <Check className="size-3" />
-          {visibleIssues.length} issues
-        </Badge>
+          <Badge variant="secondary" className="gap-1 rounded-md">
+            <Check className="size-3" />
+            {visibleIssues.length} tasks
+          </Badge>
+        </div>
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="linear-panel flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+        <div className="linear-panel flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-4">
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
@@ -226,7 +240,7 @@ export function IssueList({
               >
                 Unassigned
               </DropdownMenuItem>
-              {users.map((user) => (
+              {selectedTeamUsers.map((user) => (
                 <DropdownMenuItem
                   key={user.id}
                   onClick={() => {
@@ -285,7 +299,7 @@ export function IssueList({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="workspace-scroll min-h-0 flex-1 overflow-auto">
         <div className="divide-y divide-border/70">
           {groupedIssues.map((group) => (
             <div key={group.key}>
@@ -310,7 +324,7 @@ export function IssueList({
         </div>
         {!visibleIssues.length && (
           <div className="grid h-72 place-items-center text-sm text-muted-foreground">
-            No issues match this view.
+            No tasks match this view.
           </div>
         )}
       </div>
@@ -343,7 +357,7 @@ function groupIssues(
   },
 ) {
   if (grouping === "none") {
-    return [{ key: "all", label: "All issues", issues }];
+    return [{ key: "all", label: "All tasks", issues }];
   }
 
   const groupMap = new Map<string, { key: string; label: string; issues: typeof issues }>();

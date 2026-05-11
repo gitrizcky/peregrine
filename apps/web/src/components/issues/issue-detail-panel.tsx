@@ -25,6 +25,7 @@ export function IssueDetailPanel() {
   const statuses = useWorkspaceStore((state) => state.statuses);
   const labels = useWorkspaceStore((state) => state.labels);
   const users = useWorkspaceStore((state) => state.users);
+  const teamMembers = useWorkspaceStore((state) => state.teamMembers);
   const projects = useWorkspaceStore((state) => state.projects);
   const comments = useWorkspaceStore((state) => state.comments);
   const issueRelations = useWorkspaceStore((state) => state.issueRelations);
@@ -41,6 +42,11 @@ export function IssueDetailPanel() {
   const issue = issues.find((candidate) => candidate.id === selectedIssueId);
   const status = issue ? statuses.find((candidate) => candidate.id === issue.statusId) : null;
   const teamStatuses = issue ? statuses.filter((candidate) => candidate.teamId === issue.teamId) : [];
+  const teamUserIds = new Set(
+    issue ? teamMembers.filter((member) => member.teamId === issue.teamId).map((member) => member.userId) : [],
+  );
+  const assignableUsers = users.filter((user) => teamUserIds.has(user.id));
+  const teamUsers = assignableUsers.length ? assignableUsers : users;
   const assignee = issue ? users.find((user) => user.id === issue.assigneeId) : null;
   const project = issue ? projects.find((candidate) => candidate.id === issue.projectId) : null;
   const issueLabels = issue ? labels.filter((label) => issue.labelIds.includes(label.id)) : [];
@@ -79,27 +85,34 @@ export function IssueDetailPanel() {
   if (!issue) {
     return (
       <aside className="linear-panel hidden w-[440px] shrink-0 border-l xl:grid xl:place-items-center">
-        <p className="text-sm text-muted-foreground">Select an issue to open details.</p>
+        <p className="text-sm text-muted-foreground">Select a task to open details.</p>
       </aside>
     );
   }
 
   return (
-    <aside className="linear-panel hidden h-full w-[440px] shrink-0 flex-col border-l xl:flex">
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-        <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
-        <div className="ml-auto flex items-center gap-2">
-          {status && <StatusChip status={status} />}
-          <Button variant="ghost" size="icon" className="size-8" onClick={() => selectIssue(null)}>
-            <X className="size-4" />
-          </Button>
+    <>
+      <button
+        type="button"
+        aria-label="Close task detail"
+        className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm xl:hidden"
+        onClick={() => selectIssue(null)}
+      />
+      <aside className="linear-panel fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-[460px] shrink-0 flex-col border-l shadow-2xl shadow-black/20 sm:w-[440px] xl:static xl:z-auto xl:h-full xl:shadow-none">
+        <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+          <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+          <div className="ml-auto flex items-center gap-2">
+            {status && <StatusChip status={status} />}
+            <Button variant="ghost" size="icon" className="size-8" onClick={() => selectIssue(null)}>
+              <X className="size-4" />
+            </Button>
+          </div>
         </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto p-4">
-        <div className="flex items-start gap-3">
-          <PriorityIcon priority={issue.priority} />
-          <h2 className="text-lg font-semibold leading-6">{issue.title}</h2>
-        </div>
+        <div className="workspace-scroll min-h-0 flex-1 overflow-auto p-4">
+          <div className="flex items-start gap-3">
+            <PriorityIcon priority={issue.priority} />
+            <h2 className="text-lg font-semibold leading-6">{issue.title}</h2>
+          </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <Property label="Assignee" value={assignee?.name ?? "Unassigned"} avatar={userInitials(assignee)} />
@@ -133,7 +146,7 @@ export function IssueDetailPanel() {
             }
           >
             <option value="none">Unassigned</option>
-            {users.map((user) => (
+            {teamUsers.map((user) => (
               <option key={user.id} value={user.id}>
                 {user.name}
               </option>
@@ -159,7 +172,7 @@ export function IssueDetailPanel() {
             value={issue.dueDate ?? ""}
             onChange={(event) => updateIssue(issue.id, { dueDate: event.target.value || null })}
             className="bg-white/[0.03]"
-            aria-label="Issue due date"
+            aria-label="Task due date"
           />
           <Button
             type="button"
@@ -188,7 +201,7 @@ export function IssueDetailPanel() {
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
               <GitBranch className="size-3" />
-              Sub-issues
+              Sub-tasks
             </p>
             {parentIssue && (
               <div className="mb-2 flex items-center gap-2 rounded-md border border-border/70 bg-white/[0.03] p-2">
@@ -204,7 +217,7 @@ export function IssueDetailPanel() {
             {!parentIssue && candidateParents.length > 0 && (
               <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <Select value={parentCandidateId} onChange={(event) => setParentCandidateId(event.target.value)}>
-                  <option value="">Set parent issue</option>
+                  <option value="">Set parent task</option>
                   {candidateParents.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
                       {candidate.identifier} {candidate.title}
@@ -243,7 +256,7 @@ export function IssueDetailPanel() {
               <Textarea
                 value={subIssueTitle}
                 onChange={(event) => setSubIssueTitle(event.target.value)}
-                placeholder="New sub-issue title"
+                placeholder="New sub-task title"
                 className="min-h-10 bg-white/[0.03]"
               />
               <Button
@@ -295,7 +308,7 @@ export function IssueDetailPanel() {
                       className="min-w-0 flex-1 truncate text-left text-sm"
                       onClick={() => otherIssue && selectIssue(otherIssue.id)}
                     >
-                      {otherIssue ? `${otherIssue.identifier} ${otherIssue.title}` : "Missing issue"}
+                      {otherIssue ? `${otherIssue.identifier} ${otherIssue.title}` : "Missing task"}
                     </button>
                     <Button size="icon-sm" variant="ghost" onClick={() => deleteIssueRelation(relation.id)}>
                       <Trash2 className="size-4" />
@@ -307,7 +320,7 @@ export function IssueDetailPanel() {
             </div>
             <div className="mt-2 grid gap-2">
               <Select value={relatedIssueId} onChange={(event) => setRelatedIssueId(event.target.value)}>
-                <option value="">Related issue</option>
+                <option value="">Related task</option>
                 {issues
                   .filter((candidate) => candidate.teamId === issue.teamId && candidate.id !== issue.id)
                   .map((candidate) => (
@@ -384,8 +397,9 @@ export function IssueDetailPanel() {
             Comment
           </Button>
         </div>
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }
 

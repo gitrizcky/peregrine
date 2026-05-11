@@ -42,8 +42,8 @@ export function CycleView({ teamId }: { teamId: string }) {
   const outside = issues.filter((issue) => issue.teamId === teamId && !currentCycleIssueIds.has(issue.id));
 
   return (
-    <div className="h-full overflow-auto">
-      <div className="linear-panel flex flex-wrap items-center gap-3 border-b px-4 py-3">
+    <div className="workspace-scroll h-full overflow-auto">
+      <div className="linear-panel sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b px-3 py-3 sm:px-4">
         <CircleDot className="size-4 text-primary" />
         <Select value={currentCycle?.id ?? ""} onChange={(event) => setSelectedCycleId(event.target.value)}>
           {teamCycles.map((cycle) => (
@@ -67,9 +67,9 @@ export function CycleView({ teamId }: { teamId: string }) {
                 cycle={currentCycle}
                 onSubmit={(patch) => updateCycle(currentCycle.id, patch)}
               />
-              <Button type="button" size="icon-sm" variant="destructive" onClick={() => deleteCycle(currentCycle.id)}>
-                <Trash2 className="size-4" />
-              </Button>
+                <Button type="button" size="icon-sm" variant="destructive" onClick={() => deleteCycle(currentCycle.id)}>
+                  <Trash2 className="size-4" />
+                </Button>
             </>
           )}
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -99,39 +99,39 @@ export function CycleView({ teamId }: { teamId: string }) {
           <SectionTitle label="In Cycle" count={included.length} />
           <div className="divide-y divide-border/70">
             {included.map((issue) => (
-              <div key={issue.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center">
+              <div key={issue.id} className="grid gap-2 py-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-0">
                 <IssueRow issue={issue} />
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="mr-4"
+                  className="mx-3 mb-2 justify-self-start sm:mr-4 sm:mb-0"
                   onClick={() => removeIssueFromCycle(currentCycle.id, issue.id)}
                 >
                   Remove
                 </Button>
               </div>
             ))}
-            {!included.length && <EmptyRow label="No issues in this cycle." />}
+            {!included.length && <EmptyRow label="No tasks in this cycle." />}
           </div>
 
           <SectionTitle label="Outside Cycle" count={outside.length} />
           <div className="divide-y divide-border/70">
             {outside.map((issue) => (
-              <div key={issue.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center">
+              <div key={issue.id} className="grid gap-2 py-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-0">
                 <IssueRow issue={issue} />
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
-                  className="mr-4"
+                  className="mx-3 mb-2 justify-self-start sm:mr-4 sm:mb-0"
                   onClick={() => addIssueToCycle(currentCycle.id, issue.id)}
                 >
                   Add
                 </Button>
               </div>
             ))}
-            {!outside.length && <EmptyRow label="All team issues are in this cycle." />}
+            {!outside.length && <EmptyRow label="All team tasks are in this cycle." />}
           </div>
         </>
       )}

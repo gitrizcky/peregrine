@@ -10,6 +10,7 @@ import {
   projects,
   savedFilters,
   statuses,
+  teamMembers,
   teams,
   users,
   workspaceMembers,
@@ -53,6 +54,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
 
   const [
     workspaceUsers,
+    workspaceTeamMembers,
     workspaceStatuses,
     workspaceLabels,
     workspaceProjects,
@@ -75,6 +77,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .from(workspaceMembers)
       .innerJoin(users, eq(users.id, workspaceMembers.userId))
       .where(eq(workspaceMembers.workspaceId, workspaceRow.id)),
+    db.select().from(teamMembers).where(inArray(teamMembers.teamId, teamIds)),
     db.select().from(statuses).where(inArray(statuses.teamId, teamIds)),
     db.select().from(labels).where(inArray(labels.teamId, teamIds)),
     db.select().from(projects).where(inArray(projects.teamId, teamIds)),
@@ -125,6 +128,11 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       name: team.name,
       identifier: team.identifier,
       archived: team.archived,
+    })),
+    teamMembers: workspaceTeamMembers.map((member) => ({
+      teamId: member.teamId,
+      userId: member.userId,
+      role: member.role,
     })),
     statuses: workspaceStatuses.map((status) => ({
       id: status.id,
@@ -224,6 +232,7 @@ function emptyWorkspaceData(
       createdBy: workspace.createdBy,
     },
     teams: [],
+    teamMembers: [],
     statuses: [],
     labels: [],
     projects: [],

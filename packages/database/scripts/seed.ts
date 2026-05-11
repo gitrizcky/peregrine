@@ -43,6 +43,8 @@ async function main() {
   const passwordHash = await hashPassword("password123");
 
   const [user] = await upsertUser("maya@example.com", "Maya Chen", passwordHash);
+  const [nolan] = await upsertUser("nolan@example.com", "Nolan Price", null);
+  const [sari] = await upsertUser("sari@example.com", "Sari Wibowo", null);
   const [workspace] = await db
     .insert(workspaces)
     .values({ name: "Acme Product", slug: "acme", createdBy: user.id })
@@ -54,10 +56,21 @@ async function main() {
 
   await db
     .insert(workspaceMembers)
-    .values({ workspaceId: workspace.id, userId: user.id, role: "Admin" })
+    .values([
+      { workspaceId: workspace.id, userId: user.id, role: "Admin" },
+      { workspaceId: workspace.id, userId: nolan.id, role: "Member" },
+      { workspaceId: workspace.id, userId: sari.id, role: "Member" },
+    ])
     .onConflictDoNothing();
 
   const team = await ensureTeam(workspace.id, user.id);
+  await db
+    .insert(teamMembers)
+    .values([
+      { teamId: team.id, userId: nolan.id, role: "Member" },
+      { teamId: team.id, userId: sari.id, role: "Member" },
+    ])
+    .onConflictDoNothing();
   const statusRows = await ensureStatuses(team.id);
   const labelRows = await ensureLabels(team.id);
   await ensureCycle(team.id);
@@ -87,13 +100,15 @@ async function main() {
   console.log("Seed complete: maya@example.com / password123");
 }
 
-async function upsertUser(email: string, name: string, passwordHash: string) {
+async function upsertUser(email: string, name: string, passwordHash: string | null) {
+  const avatarUrl = initials(name);
+
   return getDb()
     .insert(users)
-    .values({ email, name, passwordHash, avatarUrl: "MC", timezone: "Asia/Jakarta" })
+    .values({ email, name, passwordHash, avatarUrl, timezone: "Asia/Jakarta" })
     .onConflictDoUpdate({
       target: users.email,
-      set: { name, passwordHash, avatarUrl: "MC" },
+      set: { name, passwordHash, avatarUrl },
     })
     .returning();
 }
@@ -209,7 +224,7 @@ async function ensureIssues(
       identifier: "ENG-42",
       sequenceNumber: 42,
       title: "Build command palette navigation model",
-      description: "Index issues, projects, saved filters, and team routes.",
+      description: "Index tasks, projects, saved filters, and team routes.",
       statusId: statusByName.get("In Progress")?.id,
       priority: "Urgent" as const,
       labelIds: [labelByName.get("Platform")?.id].filter(Boolean) as string[],
@@ -254,6 +269,15 @@ async function hashPassword(password: string) {
   const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
 
   return `${salt}:${derivedKey.toString("hex")}`;
+}
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 main()

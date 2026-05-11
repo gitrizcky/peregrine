@@ -54,8 +54,8 @@ export function IssueRow({
         }
       }}
       className={cn(
-        "grid w-full cursor-pointer grid-cols-[auto_96px_minmax(260px,1fr)_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]",
-        selectedIssueId === issue.id && "bg-white/[0.06]",
+        "grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-accent/45 sm:grid-cols-[auto_96px_minmax(0,1fr)_auto] sm:px-4",
+        selectedIssueId === issue.id && "bg-primary/10",
       )}
     >
       <input
@@ -69,13 +69,14 @@ export function IssueRow({
         }}
         onClick={(event) => event.stopPropagation()}
       />
-      <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+      <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{issue.identifier}</span>
       <span className="min-w-0">
         <span className="flex min-w-0 items-center gap-2">
           {visible.has("priority") && <PriorityIcon priority={issue.priority} />}
           <span className="truncate text-sm font-medium">{issue.title}</span>
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-mono sm:hidden">{issue.identifier}</span>
           {visible.has("status") && status && <StatusChip status={status} />}
           {visible.has("labels") &&
             issueLabels.map((label) => (
@@ -98,9 +99,9 @@ export function IssueRow({
           )}
         </span>
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-1 sm:gap-2">
         {visible.has("assignee") && (
-          <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] font-mono text-[10px]">
+          <span className="hidden size-7 place-items-center rounded-full bg-white/[0.08] font-mono text-[10px] sm:grid">
             {userInitials(assignee)}
           </span>
         )}
@@ -111,6 +112,7 @@ export function IssueRow({
               variant="ghost"
               size="icon"
               className="size-8"
+              aria-label={`Actions for ${issue.identifier}`}
               onClick={(event) => event.stopPropagation()}
             >
               <MoreHorizontal className="size-4" />

@@ -49,7 +49,7 @@ const issues: Issue[] = [
 ];
 
 describe("domain helpers", () => {
-  it("generates the next immutable issue identifier", () => {
+  it("generates the next immutable task identifier", () => {
     expect(nextIssueIdentifier("ENG", issues)).toBe("ENG-3");
   });
 
@@ -62,7 +62,7 @@ describe("domain helpers", () => {
     });
   });
 
-  it("filters issues by query and status", () => {
+  it("filters tasks by query and status", () => {
     expect(filterIssues(issues, { q: ["postgres"], status: ["todo"] }, statuses)).toHaveLength(1);
   });
 

@@ -31,7 +31,7 @@ Linear API keys must be sent as the raw `Authorization` header value, not as `Be
 npm run linear:import
 ```
 
-The import is idempotent. It stores Linear IDs on imported teams, statuses, labels, projects, issues, comments, and users.
+The import is idempotent. It stores Linear IDs on imported teams, statuses, labels, projects, tasks, comments, and users.
 
 ## Vercel Readiness Checklist
 
@@ -39,4 +39,4 @@ The import is idempotent. It stores Linear IDs on imported teams, statuses, labe
 2. Run `npm run db:migrate` against the production database.
 3. Optionally run `npm run linear:import` once against the production database.
 4. Deploy the Next.js app from `apps/web`.
-5. Smoke check `/login`, signup/login, issues, board, projects, cycles, settings, and `/api/search?q=command`.
+5. Smoke check `/login`, signup/login, tasks, board, projects, cycles, settings, and `/api/search?q=command`.

@@ -32,8 +32,8 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
 
   return (
     <DndContext onDragEnd={onDragEnd}>
-      <div className="h-full overflow-auto p-4">
-        <div className="grid min-w-[960px] grid-cols-5 gap-3">
+      <div className="workspace-scroll h-full overflow-auto p-3 sm:p-4">
+        <div className="flex w-max min-w-full snap-x gap-3">
           {teamStatuses.map((status) => (
             <KanbanColumn
               key={status.id}
@@ -53,7 +53,7 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
   return (
     <section
       ref={setNodeRef}
-      className="min-h-[calc(100dvh-120px)] rounded-md border border-border/70 bg-white/[0.025] p-2"
+      className="min-h-[calc(100dvh-120px)] w-[min(82vw,20rem)] snap-start rounded-lg border border-border/70 bg-card/70 p-2 shadow-sm md:w-80 xl:w-[19rem]"
     >
       <div className="mb-3 flex items-center gap-2 px-1">
         <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
@@ -85,7 +85,7 @@ function KanbanCard({ issue }: { issue: Issue }) {
       ref={setNodeRef}
       style={style}
       type="button"
-      className="w-full rounded-md border border-border/70 bg-card p-3 text-left shadow-sm transition-colors hover:bg-white/[0.06]"
+      className="w-full rounded-lg border border-border/70 bg-background/70 p-3 text-left shadow-sm transition-colors hover:bg-accent/45"
       onClick={() => selectIssue(issue.id)}
       {...listeners}
       {...attributes}

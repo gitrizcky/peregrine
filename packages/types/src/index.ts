@@ -50,6 +50,12 @@ export const teamSchema = z.object({
   archived: z.boolean(),
 });
 
+export const teamMemberSchema = z.object({
+  teamId: z.string(),
+  userId: z.string(),
+  role: roleSchema,
+});
+
 export const statusSchema = z.object({
   id: z.string(),
   teamId: z.string(),
@@ -140,6 +146,7 @@ export const workspaceSeedSchema = z.object({
   users: z.array(userSchema),
   workspace: workspaceSchema,
   teams: z.array(teamSchema),
+  teamMembers: z.array(teamMemberSchema),
   statuses: z.array(statusSchema),
   labels: z.array(labelSchema),
   projects: z.array(projectSchema),
@@ -160,6 +167,7 @@ export type RelationType = z.infer<typeof relationTypeSchema>;
 export type User = z.infer<typeof userSchema>;
 export type Workspace = z.infer<typeof workspaceSchema>;
 export type Team = z.infer<typeof teamSchema>;
+export type TeamMember = z.infer<typeof teamMemberSchema>;
 export type WorkflowStatus = z.infer<typeof statusSchema>;
 export type Label = z.infer<typeof labelSchema>;
 export type Project = z.infer<typeof projectSchema>;

@@ -11,9 +11,12 @@ import type {
   Project,
   ProjectStatus,
   RelationType,
+  Role,
   SavedFilter,
   StatusType,
   Team,
+  TeamMember,
+  User,
   WorkflowStatus,
   WorkspaceSeed,
 } from "@peregrine/types";
@@ -25,11 +28,13 @@ import {
   bulkUpdateIssuesAction,
   createCycleAction,
   createIssueAction,
+  createIssueWithSubIssueAction,
   createIssueRelationAction,
   createLabelAction,
   createProjectAction,
   createStatusAction,
   createTeamAction,
+  inviteTeamMemberAction,
   deleteCycleAction,
   deleteIssueAction,
   deleteIssueRelationAction,
@@ -48,6 +53,19 @@ import {
 } from "@/actions/workspace-actions";
 import { nextIssueIdentifier } from "@/lib/domain";
 
+type CreateIssueInput = {
+  teamId: string;
+  title: string;
+  description?: string;
+  priority: IssuePriority;
+  statusId: string;
+  assigneeId?: string | null;
+  projectId?: string | null;
+  dueDate?: string | null;
+  labelIds?: string[];
+  parentId?: string | null;
+};
+
 type WorkspaceState = WorkspaceSeed & {
   currentUserId: string;
   selectedIssueId: string | null;
@@ -59,16 +77,11 @@ type WorkspaceState = WorkspaceSeed & {
   setCommandOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   setFilters: (filters: IssueFilters) => void;
-  createIssue: (input: {
-    teamId: string;
-    title: string;
-    priority: IssuePriority;
-    statusId: string;
-    assigneeId?: string | null;
-    projectId?: string | null;
-    dueDate?: string | null;
-    parentId?: string | null;
-  }) => Issue;
+  createIssue: (input: CreateIssueInput) => Issue;
+  createIssueWithSubIssue: (input: {
+    issue: CreateIssueInput;
+    subIssue: Omit<CreateIssueInput, "teamId" | "parentId">;
+  }) => Issue[];
   updateIssue: (issueId: string, patch: Partial<Omit<Issue, "identifier">>) => void;
   moveIssue: (issueId: string, statusId: string) => void;
   deleteIssue: (issueId: string) => void;
@@ -80,6 +93,7 @@ type WorkspaceState = WorkspaceSeed & {
   addComment: (issueId: string, body: string) => void;
   saveFilter: (teamId: string, name: string, filters: IssueFilters) => void;
   createTeam: (input: { workspaceId: string; name: string; identifier: string }) => void;
+  inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => void;
   updateTeam: (teamId: string, patch: Partial<Pick<Team, "name" | "identifier" | "archived">>) => void;
   createStatus: (input: { teamId: string; name: string; color: string; type: StatusType }) => void;
   updateStatus: (statusId: string, patch: Partial<Pick<WorkflowStatus, "name" | "color" | "type">>) => void;
@@ -127,6 +141,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     createdBy: "",
   },
   teams: [],
+  teamMembers: [],
   statuses: [],
   labels: [],
   projects: [],
@@ -163,7 +178,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       state.statuses.find((status) => status.teamId === input.teamId);
 
     if (!team || !firstStatus) {
-      throw new Error("Cannot create issue without a valid team and workflow status.");
+      throw new Error("Cannot create task without a valid team and workflow status.");
     }
 
     const issue: Issue = {
@@ -178,7 +193,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       assigneeId: input.assigneeId ?? null,
       parentId: input.parentId ?? null,
       dueDate: input.dueDate ?? null,
-      labelIds: [],
+      labelIds: input.labelIds ?? [],
       createdBy: state.currentUserId,
       createdAt: new Date().toISOString(),
     };
@@ -207,6 +222,89 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       });
 
     return issue;
+  },
+  createIssueWithSubIssue: (input) => {
+    const state = get();
+    const team = state.teams.find((candidate) => candidate.id === input.issue.teamId);
+    const firstStatus =
+      state.statuses.find((status) => status.teamId === input.issue.teamId && status.type === "backlog") ??
+      state.statuses.find((status) => status.teamId === input.issue.teamId);
+
+    if (!team || !firstStatus) {
+      throw new Error("Cannot create task without a valid team and workflow status.");
+    }
+
+    const issue: Issue = {
+      id: `iss-${crypto.randomUUID()}`,
+      teamId: input.issue.teamId,
+      projectId: input.issue.projectId ?? null,
+      identifier: nextIssueIdentifier(team.identifier, state.issues),
+      title: input.issue.title,
+      description: input.issue.description ?? "",
+      statusId: input.issue.statusId || firstStatus.id,
+      priority: input.issue.priority,
+      assigneeId: input.issue.assigneeId ?? null,
+      parentId: null,
+      dueDate: input.issue.dueDate ?? null,
+      labelIds: input.issue.labelIds ?? [],
+      createdBy: state.currentUserId,
+      createdAt: new Date().toISOString(),
+    };
+    const subIssue: Issue = {
+      id: `iss-${crypto.randomUUID()}`,
+      teamId: input.issue.teamId,
+      projectId: input.subIssue.projectId ?? null,
+      identifier: nextIssueIdentifier(team.identifier, [...state.issues, issue]),
+      title: input.subIssue.title,
+      description: input.subIssue.description ?? "",
+      statusId: input.subIssue.statusId || firstStatus.id,
+      priority: input.subIssue.priority,
+      assigneeId: input.subIssue.assigneeId ?? null,
+      parentId: issue.id,
+      dueDate: input.subIssue.dueDate ?? null,
+      labelIds: input.subIssue.labelIds ?? [],
+      createdBy: state.currentUserId,
+      createdAt: new Date().toISOString(),
+    };
+
+    set((current) => ({
+      issues: [issue, subIssue, ...current.issues],
+      selectedIssueId: issue.id,
+    }));
+
+    createIssueWithSubIssueAction(input)
+      .then(([createdIssue, createdSubIssue]) => {
+        set((current) => ({
+          issues: current.issues.map((candidate) => {
+            if (candidate.id === issue.id) {
+              return createdIssue;
+            }
+
+            if (candidate.id === subIssue.id) {
+              return createdSubIssue;
+            }
+
+            return candidate;
+          }),
+          selectedIssueId:
+            current.selectedIssueId === issue.id ? createdIssue.id : current.selectedIssueId,
+        }));
+      })
+      .catch(() => {
+        set((current) => {
+          const issues = current.issues.filter(
+            (candidate) => candidate.id !== issue.id && candidate.id !== subIssue.id,
+          );
+
+          return {
+            issues,
+            selectedIssueId:
+              current.selectedIssueId === issue.id ? issues[0]?.id ?? null : current.selectedIssueId,
+          };
+        });
+      });
+
+    return [issue, subIssue];
   },
   updateIssue: (issueId, patch) => {
     set((state) => ({
@@ -325,6 +423,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       });
   },
   createTeam: (input) => {
+    const currentUserId = get().currentUserId;
     const team: Team = {
       id: `team-${crypto.randomUUID()}`,
       workspaceId: input.workspaceId,
@@ -332,8 +431,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       identifier: input.identifier,
       archived: false,
     };
+    const teamMember: TeamMember = {
+      teamId: team.id,
+      userId: currentUserId,
+      role: "Admin",
+    };
 
-    set((state) => ({ teams: [...state.teams, team] }));
+    set((state) => ({ teams: [...state.teams, team], teamMembers: [...state.teamMembers, teamMember] }));
 
     createTeamAction(input.workspaceId, input.name, input.identifier)
       .then((result) => {
@@ -346,6 +450,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
                   name: result.team.name,
                   identifier: result.team.identifier,
                   archived: result.team.archived,
+                }
+              : candidate,
+          ),
+          teamMembers: state.teamMembers.map((candidate) =>
+            candidate.teamId === team.id && candidate.userId === currentUserId
+              ? {
+                  teamId: result.teamMember.teamId,
+                  userId: result.teamMember.userId,
+                  role: result.teamMember.role,
                 }
               : candidate,
           ),
@@ -372,7 +485,79 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }));
       })
       .catch(() => {
-        set((state) => ({ teams: state.teams.filter((candidate) => candidate.id !== team.id) }));
+        set((state) => ({
+          teams: state.teams.filter((candidate) => candidate.id !== team.id),
+          teamMembers: state.teamMembers.filter((candidate) => candidate.teamId !== team.id),
+        }));
+      });
+  },
+  inviteTeamMember: (input) => {
+    const email = input.email.trim().toLowerCase();
+    const name = input.name.trim();
+
+    if (!email || !name) {
+      return;
+    }
+
+    const existingUser = get().users.find((user) => user.email.toLowerCase() === email);
+    const user: User = existingUser ?? {
+      id: `user-${crypto.randomUUID()}`,
+      email,
+      name,
+      avatarUrl: initials(name),
+      timezone: "UTC",
+    };
+    const teamMember: TeamMember = {
+      teamId: input.teamId,
+      userId: user.id,
+      role: input.role ?? "Member",
+    };
+    const previousTeamMember = get().teamMembers.find(
+      (candidate) => candidate.teamId === input.teamId && candidate.userId === user.id,
+    );
+
+    set((state) => ({
+      users: existingUser ? state.users : [...state.users, user],
+      teamMembers: state.teamMembers.some(
+        (candidate) => candidate.teamId === input.teamId && candidate.userId === user.id,
+      )
+        ? state.teamMembers.map((candidate) =>
+            candidate.teamId === input.teamId && candidate.userId === user.id
+              ? { ...candidate, role: teamMember.role }
+              : candidate,
+          )
+        : [...state.teamMembers, teamMember],
+    }));
+
+    inviteTeamMemberAction({ ...input, email, name })
+      .then((created) => {
+        set((state) => ({
+          users: state.users.some((candidate) => candidate.id === created.user.id)
+            ? state.users.map((candidate) => (candidate.id === created.user.id ? created.user : candidate))
+            : state.users.map((candidate) => (candidate.id === user.id ? created.user : candidate)),
+          teamMembers: state.teamMembers.map((candidate) =>
+            candidate.teamId === teamMember.teamId && candidate.userId === teamMember.userId
+              ? created.teamMember
+              : candidate,
+          ),
+          issues: state.issues.map((issue) =>
+            issue.assigneeId === user.id ? { ...issue, assigneeId: created.user.id } : issue,
+          ),
+        }));
+      })
+      .catch(() => {
+        set((state) => ({
+          users: existingUser ? state.users : state.users.filter((candidate) => candidate.id !== user.id),
+          teamMembers: previousTeamMember
+            ? state.teamMembers.map((candidate) =>
+                candidate.teamId === previousTeamMember.teamId && candidate.userId === previousTeamMember.userId
+                  ? previousTeamMember
+                  : candidate,
+              )
+            : state.teamMembers.filter(
+                (candidate) => candidate.teamId !== teamMember.teamId || candidate.userId !== teamMember.userId,
+              ),
+        }));
       });
   },
   updateTeam: (teamId, patch) => {
@@ -608,3 +793,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       .catch(() => undefined);
   },
 }));
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}

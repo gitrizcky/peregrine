@@ -34,10 +34,10 @@ export function CommandMenu() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="overflow-hidden p-0">
+      <DialogContent className="overflow-hidden p-0 sm:max-w-xl">
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">
-          Search issues, projects, teams, saved filters, and navigation actions.
+          Search tasks, projects, teams, saved filters, and navigation actions.
         </DialogDescription>
         <Command className="bg-popover text-popover-foreground" shouldFilter={false}>
           <div className="flex items-center gap-2 border-b px-3">
@@ -45,11 +45,11 @@ export function CommandMenu() {
             <Command.Input
               value={search}
               onValueChange={setSearch}
-              placeholder="Search issues, projects, teams, or actions"
+              placeholder="Search tasks, projects, teams, or actions"
               className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <Command.List className="max-h-[420px] overflow-y-auto p-2">
+          <Command.List className="workspace-scroll max-h-[min(70dvh,420px)] overflow-y-auto p-2">
             <Command.Empty className="py-8 text-center text-sm text-muted-foreground">
               No command found.
             </Command.Empty>
@@ -59,7 +59,7 @@ export function CommandMenu() {
                 onSelect={() => go(`/${workspace.slug}/team/${teams[0].id}/issues`)}
               >
                 <FileText className="size-4" />
-                Create or view issues
+                Create or view tasks
               </Command.Item>
               <Command.Item
                 className="cmdk-item"
@@ -69,7 +69,7 @@ export function CommandMenu() {
                 Open board view
               </Command.Item>
             </Command.Group>
-            <Command.Group heading="Issues" className="cmdk-group">
+            <Command.Group heading="Tasks" className="cmdk-group">
               {results.issues.map((issue) => (
                 <Command.Item
                   key={issue.id}

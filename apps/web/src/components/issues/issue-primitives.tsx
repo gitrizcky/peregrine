@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 export function StatusChip({ status }: { status: WorkflowStatus }) {
   return (
-    <Badge variant="outline" className="gap-1.5 rounded-md border-border/70 bg-white/[0.03] font-normal">
+    <Badge variant="outline" className="gap-1.5 rounded-md border-border/70 bg-background/45 font-normal">
       <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
       {status.name}
     </Badge>
