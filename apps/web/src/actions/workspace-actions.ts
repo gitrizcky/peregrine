@@ -450,16 +450,17 @@ export async function deleteLabelAction(labelId: string) {
   const db = getDb();
 
   await db.transaction(async (tx) => {
-    const labeledIssues = await tx.select().from(issues);
+    const labeledIssues = await tx
+      .select({ id: issues.id, labelIds: issues.labelIds })
+      .from(issues)
+      .where(sql`${issues.labelIds}::jsonb @> ${JSON.stringify([labelId])}::jsonb`);
     await Promise.all(
-      labeledIssues
-        .filter((issue) => issue.labelIds.includes(labelId))
-        .map((issue) =>
-          tx
-            .update(issues)
-            .set({ labelIds: issue.labelIds.filter((candidate) => candidate !== labelId) })
-            .where(eq(issues.id, issue.id)),
-        ),
+      labeledIssues.map((issue) =>
+        tx
+          .update(issues)
+          .set({ labelIds: issue.labelIds.filter((candidate) => candidate !== labelId) })
+          .where(eq(issues.id, issue.id)),
+      ),
     );
     await tx.delete(labels).where(eq(labels.id, labelId));
   });

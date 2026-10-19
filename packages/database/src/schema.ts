@@ -70,7 +70,9 @@ export const sessions = peregrineSchema.table("sessions", {
   tokenHash: text("token_hash").notNull().unique(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  userIdx: index("sessions_user_id_idx").on(table.userId),
+}));
 
 export const workspaces = peregrineSchema.table("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -118,6 +120,7 @@ export const teamMembers = peregrineSchema.table(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.teamId, table.userId] }),
+    teamIdx: index("team_members_team_id_idx").on(table.teamId),
   }),
 );
 
@@ -134,6 +137,7 @@ export const statuses = peregrineSchema.table(
   },
   (table) => ({
     teamPosition: unique().on(table.teamId, table.position),
+    teamIdx: index("statuses_team_id_idx").on(table.teamId),
   }),
 );
 
@@ -143,7 +147,9 @@ export const labels = peregrineSchema.table("labels", {
   name: text("name").notNull(),
   color: text("color").notNull(),
   linearId: text("linear_id").unique(),
-});
+}, (table) => ({
+  teamIdx: index("labels_team_id_idx").on(table.teamId),
+}));
 
 export const projects = peregrineSchema.table("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -160,6 +166,7 @@ export const projects = peregrineSchema.table("projects", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   searchVectorIdx: index("projects_search_vector_idx").using("gin", table.searchVector),
+  teamIdx: index("projects_team_id_idx").on(table.teamId),
 }));
 
 export const issues = peregrineSchema.table(
@@ -199,7 +206,10 @@ export const issueRelations = peregrineSchema.table("issue_relations", {
   issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
   relatedIssueId: uuid("related_issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
   type: relationTypeEnum("type").notNull(),
-});
+}, (table) => ({
+  issueIdx: index("issue_relations_issue_id_idx").on(table.issueId),
+  relatedIssueIdx: index("issue_relations_related_issue_id_idx").on(table.relatedIssueId),
+}));
 
 export const comments = peregrineSchema.table("comments", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -208,7 +218,9 @@ export const comments = peregrineSchema.table("comments", {
   linearId: text("linear_id").unique(),
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  issueIdx: index("comments_issue_id_idx").on(table.issueId),
+}));
 
 export const cycles = peregrineSchema.table("cycles", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -216,7 +228,9 @@ export const cycles = peregrineSchema.table("cycles", {
   name: text("name").notNull(),
   startsAt: date("starts_at").notNull(),
   endsAt: date("ends_at").notNull(),
-});
+}, (table) => ({
+  teamIdx: index("cycles_team_id_idx").on(table.teamId),
+}));
 
 export const cycleIssues = peregrineSchema.table(
   "cycle_issues",
@@ -271,4 +285,6 @@ export const attachments = peregrineSchema.table("attachments", {
   size: integer("size"),
   mimeType: text("mime_type"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  issueIdx: index("attachments_issue_id_idx").on(table.issueId),
+}));

@@ -1,11 +1,12 @@
 "use client";
 
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
+
+const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
 import { ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, File, Flag, FolderOpen, GitBranch, Link2, Paperclip, Plus, Trash2, User, Users, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -78,31 +79,12 @@ export function IssueDetailPanel() {
     ? issueRelations.filter((r) => r.issueId === issue.id || r.relatedIssueId === issue.id)
     : [];
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    immediatelyRender: false,
-    content: issue?.description ?? "",
-    editorProps: {
-      attributes: {
-        class: "min-h-32 rounded-md border border-border/70 bg-white/[0.03] px-3 py-2 text-sm outline-none focus:border-primary/60",
-      },
-    },
-    onUpdate: ({ editor: e }) => {
-      if (issue) updateIssue(issue.id, { description: e.getText() });
-    },
-  });
-
-  useEffect(() => {
-    if (editor && issue && editor.getText() !== issue.description) {
-      editor.commands.setContent(issue.description || "");
-    }
-  }, [editor, issue]);
 
   return (
     <Dialog open={!!selectedIssueId} onOpenChange={(open) => { if (!open) selectIssue(null); }}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[85dvh] w-[70vw] max-w-none sm:max-w-none flex-col gap-0 p-0"
+        className="flex h-[90dvh] w-[95vw] max-w-none flex-col gap-0 p-0 sm:h-[85dvh] sm:w-[85vw] sm:max-w-none md:w-[72vw]"
       >
         <DialogTitle className="sr-only">{issue?.title ?? "Task Detail"}</DialogTitle>
         <DialogDescription className="sr-only">View and edit task details, sub-tasks, relations, and comments.</DialogDescription>
@@ -125,11 +107,11 @@ export function IssueDetailPanel() {
             </div>
 
             {/* Two-column body */}
-            <div className="grid min-h-0 flex-1 grid-cols-[1fr_300px]">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:grid md:overflow-hidden md:grid-cols-[1fr_280px]">
 
               {/* Left: main content */}
-              <div className="workspace-scroll overflow-y-auto border-r">
-                <div className="p-6">
+              <div className="border-b md:border-b-0 md:border-r md:workspace-scroll md:overflow-y-auto">
+                <div className="p-4 sm:p-6">
 
                   {/* Parent breadcrumb */}
                   {parentIssue && (
@@ -152,7 +134,7 @@ export function IssueDetailPanel() {
 
                   {/* Properties — 2-column ClickUp style */}
                   <div className="mb-6 overflow-hidden rounded-lg border border-border/50 divide-y divide-border/50">
-                    <div className="grid grid-cols-2 divide-x divide-border/50">
+                    <div className="grid grid-cols-1 divide-y divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                       <PropCell icon={<Circle className="size-3.5" />} label="Status">
                         <Select
                           value={issue.statusId}
@@ -219,7 +201,7 @@ export function IssueDetailPanel() {
                         </div>
                       </PropCell>
                     </div>
-                    <div className="grid grid-cols-2 divide-x divide-border/50">
+                    <div className="grid grid-cols-1 divide-y divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                       <PropCell icon={<Flag className="size-3.5" />} label="Priority">
                         <Select
                           value={issue.priority}
@@ -244,7 +226,7 @@ export function IssueDetailPanel() {
                         </Select>
                       </PropCell>
                     </div>
-                    <div className="grid grid-cols-2 divide-x divide-border/50">
+                    <div className="grid grid-cols-1 divide-y divide-border/50 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                       <PropCell icon={<Calendar className="size-3.5" />} label="Due date">
                         <div className="flex items-center gap-2">
                           <Input
@@ -285,7 +267,10 @@ export function IssueDetailPanel() {
                   {/* Description */}
                   <div className="mb-6">
                     <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Description</p>
-                    <EditorContent editor={editor} />
+                    <TiptapEditor
+                      value={issue?.description ?? ""}
+                      onChange={(text) => issue && updateIssue(issue.id, { description: text })}
+                    />
                   </div>
 
                   <Separator className="my-5" />
@@ -663,11 +648,11 @@ export function IssueDetailPanel() {
               </div>
 
               {/* Right: comments panel */}
-              <div className="flex min-h-0 flex-col">
+              <div className="flex flex-col md:min-h-0">
                 <div className="shrink-0 border-b px-4 py-3">
                   <p className="text-sm font-semibold">Comments</p>
                 </div>
-                <div className="workspace-scroll min-h-0 flex-1 overflow-y-auto p-4">
+                <div className="p-4 md:workspace-scroll md:min-h-0 md:flex-1 md:overflow-y-auto">
                   {issueComments.length === 0 ? (
                     <div className="flex flex-col items-center gap-2 py-10 text-center">
                       <p className="text-sm font-medium">Send the first comment</p>

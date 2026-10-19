@@ -61,7 +61,7 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
   return (
     <section
       ref={setNodeRef}
-      className="min-h-[calc(100dvh-120px)] w-[min(82vw,20rem)] snap-start rounded-lg border border-border/70 bg-card/70 p-2 shadow-sm md:w-80 xl:w-[19rem]"
+      className="min-h-[calc(100dvh-120px)] w-[min(82vw,17rem)] snap-start rounded-lg border border-border/70 bg-card/70 p-2 shadow-sm sm:w-72 md:w-80 xl:w-96"
     >
       <div className="mb-3 flex items-center gap-2 px-1">
         <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />

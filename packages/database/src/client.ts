@@ -23,7 +23,7 @@ export function getSql() {
     }
 
     sqlClient = postgres(databaseUrl, {
-      max: 10,
+      max: process.env.NODE_ENV === "production" ? 20 : 10,
       prepare: false,
     });
   }
