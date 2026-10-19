@@ -3,7 +3,7 @@ services:
     name: pmflow-web
     runtime: node
     plan: starter
-    buildCommand: npm ci && npm run build -w @peregrine/web
+    buildCommand: npm ci --include=dev && npm run build -w @peregrine/web
     startCommand: node apps/web/.next/standalone/apps/web/server.js
     healthCheckPath: /login
     envVars:
