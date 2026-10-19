@@ -33,8 +33,7 @@
     "zod": "^4.4.3",
     "zustand": "^5.0.13",
     "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
-    "shadcn": "^4.22.0"
+    "tailwindcss": "^4"
   },
   "devDependencies": {
     "@types/node": "^20",
@@ -42,6 +41,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
+    "shadcn": "^4.22.0",
     "typescript": "^5"
   }
 }
