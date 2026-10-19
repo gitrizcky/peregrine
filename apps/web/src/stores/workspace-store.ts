@@ -1,5 +1,7 @@
 "use client";
 import type {
+  Attachment,
+  ChecklistItem,
   Comment,
   Cycle,
   DisplayPreference,
@@ -50,6 +52,9 @@ import {
   updateProjectAction,
   updateStatusAction,
   updateTeamAction,
+  deleteTeamAction,
+  addOneDriveAttachmentAction,
+  deleteAttachmentAction,
 } from "@/actions/workspace-actions";
 import { nextIssueIdentifier } from "@/lib/domain";
 
@@ -60,10 +65,21 @@ type CreateIssueInput = {
   priority: IssuePriority;
   statusId: string;
   assigneeId?: string | null;
+  assigneeIds?: string[];
   projectId?: string | null;
   dueDate?: string | null;
   labelIds?: string[];
   parentId?: string | null;
+};
+
+export type AppNotification = {
+  id: string;
+  issueId: string;
+  issueIdentifier: string;
+  mentionedBy: string;
+  commentBody: string;
+  read: boolean;
+  createdAt: string;
 };
 
 type WorkspaceState = WorkspaceSeed & {
@@ -95,6 +111,7 @@ type WorkspaceState = WorkspaceSeed & {
   createTeam: (input: { workspaceId: string; name: string; identifier: string }) => void;
   inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => void;
   updateTeam: (teamId: string, patch: Partial<Pick<Team, "name" | "identifier" | "archived">>) => void;
+  deleteTeam: (teamId: string) => void;
   createStatus: (input: { teamId: string; name: string; color: string; type: StatusType }) => void;
   updateStatus: (statusId: string, patch: Partial<Pick<WorkflowStatus, "name" | "color" | "type">>) => void;
   deleteStatus: (statusId: string) => void;
@@ -118,6 +135,17 @@ type WorkspaceState = WorkspaceSeed & {
   removeIssueFromCycle: (cycleId: string, issueId: string) => void;
   createIssueRelation: (input: { issueId: string; relatedIssueId: string; type: RelationType }) => void;
   deleteIssueRelation: (relationId: string) => void;
+  checklistItems: ChecklistItem[];
+  attachments: Attachment[];
+  addChecklistItem: (issueId: string, text: string) => void;
+  toggleChecklistItem: (itemId: string) => void;
+  deleteChecklistItem: (itemId: string) => void;
+  addAttachment: (issueId: string, file: File) => void;
+  addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
+  deleteAttachment: (attachmentId: string) => void;
+  notifications: AppNotification[];
+  addNotification: (n: Omit<AppNotification, "id" | "read" | "createdAt">) => void;
+  markAllNotificationsRead: () => void;
   updateDisplayPreference: (
     teamId: string,
     patch: Partial<Pick<DisplayPreference, "view" | "grouping" | "ordering" | "visibleProperties">>,
@@ -157,14 +185,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   commandOpen: false,
   sidebarCollapsed: false,
   activeFilters: {},
+  checklistItems: [],
+  attachments: [],
+  notifications: [],
   hydrateWorkspace: (data, currentUserId) =>
     set((state) => ({
       ...data,
       currentUserId,
+      // Keep in-memory file attachments; replace persisted ones from server
+      attachments: [
+        ...data.attachments,
+        ...state.attachments.filter((a) => a.type === "file"),
+      ],
       selectedIssueId:
         state.selectedIssueId && data.issues.some((issue) => issue.id === state.selectedIssueId)
           ? state.selectedIssueId
-          : data.issues[0]?.id ?? null,
+          : null,
     })),
   selectIssue: (issueId) => set({ selectedIssueId: issueId }),
   setCommandOpen: (open) => set({ commandOpen: open }),
@@ -181,6 +217,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       throw new Error("Cannot create task without a valid team and workflow status.");
     }
 
+    const resolvedAssigneeIds = input.assigneeIds ?? (input.assigneeId ? [input.assigneeId] : []);
     const issue: Issue = {
       id: `iss-${crypto.randomUUID()}`,
       teamId: input.teamId,
@@ -190,7 +227,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       description: "",
       statusId: input.statusId || firstStatus.id,
       priority: input.priority,
-      assigneeId: input.assigneeId ?? null,
+      assigneeId: resolvedAssigneeIds[0] ?? null,
+      assigneeIds: resolvedAssigneeIds,
       parentId: input.parentId ?? null,
       dueDate: input.dueDate ?? null,
       labelIds: input.labelIds ?? [],
@@ -244,6 +282,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       statusId: input.issue.statusId || firstStatus.id,
       priority: input.issue.priority,
       assigneeId: input.issue.assigneeId ?? null,
+      assigneeIds: input.issue.assigneeId ? [input.issue.assigneeId] : [],
       parentId: null,
       dueDate: input.issue.dueDate ?? null,
       labelIds: input.issue.labelIds ?? [],
@@ -260,6 +299,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       statusId: input.subIssue.statusId || firstStatus.id,
       priority: input.subIssue.priority,
       assigneeId: input.subIssue.assigneeId ?? null,
+      assigneeIds: input.subIssue.assigneeId ? [input.subIssue.assigneeId] : [],
       parentId: issue.id,
       dueDate: input.subIssue.dueDate ?? null,
       labelIds: input.subIssue.labelIds ?? [],
@@ -318,15 +358,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     get().updateIssue(issueId, { statusId });
   },
   deleteIssue: (issueId) => {
-    set((state) => ({
-      issues: state.issues.filter((issue) => issue.id !== issueId),
-      comments: state.comments.filter((comment) => comment.issueId !== issueId),
-      cycleIssues: state.cycleIssues.filter((cycleIssue) => cycleIssue.issueId !== issueId),
-      issueRelations: state.issueRelations.filter(
-        (relation) => relation.issueId !== issueId && relation.relatedIssueId !== issueId,
-      ),
-      selectedIssueId: state.selectedIssueId === issueId ? null : state.selectedIssueId,
-    }));
+    set((state) => {
+      state.attachments.filter((a) => a.issueId === issueId && a.type === "file").forEach((a) => URL.revokeObjectURL(a.url));
+      return {
+        issues: state.issues.filter((issue) => issue.id !== issueId),
+        comments: state.comments.filter((comment) => comment.issueId !== issueId),
+        cycleIssues: state.cycleIssues.filter((cycleIssue) => cycleIssue.issueId !== issueId),
+        issueRelations: state.issueRelations.filter(
+          (relation) => relation.issueId !== issueId && relation.relatedIssueId !== issueId,
+        ),
+        checklistItems: state.checklistItems.filter((item) => item.issueId !== issueId),
+        attachments: state.attachments.filter((a) => a.issueId !== issueId),
+        selectedIssueId: state.selectedIssueId === issueId ? null : state.selectedIssueId,
+      };
+    });
     deleteIssueAction(issueId).catch(() => undefined);
   },
   bulkUpdateIssues: (issueIds, patch) => {
@@ -363,17 +408,36 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return;
     }
 
+    const state = get();
     const comment: Comment = {
       id: `c-${crypto.randomUUID()}`,
       issueId,
-      userId: get().currentUserId,
+      userId: state.currentUserId,
       body: trimmed,
       createdAt: new Date().toISOString(),
     };
 
-    set((state) => ({
-      comments: [...state.comments, comment],
+    set((current) => ({
+      comments: [...current.comments, comment],
     }));
+
+    // Fire notifications for @mentioned users
+    const issue = state.issues.find((i) => i.id === issueId);
+    const commenter = state.users.find((u) => u.id === state.currentUserId);
+    if (issue && commenter) {
+      const mentions = [...trimmed.matchAll(/@([\w\s]+?)(?=\s@|\s*$|[^a-zA-Z\s])/g)].map((m) => m[1].trim().toLowerCase());
+      for (const mention of mentions) {
+        const mentioned = state.users.find((u) => u.name.toLowerCase() === mention);
+        if (mentioned && mentioned.id !== state.currentUserId) {
+          get().addNotification({
+            issueId,
+            issueIdentifier: issue.identifier,
+            mentionedBy: commenter.name,
+            commentBody: trimmed,
+          });
+        }
+      }
+    }
 
     addCommentAction(issueId, trimmed)
       .then((createdComment) => {
@@ -392,6 +456,81 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           comments: state.comments.filter((candidate) => candidate.id !== comment.id),
         }));
       });
+  },
+  addNotification: (n) => {
+    const notification: AppNotification = {
+      ...n,
+      id: `notif-${crypto.randomUUID()}`,
+      read: false,
+      createdAt: new Date().toISOString(),
+    };
+    set((state) => ({ notifications: [notification, ...state.notifications] }));
+  },
+  markAllNotificationsRead: () => {
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({ ...n, read: true })),
+    }));
+  },
+  addChecklistItem: (issueId, text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const item: ChecklistItem = { id: `chk-${crypto.randomUUID()}`, issueId, text: trimmed, checked: false };
+    set((state) => ({ checklistItems: [...state.checklistItems, item] }));
+  },
+  toggleChecklistItem: (itemId) => {
+    set((state) => ({
+      checklistItems: state.checklistItems.map((item) =>
+        item.id === itemId ? { ...item, checked: !item.checked } : item,
+      ),
+    }));
+  },
+  deleteChecklistItem: (itemId) => {
+    set((state) => ({ checklistItems: state.checklistItems.filter((item) => item.id !== itemId) }));
+  },
+  addAttachment: (issueId, file) => {
+    const attachment: Attachment = {
+      id: `att-${crypto.randomUUID()}`,
+      issueId,
+      type: "file",
+      name: file.name,
+      size: file.size,
+      mimeType: file.type,
+      url: URL.createObjectURL(file),
+      createdAt: new Date().toISOString(),
+    };
+    set((state) => ({ attachments: [...state.attachments, attachment] }));
+  },
+  addOneDriveAttachment: (issueId, url, name) => {
+    const optimistic: Attachment = {
+      id: `att-${crypto.randomUUID()}`,
+      issueId,
+      type: "onedrive",
+      name: name.trim(),
+      url: url.trim(),
+      size: null,
+      mimeType: null,
+      createdAt: new Date().toISOString(),
+    };
+    set((state) => ({ attachments: [...state.attachments, optimistic] }));
+    addOneDriveAttachmentAction(issueId, url, name)
+      .then((persisted) => {
+        set((state) => ({
+          attachments: state.attachments.map((a) => (a.id === optimistic.id ? persisted : a)),
+        }));
+      })
+      .catch(() => {
+        set((state) => ({
+          attachments: state.attachments.filter((a) => a.id !== optimistic.id),
+        }));
+      });
+  },
+  deleteAttachment: (attachmentId) => {
+    const attachment = get().attachments.find((a) => a.id === attachmentId);
+    if (attachment?.type === "file") URL.revokeObjectURL(attachment.url);
+    set((state) => ({ attachments: state.attachments.filter((a) => a.id !== attachmentId) }));
+    if (attachment?.type === "onedrive") {
+      deleteAttachmentAction(attachmentId).catch(() => undefined);
+    }
   },
   saveFilter: (teamId, name, filters) => {
     const savedFilter: SavedFilter = {
@@ -565,6 +704,32 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       teams: state.teams.map((team) => (team.id === teamId ? { ...team, ...patch } : team)),
     }));
     updateTeamAction(teamId, patch).catch(() => undefined);
+  },
+  deleteTeam: (teamId) => {
+    const teamIssueIds = new Set(get().issues.filter((i) => i.teamId === teamId).map((i) => i.id));
+    const teamCycleIds = new Set(get().cycles.filter((c) => c.teamId === teamId).map((c) => c.id));
+    get().attachments
+      .filter((a) => a.type === "file" && teamIssueIds.has(a.issueId))
+      .forEach((a) => URL.revokeObjectURL(a.url));
+    set((state) => ({
+      teams: state.teams.filter((t) => t.id !== teamId),
+      teamMembers: state.teamMembers.filter((m) => m.teamId !== teamId),
+      statuses: state.statuses.filter((s) => s.teamId !== teamId),
+      labels: state.labels.filter((l) => l.teamId !== teamId),
+      projects: state.projects.filter((p) => p.teamId !== teamId),
+      issues: state.issues.filter((i) => i.teamId !== teamId),
+      cycles: state.cycles.filter((c) => c.teamId !== teamId),
+      savedFilters: state.savedFilters.filter((f) => f.teamId !== teamId),
+      displayPreferences: state.displayPreferences.filter((p) => p.teamId !== teamId),
+      comments: state.comments.filter((c) => !teamIssueIds.has(c.issueId)),
+      issueRelations: state.issueRelations.filter(
+        (r) => !teamIssueIds.has(r.issueId) && !teamIssueIds.has(r.relatedIssueId),
+      ),
+      cycleIssues: state.cycleIssues.filter((ci) => !teamCycleIds.has(ci.cycleId)),
+      attachments: state.attachments.filter((a) => !teamIssueIds.has(a.issueId)),
+      selectedIssueId: teamIssueIds.has(state.selectedIssueId ?? "") ? null : state.selectedIssueId,
+    }));
+    deleteTeamAction(teamId).catch(() => undefined);
   },
   createStatus: (input) => {
     const position =

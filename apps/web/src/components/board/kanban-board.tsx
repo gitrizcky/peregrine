@@ -3,11 +3,16 @@
 import {
   DndContext,
   type DragEndEvent,
+  PointerSensor,
   useDraggable,
   useDroppable,
+  useSensor,
+  useSensors,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { Issue, WorkflowStatus } from "@peregrine/types";
+import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { PriorityIcon } from "@/components/issues/issue-primitives";
 import { Badge } from "@/components/ui/badge";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -20,6 +25,9 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
     .filter((status) => status.teamId === teamId && status.type !== "cancelled")
     .sort((a, b) => a.position - b.position);
   const teamIssues = issues.filter((issue) => issue.teamId === teamId);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+  );
 
   function onDragEnd(event: DragEndEvent) {
     const issueId = String(event.active.id);
@@ -31,7 +39,7 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
   }
 
   return (
-    <DndContext onDragEnd={onDragEnd}>
+    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
       <div className="workspace-scroll h-full overflow-auto p-3 sm:p-4">
         <div className="flex w-max min-w-full snap-x gap-3">
           {teamStatuses.map((status) => (
@@ -67,6 +75,7 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
           <KanbanCard key={issue.id} issue={issue} />
         ))}
       </div>
+      <QuickAddCard status={status} />
     </section>
   );
 }
@@ -99,5 +108,83 @@ function KanbanCard({ issue }: { issue: Issue }) {
         <span>{assignee?.name ?? "Unassigned"}</span>
       </div>
     </button>
+  );
+}
+
+function QuickAddCard({ status }: { status: WorkflowStatus }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const createIssue = useWorkspaceStore((state) => state.createIssue);
+  const selectIssue = useWorkspaceStore((state) => state.selectIssue);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  function submit() {
+    if (!title.trim()) {
+      setOpen(false);
+      return;
+    }
+    createIssue({
+      teamId: status.teamId,
+      title: title.trim(),
+      priority: "No Priority",
+      statusId: status.id,
+    });
+    selectIssue(null);
+    setTitle("");
+    setOpen(false);
+  }
+
+  function cancel() {
+    setTitle("");
+    setOpen(false);
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="mt-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+        onClick={() => setOpen(true)}
+      >
+        <Plus className="size-3.5" />
+        Add task
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-1 rounded-lg border border-border/70 bg-background/70 p-2.5 shadow-sm">
+      <input
+        ref={inputRef}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") submit();
+          if (e.key === "Escape") cancel();
+        }}
+        placeholder="Task title..."
+        className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
+      />
+      <div className="mt-2.5 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={submit}
+          className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          Add
+        </button>
+        <button
+          type="button"
+          onClick={cancel}
+          className="rounded-md px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }

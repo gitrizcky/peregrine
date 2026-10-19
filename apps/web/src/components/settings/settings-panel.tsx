@@ -123,11 +123,13 @@ function TeamEditor({
   users: User[];
 }) {
   const updateTeam = useWorkspaceStore((state) => state.updateTeam);
+  const deleteTeam = useWorkspaceStore((state) => state.deleteTeam);
   const createStatus = useWorkspaceStore((state) => state.createStatus);
   const createLabel = useWorkspaceStore((state) => state.createLabel);
   const inviteTeamMember = useWorkspaceStore((state) => state.inviteTeamMember);
   const [name, setName] = useState(team.name);
   const [identifier, setIdentifier] = useState(team.identifier);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("Member");
@@ -180,7 +182,7 @@ function TeamEditor({
 
   return (
     <div className={cn("rounded-lg border border-border/70 bg-background/45 p-3", team.archived && "opacity-60")}>
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_120px_auto_auto]">
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_120px_auto_auto_auto]">
         <Input value={name} onChange={(event) => setName(event.target.value)} />
         <Input
           value={identifier}
@@ -205,6 +207,32 @@ function TeamEditor({
           {team.archived ? <RotateCcw className="size-4" /> : <Archive className="size-4" />}
           {team.archived ? "Restore" : "Archive"}
         </Button>
+        {confirmDelete ? (
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              variant="destructive"
+              className="gap-2"
+              onClick={() => deleteTeam(team.id)}
+            >
+              <Trash2 className="size-4" />
+              Confirm
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="size-4" />
+            Delete
+          </Button>
+        )}
       </div>
 
       <Separator className="my-3" />

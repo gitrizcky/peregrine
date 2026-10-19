@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bell,
   Check,
   CircleDot,
   Flag,
@@ -79,6 +80,9 @@ export function WorkspaceTopbar({
   const createIssueWithSubIssue = useWorkspaceStore((state) => state.createIssueWithSubIssue);
   const updateDisplayPreference = useWorkspaceStore((state) => state.updateDisplayPreference);
   const currentUserId = useWorkspaceStore((state) => state.currentUserId);
+  const notifications = useWorkspaceStore((state) => state.notifications);
+  const markAllNotificationsRead = useWorkspaceStore((state) => state.markAllNotificationsRead);
+  const selectIssue = useWorkspaceStore((state) => state.selectIssue);
   const activeTeam = teams.find((team) => pathname.includes(`/team/${team.id}`)) ?? teams[0];
   const teamStatuses = statuses.filter((status) => status.teamId === activeTeam?.id);
   const teamLabels = labels.filter((label) => label.teamId === activeTeam?.id);
@@ -187,6 +191,44 @@ export function WorkspaceTopbar({
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <ThemeToggle />
+
+        {/* Notification bell */}
+        <DropdownMenu onOpenChange={(open) => { if (open) markAllNotificationsRead(); }}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Notifications" className="relative">
+              <Bell className="size-4" />
+              {notifications.filter((n) => !n.read).length > 0 && (
+                <span className="absolute right-1 top-1 flex size-2 items-center justify-center rounded-full bg-blue-500" />
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80">
+            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {notifications.length === 0 ? (
+              <div className="px-3 py-6 text-center text-sm text-muted-foreground">No notifications</div>
+            ) : (
+              notifications.slice(0, 10).map((n) => (
+                <DropdownMenuItem
+                  key={n.id}
+                  className="flex flex-col items-start gap-0.5 py-2.5"
+                  onClick={() => selectIssue(n.issueId)}
+                >
+                  <div className="flex w-full items-center gap-1.5">
+                    {!n.read && <span className="size-1.5 shrink-0 rounded-full bg-blue-500" />}
+                    <span className="text-xs font-medium text-muted-foreground">{n.issueIdentifier}</span>
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">{n.createdAt.slice(0, 10)}</span>
+                  </div>
+                  <p className="line-clamp-2 text-sm leading-snug">
+                    <span className="font-medium">{n.mentionedBy}</span> mentioned you:{" "}
+                    <span className="text-muted-foreground">{n.commentBody.slice(0, 60)}{n.commentBody.length > 60 ? "…" : ""}</span>
+                  </p>
+                </DropdownMenuItem>
+              ))
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="gap-2" aria-label="Display preferences">

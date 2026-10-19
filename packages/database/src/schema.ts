@@ -42,6 +42,10 @@ export const relationTypeEnum = peregrineSchema.enum("relation_type", [
   "duplicate",
   "related",
 ]);
+export const attachmentTypeEnum = peregrineSchema.enum("attachment_type", [
+  "file",
+  "onedrive",
+]);
 
 const tsvector = customType<{ data: string }>({
   dataType() {
@@ -108,7 +112,7 @@ export const teams = peregrineSchema.table(
 export const teamMembers = peregrineSchema.table(
   "team_members",
   {
-    teamId: uuid("team_id").notNull().references(() => teams.id),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     userId: uuid("user_id").notNull().references(() => users.id),
     role: roleEnum("role").notNull().default("Member"),
   },
@@ -121,7 +125,7 @@ export const statuses = peregrineSchema.table(
   "statuses",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    teamId: uuid("team_id").notNull().references(() => teams.id),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     color: text("color").notNull(),
     linearId: text("linear_id").unique(),
@@ -135,7 +139,7 @@ export const statuses = peregrineSchema.table(
 
 export const labels = peregrineSchema.table("labels", {
   id: uuid("id").primaryKey().defaultRandom(),
-  teamId: uuid("team_id").notNull().references(() => teams.id),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   color: text("color").notNull(),
   linearId: text("linear_id").unique(),
@@ -143,7 +147,7 @@ export const labels = peregrineSchema.table("labels", {
 
 export const projects = peregrineSchema.table("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
-  teamId: uuid("team_id").notNull().references(() => teams.id),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   searchVector: tsvector("search_vector").generatedAlwaysAs(
@@ -162,7 +166,7 @@ export const issues = peregrineSchema.table(
   "issues",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    teamId: uuid("team_id").notNull().references(() => teams.id),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     projectId: uuid("project_id").references(() => projects.id),
     identifier: text("identifier").notNull(),
     linearId: text("linear_id").unique(),
@@ -175,6 +179,7 @@ export const issues = peregrineSchema.table(
     statusId: uuid("status_id").notNull().references(() => statuses.id),
     priority: priorityEnum("priority").notNull().default("No Priority"),
     assigneeId: uuid("assignee_id").references(() => users.id),
+    assigneeIds: jsonb("assignee_ids").$type<string[]>().notNull().default([]),
     parentId: uuid("parent_id"),
     dueDate: date("due_date"),
     labelIds: jsonb("label_ids").$type<string[]>().notNull().default([]),
@@ -191,14 +196,14 @@ export const issues = peregrineSchema.table(
 
 export const issueRelations = peregrineSchema.table("issue_relations", {
   id: uuid("id").primaryKey().defaultRandom(),
-  issueId: uuid("issue_id").notNull().references(() => issues.id),
-  relatedIssueId: uuid("related_issue_id").notNull().references(() => issues.id),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  relatedIssueId: uuid("related_issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
   type: relationTypeEnum("type").notNull(),
 });
 
 export const comments = peregrineSchema.table("comments", {
   id: uuid("id").primaryKey().defaultRandom(),
-  issueId: uuid("issue_id").notNull().references(() => issues.id),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull().references(() => users.id),
   linearId: text("linear_id").unique(),
   body: text("body").notNull(),
@@ -207,7 +212,7 @@ export const comments = peregrineSchema.table("comments", {
 
 export const cycles = peregrineSchema.table("cycles", {
   id: uuid("id").primaryKey().defaultRandom(),
-  teamId: uuid("team_id").notNull().references(() => teams.id),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   startsAt: date("starts_at").notNull(),
   endsAt: date("ends_at").notNull(),
@@ -216,8 +221,8 @@ export const cycles = peregrineSchema.table("cycles", {
 export const cycleIssues = peregrineSchema.table(
   "cycle_issues",
   {
-    cycleId: uuid("cycle_id").notNull().references(() => cycles.id),
-    issueId: uuid("issue_id").notNull().references(() => issues.id),
+    cycleId: uuid("cycle_id").notNull().references(() => cycles.id, { onDelete: "cascade" }),
+    issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.cycleId, table.issueId] }),
@@ -229,7 +234,7 @@ export const savedFilters = peregrineSchema.table(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").notNull().references(() => users.id),
-    teamId: uuid("team_id").notNull().references(() => teams.id),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     filterJson: jsonb("filter_json").$type<Record<string, string[]>>().notNull(),
   },
@@ -243,7 +248,7 @@ export const displayPreferences = peregrineSchema.table(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").notNull().references(() => users.id),
-    teamId: uuid("team_id").notNull().references(() => teams.id),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     view: text("view").notNull().default("list"),
     grouping: text("grouping").notNull().default("status"),
     ordering: text("ordering").notNull().default("priority"),
@@ -256,3 +261,14 @@ export const displayPreferences = peregrineSchema.table(
     userTeamUnique: unique().on(table.userId, table.teamId),
   }),
 );
+
+export const attachments = peregrineSchema.table("attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  type: attachmentTypeEnum("type").notNull().default("file"),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  size: integer("size"),
+  mimeType: text("mime_type"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

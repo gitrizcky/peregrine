@@ -92,6 +92,7 @@ export const issueSchema = z.object({
   statusId: z.string(),
   priority: issuePrioritySchema,
   assigneeId: z.string().nullable(),
+  assigneeIds: z.array(z.string()),
   parentId: z.string().nullable(),
   dueDate: z.string().nullable(),
   labelIds: z.array(z.string()),
@@ -142,6 +143,17 @@ export const displayPreferenceSchema = z.object({
   ),
 });
 
+export const attachmentSchema = z.object({
+  id: z.string(),
+  issueId: z.string(),
+  type: z.enum(["file", "onedrive"]),
+  name: z.string(),
+  url: z.string(),
+  size: z.number().nullable(),
+  mimeType: z.string().nullable(),
+  createdAt: z.string(),
+});
+
 export const workspaceSeedSchema = z.object({
   users: z.array(userSchema),
   workspace: workspaceSchema,
@@ -157,6 +169,7 @@ export const workspaceSeedSchema = z.object({
   cycleIssues: z.array(z.object({ cycleId: z.string(), issueId: z.string() })),
   savedFilters: z.array(savedFilterSchema),
   displayPreferences: z.array(displayPreferenceSchema),
+  attachments: z.array(attachmentSchema),
 });
 
 export type Role = z.infer<typeof roleSchema>;
@@ -178,6 +191,7 @@ export type Cycle = z.infer<typeof cycleSchema>;
 export type SavedFilter = z.infer<typeof savedFilterSchema>;
 export type DisplayPreference = z.infer<typeof displayPreferenceSchema>;
 export type WorkspaceSeed = z.infer<typeof workspaceSeedSchema>;
+export type Attachment = z.infer<typeof attachmentSchema>;
 
 export type IssueFilters = {
   status?: string[];
@@ -187,4 +201,11 @@ export type IssueFilters = {
   project?: string[];
   due?: string[];
   q?: string[];
+};
+
+export type ChecklistItem = {
+  id: string;
+  issueId: string;
+  text: string;
+  checked: boolean;
 };

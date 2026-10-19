@@ -1,0 +1,1 @@
+ALTER TABLE "peregrine"."issues" ADD COLUMN "assignee_ids" jsonb DEFAULT '[]'::jsonb NOT NULL;

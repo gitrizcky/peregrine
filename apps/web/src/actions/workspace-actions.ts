@@ -2,6 +2,7 @@
 
 import { getDb } from "@peregrine/database";
 import {
+  attachments,
   comments,
   cycleIssues,
   cycles,
@@ -178,6 +179,7 @@ export async function updateIssueAction(
     statusId: string;
     priority: IssuePriority;
     assigneeId: string | null;
+    assigneeIds: string[];
     projectId: string | null;
     dueDate: string | null;
     labelIds: string[];
@@ -368,6 +370,12 @@ export async function inviteTeamMemberAction(input: {
 
   revalidatePath("/", "layout");
   return result;
+}
+
+export async function deleteTeamAction(teamId: string) {
+  await requireUser();
+  await getDb().delete(teams).where(eq(teams.id, teamId));
+  revalidatePath("/", "layout");
 }
 
 export async function updateTeamAction(
@@ -691,12 +699,41 @@ function serializeIssue(issue: typeof issues.$inferSelect) {
     statusId: issue.statusId,
     priority: issue.priority,
     assigneeId: issue.assigneeId,
+    assigneeIds: issue.assigneeIds ?? [],
     parentId: issue.parentId,
     dueDate: issue.dueDate,
     labelIds: issue.labelIds,
     createdBy: issue.createdBy,
     createdAt: issue.createdAt.toISOString(),
   };
+}
+
+export async function addOneDriveAttachmentAction(issueId: string, url: string, name: string) {
+  await requireUser();
+
+  const [attachment] = await getDb()
+    .insert(attachments)
+    .values({ issueId, type: "onedrive", name: name.trim(), url: url.trim() })
+    .returning();
+
+  revalidatePath("/", "layout");
+
+  return {
+    id: attachment.id,
+    issueId: attachment.issueId,
+    type: "onedrive" as const,
+    name: attachment.name,
+    url: attachment.url,
+    size: null,
+    mimeType: null,
+    createdAt: attachment.createdAt.toISOString(),
+  };
+}
+
+export async function deleteAttachmentAction(attachmentId: string) {
+  await requireUser();
+  await getDb().delete(attachments).where(eq(attachments.id, attachmentId));
+  revalidatePath("/", "layout");
 }
 
 function initials(name: string) {

@@ -28,7 +28,6 @@ export function WorkspaceFrame({
   const pathname = usePathname();
   const setCommandOpen = useWorkspaceStore((state) => state.setCommandOpen);
   const hydrateWorkspace = useWorkspaceStore((state) => state.hydrateWorkspace);
-  const selectIssue = useWorkspaceStore((state) => state.selectIssue);
 
   useEffect(() => {
     hydrateWorkspace(initialData, currentUserId);
@@ -50,7 +49,6 @@ export function WorkspaceFrame({
 
       if (event.key === "Escape") {
         setCommandOpen(false);
-        selectIssue(null);
       }
 
       if (!isTyping && event.key.toLowerCase() === "c") {
@@ -61,7 +59,7 @@ export function WorkspaceFrame({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectIssue, setCommandOpen]);
+  }, [setCommandOpen]);
 
   return (
     <div className="app-shell-bg flex h-dvh overflow-hidden bg-background text-foreground">

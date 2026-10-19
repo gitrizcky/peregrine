@@ -1,5 +1,6 @@
 import { getDb } from "@peregrine/database";
 import {
+  attachments,
   comments,
   cycleIssues,
   cycles,
@@ -65,6 +66,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
     workspaceCycleIssues,
     workspaceSavedFilters,
     workspacePreferences,
+    workspaceAttachments,
   ] = await Promise.all([
     db
       .select({
@@ -109,6 +111,11 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .where(inArray(cycles.teamId, teamIds)),
     db.select().from(savedFilters).where(inArray(savedFilters.teamId, teamIds)),
     db.select().from(displayPreferences).where(inArray(displayPreferences.teamId, teamIds)),
+    db
+      .select()
+      .from(attachments)
+      .innerJoin(issues, eq(issues.id, attachments.issueId))
+      .where(inArray(issues.teamId, teamIds)),
   ]);
 
   const data: WorkspaceSeed = {
@@ -167,6 +174,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       statusId: issue.statusId,
       priority: issue.priority,
       assigneeId: issue.assigneeId,
+      assigneeIds: issue.assigneeIds ?? [],
       parentId: issue.parentId,
       dueDate: issue.dueDate,
       labelIds: issue.labelIds,
@@ -215,6 +223,16 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
         | "comments"
       )[],
     })),
+    attachments: workspaceAttachments.map((row) => ({
+      id: row.attachments.id,
+      issueId: row.attachments.issueId,
+      type: row.attachments.type,
+      name: row.attachments.name,
+      url: row.attachments.url,
+      size: row.attachments.size,
+      mimeType: row.attachments.mimeType,
+      createdAt: row.attachments.createdAt.toISOString(),
+    })),
   };
 
   return data;
@@ -243,6 +261,7 @@ function emptyWorkspaceData(
     cycleIssues: [],
     savedFilters: [],
     displayPreferences: [],
+    attachments: [],
   };
 }
 
