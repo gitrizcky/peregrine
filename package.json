@@ -15,7 +15,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx packages/database/scripts/seed.ts",
-    "linear:import": "tsx packages/database/scripts/import-linear.ts",
     "e2e": "playwright test",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",

@@ -348,7 +348,6 @@ After deployment, verify these in order:
 | `NEXT_PUBLIC_APP_URL` | ✅ Yes | Full public URL of the app. Used for redirects and auth callbacks. Example: `https://pmflow.rizcky.com` |
 | `BETTER_AUTH_URL` | ✅ Yes | Same as `NEXT_PUBLIC_APP_URL`. Must match the deployed URL exactly. |
 | `BETTER_AUTH_SECRET` | ✅ Yes | Random 32-byte secret for signing session tokens. Generate: `openssl rand -base64 32` |
-| `LINEAR_API_KEY` | ⬜ Optional | Raw Linear API token (no `Bearer` prefix). Only needed for one-time Linear data import. |
 | `NODE_ENV` | ⬜ Auto-set | Set to `production` by hosting platforms automatically. Affects DB pool size (20 in prod, 10 in dev). |
 
 ---
@@ -401,13 +400,5 @@ npm run e2e
 
 # Generate a new migration after schema changes
 npx drizzle-kit generate
-
-# One-time Linear data import
-npm run linear:import
 ```
 
-### Linear Import Notes
-
-The Linear import is idempotent (safe to run multiple times). It stores Linear IDs on all imported entities so re-runs skip already-imported records.
-
-API keys must be passed as the raw `Authorization` header value — **do not add a `Bearer ` prefix**.

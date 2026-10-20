@@ -1,6 +1,6 @@
 # Peregrine
 
-Peregrine is a Linear-inspired project management MVP built as a modern full-stack Next.js app. It now uses PostgreSQL as the source of truth, manual email/password authentication, a three-panel workspace UI, and an idempotent one-time Linear import.
+Peregrine is a Linear-inspired project management MVP built as a modern full-stack Next.js app. It now uses PostgreSQL as the source of truth, manual email/password authentication, a three-panel workspace UI.
 
 ## Current Status
 
@@ -21,7 +21,6 @@ Implemented and verified:
 - Projects, project progress, cycles, My Tasks, settings, saved filters.
 - Command palette with `Cmd/Ctrl + K`.
 - PostgreSQL-backed `/api/search` using ranked `tsvector` full-text search.
-- One-time Linear import via `LINEAR_API_KEY`, split into low-complexity GraphQL queries.
 - Unit tests and Playwright smoke tests.
 - Vercel readiness notes in `docs/DEPLOYMENT.md`.
 
@@ -31,7 +30,7 @@ Partially implemented:
 
 ## 7-Day Plan Progress
 
-The manual-auth and Linear-import implementation plan is now functionally complete for the MVP boundary.
+The manual-auth implementation plan is now functionally complete for the MVP boundary.
 
 ### Phase 1: Foundation, Manual Auth, Database Wiring
 
@@ -43,15 +42,13 @@ The manual-auth and Linear-import implementation plan is now functionally comple
 - [x] First-signup workspace bootstrap with default team, statuses, labels, and starter cycle
 - [x] Seeded local data for verification
 
-### Phase 2: Persistent Product Workflows and Linear Import
+### Phase 2: Persistent Product Workflows
 
 - [x] PostgreSQL-backed workspace loading
 - [x] Zustand reduced to UI and optimistic state
 - [x] Server Actions for task, team, project, cycle, comment, saved-filter, and display-preference workflows
 - [x] Immutable task identifiers and per-team task sequence handling
 - [x] Persisted task comments, board moves, projects, cycles, filters, and preferences
-- [x] One-time idempotent Linear import from `LINEAR_API_KEY`
-- [x] External Linear IDs stored for repeat-safe imports
 
 ### Phase 3: Search, Polish, Tests, Vercel Readiness
 
@@ -75,7 +72,6 @@ The manual-auth and Linear-import implementation plan is now functionally comple
 - Database: PostgreSQL, Drizzle ORM 0.45, `postgres` driver, `tsvector`/GIN search indexes, and an isolated `peregrine` schema.
 - Auth: custom local email/password auth using Node `crypto.scrypt`, per-password salts, SHA-256 hashed session tokens, and HttpOnly cookies stored in PostgreSQL.
 - Validation/types: Zod 4 in the shared `@peregrine/types` package.
-- Import/integration: Linear GraphQL API through the repeat-safe `linear:import` script.
 - Testing/verification: Vitest 4, Playwright 1.59, TypeScript `--noEmit`, lint, and production `next build`.
 
 ## Project Structure
@@ -91,8 +87,8 @@ The manual-auth and Linear-import implementation plan is now functionally comple
 │   └── src/stores               # Zustand UI state
 ├── packages/database
 │   ├── migrations               # Drizzle migrations
-│   ├── scripts                  # Seed and Linear import scripts
-│   └── src                      # Schema, DB client, Linear mapping helpers
+│   ├── scripts                  # Seed script
+│   └── src                      # Schema, DB client
 ├── packages/types               # Shared Zod schemas and TypeScript types
 ├── tests/e2e                    # Playwright smoke tests
 ├── docs/DEPLOYMENT.md
@@ -108,14 +104,12 @@ Create `.env.local` in the repo root:
 DATABASE_URL="postgres://peregrine:peregrine@localhost:5432/peregrine"
 BETTER_AUTH_SECRET="replace-with-a-long-random-secret"
 BETTER_AUTH_URL="http://localhost:3000"
-LINEAR_API_KEY=""
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
 Notes:
 
 - The app reads root `.env.local` for local development.
-- Linear API keys must be sent as the raw `Authorization` header value, not `Bearer <token>`.
 - The app creates tables under the `peregrine` PostgreSQL schema.
 
 ## Local Setup
@@ -162,18 +156,6 @@ Seed login:
 maya@example.com / password123
 ```
 
-## Linear Import
-
-After setting `LINEAR_API_KEY` in `.env.local`:
-
-```bash
-npm run linear:import
-```
-
-The importer is idempotent and stores external Linear IDs on imported users, teams, statuses, labels, projects, tasks, and comments.
-
-Imported users are matched by Linear ID first and email second. Users imported from Linear without passwords are local placeholder users until they sign up or are given credentials later.
-
 ## Scripts
 
 ```bash
@@ -187,7 +169,6 @@ npm run db:generate      # Generate Drizzle migration
 npm run db:migrate       # Apply Drizzle migration
 npm run db:studio        # Open Drizzle Studio
 npm run db:seed          # Seed demo workspace
-npm run linear:import    # One-time Linear import
 ```
 
 ## Verification
@@ -196,7 +177,6 @@ Latest verification completed successfully:
 
 - `npm run db:migrate`
 - `npm run db:seed`
-- `npm run linear:import`
 - `npm run typecheck`
 - `npm run lint`
 - `npm test`
@@ -264,15 +244,6 @@ Playwright currently covers:
 - [x] Tuned full-text search with `tsvector`
 - [x] Rich display preference UI
 
-### Linear Import
-
-- [x] Validated API-key connection
-- [x] One-time import script
-- [x] Idempotency via external IDs
-- [x] Team, workflow state, label, project, task, comment, and user mapping
-- [ ] Two-way sync
-- [ ] Conflict-resolution UI
-
 ## Deployment
 
 See `docs/DEPLOYMENT.md`.
@@ -281,6 +252,5 @@ Summary:
 
 1. Configure required environment variables in Vercel.
 2. Run migrations against the production database.
-3. Optionally run `npm run linear:import` once.
-4. Deploy the Next.js app.
-5. Smoke check login, tasks, board, projects, cycles, settings, and search.
+3. Deploy the Next.js app.
+4. Smoke check login, tasks, board, projects, cycles, settings, and search.
