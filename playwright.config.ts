@@ -1,22 +1,45 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_DATABASE_URL, E2E_PORT, MAYA_STORAGE_STATE } from "./tests/e2e/env";
+
+const baseURL = `http://localhost:${E2E_PORT}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
+  outputDir: "test-results/playwright",
+  globalSetup: "./tests/e2e/global-setup.ts",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     trace: "on-first-retry",
   },
+  // A production build in its own directory, served against the dedicated E2E database
+  // (plus a second copy with an unreachable database for the error state). See tests/e2e/serve.mjs.
   webServer: {
-    command: "npm run dev -w @peregrine/web",
-    url: "http://localhost:3000",
-    reuseExistingServer: true,
-    timeout: 60_000,
+    command: "node tests/e2e/serve.mjs",
+    url: `${baseURL}/login`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 300_000,
+    env: {
+      DATABASE_URL: E2E_DATABASE_URL,
+      E2E_PORT: String(E2E_PORT),
+    },
   },
   projects: [
     {
-      name: "chromium",
+      name: "public",
+      testMatch: /auth\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "login",
+      testMatch: /login\.setup\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "workspace",
+      testMatch: /workspace\/.*\.spec\.ts/,
+      dependencies: ["login"],
+      use: { ...devices["Desktop Chrome"], storageState: MAYA_STORAGE_STATE },
     },
   ],
 });

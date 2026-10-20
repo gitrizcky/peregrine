@@ -11,13 +11,21 @@ import {
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { Issue, WorkflowStatus } from "@peregrine/types";
-import { Plus } from "lucide-react";
+import { CalendarDays, Columns3, Plus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PriorityIcon } from "@/components/issues/issue-primitives";
-import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page";
+import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
+import { relativeDate } from "@/lib/domain";
+import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 export function KanbanBoard({ teamId }: { teamId: string }) {
+  const ready = useWorkspaceReady();
+  const workspace = useWorkspaceStore((state) => state.workspace);
   const issues = useWorkspaceStore((state) => state.issues);
   const statuses = useWorkspaceStore((state) => state.statuses);
   const moveIssue = useWorkspaceStore((state) => state.moveIssue);
@@ -38,44 +46,90 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
     }
   }
 
+  if (!ready) {
+    return <PageSkeleton variant="board" />;
+  }
+
   return (
-    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div className="workspace-scroll h-full overflow-auto p-3 sm:p-4">
-        <div className="flex w-max min-w-full snap-x gap-3">
-          {teamStatuses.map((status) => (
-            <KanbanColumn
-              key={status.id}
-              status={status}
-              issues={teamIssues.filter((issue) => issue.statusId === status.id)}
-            />
-          ))}
+    <section className="flex h-full min-h-0 flex-col" aria-labelledby="page-title">
+      <PageHeader title="Board" count={teamIssues.length} description="Drag cards between columns to update their status." />
+      {teamStatuses.length === 0 ? (
+        <div className="px-4 sm:px-6">
+          <EmptyState
+            className="surface-panel"
+            icon={Columns3}
+            title="No workflow statuses"
+            description="Add statuses to this team to start planning on the board."
+            action={
+              <Button asChild variant="outline">
+                <Link href={`/${workspace.slug}/settings#teams`}>Open team settings</Link>
+              </Button>
+            }
+          />
         </div>
-      </div>
-    </DndContext>
+      ) : (
+        <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+          <div data-horizontal-scroll className="workspace-scroll min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 overflow-x-auto overflow-y-hidden px-4 pb-4 sm:snap-none sm:px-6 sm:pb-6">
+            <div className="flex h-full w-max gap-3 sm:gap-4">
+              {teamStatuses.map((status) => (
+                <KanbanColumn
+                  key={status.id}
+                  status={status}
+                  issues={teamIssues.filter((issue) => issue.statusId === status.id)}
+                />
+              ))}
+            </div>
+          </div>
+        </DndContext>
+      )}
+    </section>
   );
 }
 
 function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowStatus }) {
   const { isOver, setNodeRef } = useDroppable({ id: status.id });
+  const [adding, setAdding] = useState(false);
+  const headingId = `column-${status.id}`;
 
   return (
     <section
       ref={setNodeRef}
-      className="min-h-[calc(100dvh-120px)] w-[min(82vw,17rem)] snap-start rounded-lg border border-border/70 bg-card/70 p-2 shadow-sm sm:w-72 md:w-80 xl:w-96"
+      aria-labelledby={headingId}
+      className={cn(
+        "flex h-full w-[82vw] shrink-0 snap-start flex-col rounded-panel border border-border bg-muted/50 transition-[background-color,box-shadow,border-color] duration-150 sm:w-[300px]",
+        isOver && "border-primary/60 bg-accent/70 ring-2 ring-primary/30",
+      )}
     >
-      <div className="mb-3 flex items-center gap-2 px-1">
-        <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
-        <h2 className="text-sm font-medium">{status.name}</h2>
-        <Badge variant="secondary" className="ml-auto rounded-md">
+      <div className="flex h-12 shrink-0 items-center gap-2 pr-1.5 pl-4">
+        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: status.color }} />
+        <h2 id={headingId} className="truncate text-sm font-semibold">
+          {status.name}
+        </h2>
+        <span className="rounded-full bg-card px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground ring-1 ring-border">
           {issues.length}
-        </Badge>
+        </span>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          className="ml-auto"
+          aria-label={`Add task to ${status.name}`}
+          onClick={() => setAdding(true)}
+        >
+          <Plus className="size-4" />
+        </Button>
       </div>
-      <div className={isOver ? "space-y-2 rounded-md bg-primary/10 p-1" : "space-y-2 p-1"}>
+      <div className="workspace-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
         {issues.map((issue) => (
           <KanbanCard key={issue.id} issue={issue} />
         ))}
+        {!issues.length && !adding && (
+          <div className={cn("grid h-20 place-items-center rounded-xl border border-dashed border-border text-xs text-muted-foreground", isOver && "border-primary/60 text-foreground")}>
+            {isOver ? "Drop to move here" : "No tasks"}
+          </div>
+        )}
+        <QuickAddCard status={status} open={adding} onOpenChange={setAdding} />
       </div>
-      <QuickAddCard status={status} />
     </section>
   );
 }
@@ -83,8 +137,10 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
 function KanbanCard({ issue }: { issue: Issue }) {
   const selectIssue = useWorkspaceStore((state) => state.selectIssue);
   const users = useWorkspaceStore((state) => state.users);
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: issue.id });
+  const labels = useWorkspaceStore((state) => state.labels);
+  const { attributes, isDragging, listeners, setNodeRef, transform } = useDraggable({ id: issue.id });
   const assignee = users.find((user) => user.id === issue.assigneeId);
+  const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
   const style = {
     transform: CSS.Translate.toString(transform),
   };
@@ -94,25 +150,51 @@ function KanbanCard({ issue }: { issue: Issue }) {
       ref={setNodeRef}
       style={style}
       type="button"
-      className="w-full rounded-lg border border-border/70 bg-background/70 p-3 text-left shadow-sm transition-colors hover:bg-accent/45"
+      aria-haspopup="dialog"
+      className={cn(
+        "block w-full rounded-xl border border-border bg-card p-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow,background-color] duration-150 outline-none hover:border-muted-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40",
+        isDragging && "relative z-50 cursor-grabbing border-primary/50 shadow-(--overlay-shadow)",
+      )}
       onClick={() => selectIssue(issue.id)}
       {...listeners}
       {...attributes}
     >
-      <div className="mb-3 flex items-start gap-2">
-        <PriorityIcon priority={issue.priority} />
-        <p className="text-sm font-medium leading-5">{issue.title}</p>
-      </div>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span className="font-mono">{issue.identifier}</span>
-        <span>{assignee?.name ?? "Unassigned"}</span>
-      </div>
+      <span className="flex items-center gap-2">
+        <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+        <UserAvatar user={assignee} size="sm" label={assignee ? `Assigned to ${assignee.name}` : "Unassigned"} className="ml-auto" />
+      </span>
+      <span className="mt-2 line-clamp-3 block text-sm leading-5 font-medium">{issue.title}</span>
+      <span className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <PriorityIcon priority={issue.priority} className="size-3.5" />
+          {issue.priority}
+        </span>
+        {issue.dueDate && (
+          <span className="inline-flex items-center gap-1">
+            <CalendarDays className="size-3.5" />
+            {relativeDate(issue.dueDate)}
+          </span>
+        )}
+        {issueLabels.slice(0, 1).map((label) => (
+          <span key={label.id} className="inline-flex max-w-28 items-center gap-1.5 truncate">
+            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: label.color }} />
+            <span className="truncate">{label.name}</span>
+          </span>
+        ))}
+      </span>
     </button>
   );
 }
 
-function QuickAddCard({ status }: { status: WorkflowStatus }) {
-  const [open, setOpen] = useState(false);
+function QuickAddCard({
+  status,
+  open,
+  onOpenChange,
+}: {
+  status: WorkflowStatus;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [title, setTitle] = useState("");
   const createIssue = useWorkspaceStore((state) => state.createIssue);
   const selectIssue = useWorkspaceStore((state) => state.selectIssue);
@@ -124,7 +206,7 @@ function QuickAddCard({ status }: { status: WorkflowStatus }) {
 
   function submit() {
     if (!title.trim()) {
-      setOpen(false);
+      onOpenChange(false);
       return;
     }
     createIssue({
@@ -135,56 +217,57 @@ function QuickAddCard({ status }: { status: WorkflowStatus }) {
     });
     selectIssue(null);
     setTitle("");
-    setOpen(false);
+    onOpenChange(false);
   }
 
   function cancel() {
     setTitle("");
-    setOpen(false);
+    onOpenChange(false);
   }
 
   if (!open) {
     return (
       <button
         type="button"
-        className="mt-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-        onClick={() => setOpen(true)}
+        className="flex h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-card hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10"
+        onClick={() => onOpenChange(true)}
       >
-        <Plus className="size-3.5" />
+        <Plus className="size-4" />
         Add task
       </button>
     );
   }
 
   return (
-    <div className="mt-1 rounded-lg border border-border/70 bg-background/70 p-2.5 shadow-sm">
+    <form
+      className="rounded-xl border border-primary/50 bg-card p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <label htmlFor={`quick-add-${status.id}`} className="sr-only">
+        New task in {status.name}
+      </label>
       <input
+        id={`quick-add-${status.id}`}
         ref={inputRef}
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") submit();
-          if (e.key === "Escape") cancel();
+        onChange={(event) => setTitle(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") cancel();
         }}
-        placeholder="Task title..."
-        className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
+        placeholder="Task title"
+        className="h-10 w-full rounded-lg bg-transparent px-1.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
       />
-      <div className="mt-2.5 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={submit}
-          className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
+      <div className="mt-2 flex items-center gap-1.5">
+        <Button type="submit" size="sm">
           Add
-        </button>
-        <button
-          type="button"
-          onClick={cancel}
-          className="rounded-md px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-        >
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={cancel}>
           Cancel
-        </button>
+        </Button>
       </div>
-    </div>
+    </form>
   );
 }

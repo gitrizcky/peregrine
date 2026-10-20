@@ -7,28 +7,30 @@ import { cn } from "@/lib/utils";
 
 export function StatusChip({ status }: { status: WorkflowStatus }) {
   return (
-    <Badge variant="outline" className="gap-1.5 rounded-md border-border/70 bg-background/45 font-normal">
+    <Badge variant="outline" className="h-6 gap-1.5 rounded-md border-border bg-card px-2 font-normal text-foreground">
       <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
       {status.name}
     </Badge>
   );
 }
 
-export function PriorityIcon({ priority }: { priority: IssuePriority }) {
+export function PriorityIcon({ priority, className: extraClassName }: { priority: IssuePriority; className?: string }) {
   const className = cn(
-    "size-4",
-    priority === "Urgent" && "text-red-400",
-    priority === "High" && "text-orange-300",
-    priority === "Medium" && "text-yellow-300",
-    priority === "Low" && "text-sky-300",
+    "size-4 shrink-0",
+    priority === "Urgent" && "text-priority-urgent",
+    priority === "High" && "text-priority-high",
+    priority === "Medium" && "text-priority-medium",
+    priority === "Low" && "text-priority-low",
     priority === "No Priority" && "text-muted-foreground",
+    extraClassName,
   );
 
-  if (priority === "Urgent") return <AlertCircle className={className} />;
-  if (priority === "High") return <ChevronsUp className={className} />;
-  if (priority === "Medium") return <SignalHigh className={className} />;
-  if (priority === "Low") return <Minus className={className} />;
-  if (priority === "No Priority") return <Circle className={className} />;
+  const label = `${priority} priority`;
+  if (priority === "Urgent") return <AlertCircle className={className} aria-label={label} role="img" />;
+  if (priority === "High") return <ChevronsUp className={className} aria-label={label} role="img" />;
+  if (priority === "Medium") return <SignalHigh className={className} aria-label={label} role="img" />;
+  if (priority === "Low") return <Minus className={className} aria-label={label} role="img" />;
+  if (priority === "No Priority") return <Circle className={cn(className, "opacity-60")} aria-label={label} role="img" />;
 
-  return <Equal className={className} />;
+  return <Equal className={className} aria-label={label} role="img" />;
 }

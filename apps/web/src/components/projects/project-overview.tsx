@@ -1,21 +1,34 @@
 "use client";
 
 import type { Project, ProjectStatus } from "@peregrine/types";
-import { Archive, CalendarDays, Pencil, Plus, Trash2, UserRound } from "lucide-react";
-import type { ComponentProps } from "react";
+import { Archive, CalendarDays, FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { PriorityIcon } from "@/components/issues/issue-primitives";
+import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { EmptyState, PageHeader, PageSkeleton, Panel } from "@/components/ui/page";
 import { Textarea } from "@/components/ui/textarea";
+import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
 import { projectProgress, relativeDate } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -23,7 +36,15 @@ import { useWorkspaceStore } from "@/stores/workspace-store";
 const projectStatuses: ProjectStatus[] = ["Planned", "In Progress", "Completed", "Cancelled"];
 type ProjectFormValues = Omit<Project, "id">;
 
+const statusTone: Record<ProjectStatus, string> = {
+  Planned: "border-border bg-muted text-muted-foreground",
+  "In Progress": "border-primary/30 bg-accent text-accent-foreground",
+  Completed: "border-primary/40 bg-primary text-primary-foreground",
+  Cancelled: "border-destructive/30 bg-destructive/10 text-destructive",
+};
+
 export function ProjectOverview({ teamId }: { teamId: string }) {
+  const ready = useWorkspaceReady();
   const projects = useWorkspaceStore((state) => state.projects);
   const issues = useWorkspaceStore((state) => state.issues);
   const statuses = useWorkspaceStore((state) => state.statuses);
@@ -35,53 +56,69 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
   const teamProjects = projects.filter((project) => project.teamId === teamId);
   const [createOpen, setCreateOpen] = useState(false);
 
-  return (
-    <div className="workspace-scroll h-full overflow-auto">
-      <div className="linear-panel sticky top-0 z-20 flex items-center gap-2 border-b px-3 py-3 sm:px-4">
-        <div>
-          <h2 className="text-sm font-medium">Projects</h2>
-          <p className="text-xs text-muted-foreground">{teamProjects.length} tracked initiatives</p>
-        </div>
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogTrigger asChild>
-            <Button className="ml-auto gap-2" size="sm">
-              <Plus className="size-4" />
-              Project
-            </Button>
-          </DialogTrigger>
-          <ProjectDialogContent
-            title="Create project"
-            description="Create a project for this team."
-            teamId={teamId}
-            leadId={users[0]?.id ?? ""}
-            onSubmit={(project) => {
-              createProject(project);
-              setCreateOpen(false);
-            }}
-          />
-        </Dialog>
-      </div>
+  if (!ready) {
+    return <PageSkeleton variant="cards" />;
+  }
 
-      <div className="grid gap-3 p-3 sm:p-4 xl:grid-cols-2">
+  return (
+    <div className="workspace-scroll h-full overflow-y-auto">
+      <PageHeader
+        title="Projects"
+        count={teamProjects.length}
+        description="Track initiatives, owners, and progress toward each target date."
+        actions={
+          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2">
+                <Plus className="size-4" />
+                New project
+              </Button>
+            </DialogTrigger>
+            {createOpen && (
+              <ProjectDialogContent
+                title="Create project"
+                description="Create a project for this team."
+                teamId={teamId}
+                leadId={users[0]?.id ?? ""}
+                onSubmit={(project) => {
+                  createProject(project);
+                  setCreateOpen(false);
+                }}
+              />
+            )}
+          </Dialog>
+        }
+      />
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-8 sm:px-6 xl:grid-cols-2">
         {teamProjects.map((project) => {
           const progress = projectProgress(project, issues, statuses);
           const projectIssues = issues.filter((issue) => issue.projectId === project.id);
+          const doneCount = projectIssues.filter((issue) => {
+            const type = statuses.find((status) => status.id === issue.statusId)?.type;
+            return type === "completed";
+          }).length;
           const lead = users.find((user) => user.id === project.leadId);
+          const headingId = `project-${project.id}`;
 
           return (
-            <article key={project.id} className="rounded-lg border border-border/70 bg-card/90 p-4 shadow-sm">
+            <Panel key={project.id} aria-labelledby={headingId} className="flex flex-col p-5">
               <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-primary uppercase">
                   {project.name.slice(0, 2)}
-                </div>
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="truncate text-base font-semibold">{project.name}</h2>
-                    <Badge variant="secondary" className="rounded-md">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 id={headingId} className="min-w-0 truncate text-base leading-6 font-semibold tracking-tight">
+                      {project.name}
+                    </h2>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", statusTone[project.status])}>
                       {project.status}
-                    </Badge>
+                    </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{project.description}</p>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    {project.description || "No description yet."}
+                  </p>
                 </div>
                 <ProjectActions
                   project={project}
@@ -91,48 +128,90 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                 />
               </div>
 
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[0.08]">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-              </div>
-              <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-                <span>{progress}% completed</span>
-                <span>{projectIssues.length} linked tasks</span>
+              <dl className="mt-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                <div className="min-w-0">
+                  <dt className="text-muted-foreground">Lead</dt>
+                  <dd className="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                    <UserAvatar user={lead} size="xs" />
+                    <span className="truncate">{lead?.name ?? "No lead"}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Target</dt>
+                  <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium">
+                    <CalendarDays className="size-3.5 text-muted-foreground" />
+                    {relativeDate(project.targetDate)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Tasks</dt>
+                  <dd className="mt-1 text-sm font-medium tabular-nums">
+                    {doneCount}/{projectIssues.length} done
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium">Progress</span>
+                  <span className="tabular-nums text-muted-foreground">{progress}%</span>
+                </div>
+                <div
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-label={`${project.name} progress`}
+                  aria-valuenow={progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div className="progress-fill h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+                </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <UserRound className="size-3" />
-                  {lead?.name ?? "No lead"}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays className="size-3" />
-                  Target {relativeDate(project.targetDate)}
-                </span>
-              </div>
-
-              <div className="mt-4 divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-background/45">
-                {projectIssues.slice(0, 5).map((issue) => (
-                  <Button
-                    key={issue.id}
-                    variant="ghost"
-                    className="h-10 w-full justify-start rounded-none font-normal"
-                    onClick={() => selectIssue(issue.id)}
-                  >
-                    <span className="mr-3 font-mono text-xs text-muted-foreground">{issue.identifier}</span>
-                    <span className="truncate">{issue.title}</span>
-                  </Button>
-                ))}
+              <div className="mt-5 overflow-hidden rounded-xl border border-border">
+                {projectIssues.slice(0, 5).map((issue) => {
+                  const status = statuses.find((candidate) => candidate.id === issue.statusId);
+                  return (
+                    <button
+                      key={issue.id}
+                      type="button"
+                      aria-haspopup="dialog"
+                      className="flex min-h-11 w-full items-center gap-2.5 border-b border-border px-3 text-left text-sm transition-colors duration-150 outline-none last:border-b-0 hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      onClick={() => selectIssue(issue.id)}
+                    >
+                      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: status?.color }} aria-hidden />
+                      <span className="w-[4.5rem] shrink-0 font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+                      <span className="min-w-0 flex-1 truncate">{issue.title}</span>
+                      <PriorityIcon priority={issue.priority} className="size-3.5" />
+                    </button>
+                  );
+                })}
+                {projectIssues.length > 5 && (
+                  <p className="border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
+                    +{projectIssues.length - 5} more linked tasks
+                  </p>
+                )}
                 {!projectIssues.length && (
-                  <div className="px-3 py-4 text-sm text-muted-foreground">No linked tasks.</div>
+                  <p className="px-3 py-4 text-sm text-muted-foreground">No linked tasks yet. Assign tasks to this project from their details.</p>
                 )}
               </div>
-            </article>
+            </Panel>
           );
         })}
         {!teamProjects.length && (
-          <div className="rounded-md border border-dashed border-border/70 p-8 text-center text-sm text-muted-foreground xl:col-span-2">
-            No projects yet.
-          </div>
+          <Panel className="xl:col-span-2">
+            <EmptyState
+              icon={FolderKanban}
+              title="No projects yet"
+              description="Group related tasks into a project to track progress toward a target date."
+              action={
+                <Button className="gap-2" onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-4" />
+                  New project
+                </Button>
+              }
+            />
+          </Panel>
         )}
       </div>
     </div>
@@ -153,37 +232,51 @@ function ProjectActions({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button type="button" size="icon-sm" variant="ghost">
+          <Button type="button" size="icon-sm" variant="ghost" aria-label={`Edit ${project.name}`}>
             <Pencil className="size-4" />
           </Button>
         </DialogTrigger>
-        <ProjectDialogContent
-          title="Edit project"
-          description="Update project metadata and status."
-          project={project}
-          teamId={project.teamId}
-          leadId={project.leadId}
-          onSubmit={(patch) => {
-            onUpdate({
-              name: patch.name,
-              description: patch.description,
-              status: patch.status,
-              leadId: patch.leadId,
-              targetDate: patch.targetDate,
-            });
-            setOpen(false);
-          }}
-        />
+        {open && (
+          <ProjectDialogContent
+            title="Edit project"
+            description="Update project details and status."
+            project={project}
+            teamId={project.teamId}
+            leadId={project.leadId}
+            onSubmit={(patch) => {
+              onUpdate({
+                name: patch.name,
+                description: patch.description,
+                status: patch.status,
+                leadId: patch.leadId,
+                targetDate: patch.targetDate,
+              });
+              setOpen(false);
+            }}
+          />
+        )}
       </Dialog>
-      <Button type="button" size="icon-sm" variant="ghost" onClick={onArchive}>
-        <Archive className="size-4" />
-      </Button>
-      <Button type="button" size="icon-sm" variant="destructive" onClick={onDelete}>
-        <Trash2 className="size-4" />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="icon-sm" variant="ghost" aria-label={`More actions for ${project.name}`}>
+            <MoreHorizontal className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem onClick={onArchive} disabled={project.status === "Cancelled"}>
+            <Archive />
+            Archive
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            <Trash2 />
+            Delete project
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
@@ -231,43 +324,58 @@ function ProjectDialogContent({
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      <div className="space-y-3">
-        <Input placeholder="Project name" value={name} onChange={(event) => setName(event.target.value)} />
-        <Textarea
-          placeholder="Description"
-          value={projectDescription}
-          onChange={(event) => setProjectDescription(event.target.value)}
-        />
-        <div className="grid gap-2 md:grid-cols-3">
-          <Select value={status} onChange={(event) => setStatus(event.target.value as ProjectStatus)}>
-            {projectStatuses.map((candidate) => (
-              <option key={candidate} value={candidate}>
-                {candidate}
-              </option>
-            ))}
-          </Select>
-          <Select value={selectedLeadId} onChange={(event) => setSelectedLeadId(event.target.value)}>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.name}
-              </option>
-            ))}
-          </Select>
-          <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Field label="Name" htmlFor="project-name">
+          <Input id="project-name" placeholder="Project name" value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+        </Field>
+        <Field label="Description" htmlFor="project-description">
+          <Textarea
+            id="project-description"
+            placeholder="What is this project about?"
+            value={projectDescription}
+            onChange={(event) => setProjectDescription(event.target.value)}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Status" htmlFor="project-status">
+            <NativeSelect id="project-status" value={status} onChange={(event) => setStatus(event.target.value as ProjectStatus)}>
+              {projectStatuses.map((candidate) => (
+                <option key={candidate} value={candidate}>
+                  {candidate}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field label="Lead" htmlFor="project-lead">
+            <NativeSelect id="project-lead" value={selectedLeadId} onChange={(event) => setSelectedLeadId(event.target.value)}>
+              {users.map((user) => (
+                <option key={user.id} value={user.id}>
+                  {user.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field label="Target date" htmlFor="project-target">
+            <Input id="project-target" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+          </Field>
         </div>
-        <Button type="button" className="w-full" onClick={submit}>
-          Save project
-        </Button>
-      </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button type="submit" disabled={!name.trim()}>
+            Save project
+          </Button>
+        </DialogFooter>
+      </form>
     </DialogContent>
-  );
-}
-
-function Select(props: ComponentProps<"select">) {
-  return (
-    <select
-      {...props}
-      className={cn("native-select", props.className)}
-    />
   );
 }

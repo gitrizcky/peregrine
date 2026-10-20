@@ -8,3 +8,8 @@ coverage
 !.env.example
 npm-debug.log*
 .DS_Store
+
+# Playwright
+.next-e2e
+test-results/playwright
+tests/e2e/.auth

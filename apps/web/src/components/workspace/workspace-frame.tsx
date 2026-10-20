@@ -1,7 +1,7 @@
 "use client";
 
 import type { WorkspaceSeed } from "@peregrine/types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CommandMenu } from "@/components/command/command-menu";
 import { IssueDetailPanel } from "@/components/issues/issue-detail-panel";
@@ -28,6 +28,26 @@ export function WorkspaceFrame({
   const pathname = usePathname();
   const setCommandOpen = useWorkspaceStore((state) => state.setCommandOpen);
   const hydrateWorkspace = useWorkspaceStore((state) => state.hydrateWorkspace);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const previousPathname = useRef(pathname);
+
+  // Fade page content in on navigation only. Animating the existing node (instead of re-keying it)
+  // keeps editors, filters, and other working state mounted.
+  useEffect(() => {
+    if (previousPathname.current === pathname) return;
+    previousPathname.current = pathname;
+
+    const node = contentRef.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    node.animate(
+      [
+        { opacity: 0, transform: "translateY(4px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 180, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+    );
+  }, [pathname]);
 
   useEffect(() => {
     hydrateWorkspace(initialData, currentUserId);
@@ -65,7 +85,7 @@ export function WorkspaceFrame({
     <div className="app-shell-bg flex h-dvh overflow-hidden bg-background text-foreground">
       <AppSidebar />
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="w-[min(92vw,320px)] gap-0 p-0" showCloseButton={false}>
+        <SheetContent side="left" className="w-[min(88vw,320px)] gap-0 border-r-0 p-0" showCloseButton={false}>
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <SheetDescription className="sr-only">
             Navigate between Peregrine workspace views, teams, and projects.
@@ -75,7 +95,9 @@ export function WorkspaceFrame({
       </Sheet>
       <main className="flex min-w-0 flex-1 flex-col">
         <WorkspaceTopbar pathname={pathname} onMenuClick={() => setMobileNavOpen(true)} />
-        <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+        <div ref={contentRef} className="min-h-0 flex-1 overflow-hidden">
+          {children}
+        </div>
       </main>
       <IssueDetailPanel />
       <CommandMenu />

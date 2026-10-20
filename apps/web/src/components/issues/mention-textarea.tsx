@@ -2,9 +2,11 @@
 
 import type { User } from "@peregrine/types";
 import { useEffect, useRef, useState } from "react";
+import { UserAvatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 interface Props {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -12,7 +14,7 @@ interface Props {
   users: User[];
 }
 
-export function MentionTextarea({ value, onChange, placeholder, className, users }: Props) {
+export function MentionTextarea({ id, value, onChange, placeholder, className, users }: Props) {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionStart, setMentionStart] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -86,19 +88,20 @@ export function MentionTextarea({ value, onChange, placeholder, className, users
     <div className="relative">
       <textarea
         ref={textareaRef}
+        id={id}
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         className={cn(
-          "flex w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "flex w-full resize-none rounded-lg border border-input bg-card px-3 py-2.5 text-base transition-colors duration-150 placeholder:text-muted-foreground hover:border-muted-foreground/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none md:text-sm",
           className,
         )}
       />
       {mentionQuery !== null && filtered.length > 0 && (
         <div
           data-mention-dropdown
-          className="absolute bottom-full left-0 z-50 mb-1 w-56 overflow-hidden rounded-lg border border-border bg-popover shadow-lg"
+          className="surface-overlay absolute bottom-full left-0 z-50 mb-1 w-60 overflow-hidden rounded-xl p-1.5"
         >
           <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground">People</p>
           {filtered.map((user, i) => (
@@ -107,14 +110,12 @@ export function MentionTextarea({ value, onChange, placeholder, className, users
               type="button"
               data-mention-dropdown
               className={cn(
-                "flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-accent",
+                "flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150 hover:bg-accent",
                 i === activeIndex && "bg-accent",
               )}
               onMouseDown={(e) => { e.preventDefault(); insertMention(user); }}
             >
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/[0.12] font-mono text-[10px]">
-                {user.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase()}
-              </span>
+              <UserAvatar user={user} size="sm" />
               {user.name}
             </button>
           ))}

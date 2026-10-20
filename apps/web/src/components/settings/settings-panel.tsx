@@ -1,19 +1,35 @@
 "use client";
 
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
-import { Archive, Mail, Plus, RotateCcw, Save, ShieldCheck, Trash2, Users } from "lucide-react";
-import type { ComponentProps } from "react";
-import { useState } from "react";
+import { Archive, Building2, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PageHeader, PageSkeleton, Panel } from "@/components/ui/page";
+import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 const statusTypes: StatusType[] = ["backlog", "started", "completed", "cancelled"];
-const swatches = ["#8b949e", "#6e8cff", "#f2c94c", "#2ecc71", "#eb5757", "#bb86fc"];
+const swatches = [
+  { value: "#8b949e", name: "Grey" },
+  { value: "#6e8cff", name: "Blue" },
+  { value: "#f2c94c", name: "Yellow" },
+  { value: "#2ecc71", name: "Green" },
+  { value: "#eb5757", name: "Red" },
+  { value: "#bb86fc", name: "Purple" },
+];
+const sections = [
+  { id: "workspace", label: "Workspace", icon: Building2 },
+  { id: "members", label: "Members", icon: ShieldCheck },
+  { id: "teams", label: "Teams", icon: Users },
+] as const;
 
 export function SettingsPanel() {
+  const ready = useWorkspaceReady();
   const workspace = useWorkspaceStore((state) => state.workspace);
   const teams = useWorkspaceStore((state) => state.teams);
   const teamMembers = useWorkspaceStore((state) => state.teamMembers);
@@ -23,6 +39,27 @@ export function SettingsPanel() {
   const createTeam = useWorkspaceStore((state) => state.createTeam);
   const [teamName, setTeamName] = useState("");
   const [teamIdentifier, setTeamIdentifier] = useState("");
+  const [activeSection, setActiveSection] = useState<string>("workspace");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Highlight the section nearest the top of the scroll area.
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || !ready) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActiveSection(visible[0].target.id);
+      },
+      { root, rootMargin: "0px 0px -60% 0px" },
+    );
+    for (const section of sections) {
+      const node = root.querySelector(`#${section.id}`);
+      if (node) observer.observe(node);
+    }
+    return () => observer.disconnect();
+  }, [ready]);
 
   function submitTeam() {
     const identifier = teamIdentifier.trim().toUpperCase();
@@ -37,75 +74,142 @@ export function SettingsPanel() {
     setTeamIdentifier("");
   }
 
+  if (!ready) {
+    return <PageSkeleton variant="settings" />;
+  }
+
   return (
-    <div className="workspace-scroll h-full overflow-auto p-3 sm:p-4">
-      <div className="mx-auto max-w-6xl space-y-4">
-        <section className="rounded-lg border border-border/70 bg-card/90 p-4 shadow-sm">
-          <h2 className="text-base font-semibold">Workspace</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Profile and local invite settings for {workspace.name}.</p>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <Input value={workspace.name} readOnly />
-            <Input value={workspace.slug} readOnly className="font-mono" />
-          </div>
-        </section>
+    <div ref={scrollRef} className="workspace-scroll h-full overflow-y-auto scroll-smooth">
+      <PageHeader title="Settings" description={`Manage ${workspace.name}, its members, and team workflows.`} />
 
-        <section className="rounded-lg border border-border/70 bg-card/90 p-4 shadow-sm">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" />
-            <h2 className="text-base font-semibold">Members</h2>
-            <span className="ml-auto text-xs text-muted-foreground">{users.length} workspace members</span>
-          </div>
-          <div className="mt-4 divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-background/45">
-            {users.map((user, index) => (
-              <div key={user.id} className="flex items-center gap-3 px-3 py-2">
-                <span className="grid size-8 place-items-center rounded-full bg-white/[0.08] font-mono text-xs">
-                  {user.avatarUrl}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{user.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                </div>
-                <span className="ml-auto text-xs text-muted-foreground">{index === 0 ? "Admin" : "Member"}</span>
-              </div>
+      <div className="px-4 pb-10 sm:px-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+        <nav
+          aria-label="Settings sections"
+          className="sticky top-0 z-20 -mx-4 mb-4 border-b border-border bg-background/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-6 lg:mx-0 lg:mb-0 lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+        >
+          <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+            {sections.map((section) => (
+              <li key={section.id} className="shrink-0">
+                <a
+                  href={`#${section.id}`}
+                  aria-current={activeSection === section.id ? "true" : undefined}
+                  onClick={() => setActiveSection(section.id)}
+                  className={cn(
+                    "flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
+                    activeSection === section.id && "bg-accent font-medium text-accent-foreground hover:bg-accent",
+                  )}
+                >
+                  <section.icon className={cn("size-4", activeSection === section.id && "text-primary")} />
+                  {section.label}
+                </a>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </nav>
 
-        <section className="rounded-lg border border-border/70 bg-card/90 p-4 shadow-sm">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold">Teams</h2>
-          </div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px_auto]">
-            <Input placeholder="Team name" value={teamName} onChange={(event) => setTeamName(event.target.value)} />
-            <Input
-              className="font-mono uppercase"
-              placeholder="ENG"
-              value={teamIdentifier}
-              onChange={(event) => setTeamIdentifier(event.target.value.toUpperCase().slice(0, 5))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") submitTeam();
-              }}
+        <div className="min-w-0 space-y-8">
+          <section id="workspace" aria-labelledby="workspace-heading" className="scroll-mt-20 lg:scroll-mt-6">
+            <SectionHeading id="workspace-heading" title="Workspace" description="General details for this workspace." />
+            <Panel className="grid gap-4 p-4 sm:p-5 md:grid-cols-2">
+              <Field label="Workspace name" htmlFor="workspace-name">
+                <Input id="workspace-name" value={workspace.name} readOnly />
+              </Field>
+              <Field label="URL slug" htmlFor="workspace-slug" hint="Used in every workspace link.">
+                <Input id="workspace-slug" value={workspace.slug} readOnly className="font-mono" />
+              </Field>
+            </Panel>
+          </section>
+
+          <section id="members" aria-labelledby="members-heading" className="scroll-mt-20 lg:scroll-mt-6">
+            <SectionHeading
+              id="members-heading"
+              title="Members"
+              description={`${users.length} ${users.length === 1 ? "person has" : "people have"} access to this workspace.`}
             />
-            <Button type="button" className="gap-2" onClick={submitTeam}>
-              <Plus className="size-4" />
-              Team
-            </Button>
-          </div>
-          <div className="mt-4 space-y-4">
-            {teams.map((team) => (
-              <TeamEditor
-                key={team.id}
-                team={team}
-                statuses={statuses.filter((status) => status.teamId === team.id)}
-                labels={labels.filter((label) => label.teamId === team.id)}
-                teamMembers={teamMembers.filter((member) => member.teamId === team.id)}
-                users={users}
-              />
-            ))}
-          </div>
-        </section>
+            <Panel className="overflow-clip">
+              <ul>
+                {users.map((user, index) => (
+                  <li key={user.id} className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0 sm:px-5">
+                    <UserAvatar user={user} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{user.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                    </div>
+                    <RoleBadge role={index === 0 ? "Admin" : "Member"} />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </section>
+
+          <section id="teams" aria-labelledby="teams-heading" className="scroll-mt-20 lg:scroll-mt-6">
+            <SectionHeading id="teams-heading" title="Teams" description="Each team has its own members, workflow, and labels." />
+            <Panel className="p-4 sm:p-5">
+              <form
+                className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitTeam();
+                }}
+              >
+                <Field label="New team name" htmlFor="new-team-name">
+                  <Input id="new-team-name" placeholder="Design" value={teamName} onChange={(event) => setTeamName(event.target.value)} />
+                </Field>
+                <Field label="Identifier" htmlFor="new-team-identifier">
+                  <Input
+                    id="new-team-identifier"
+                    className="font-mono uppercase"
+                    placeholder="DES"
+                    value={teamIdentifier}
+                    onChange={(event) => setTeamIdentifier(event.target.value.toUpperCase().slice(0, 5))}
+                  />
+                </Field>
+                <Button type="submit" className="gap-2" disabled={!teamName.trim() || !teamIdentifier.trim()}>
+                  <Plus className="size-4" />
+                  Create team
+                </Button>
+              </form>
+            </Panel>
+            <div className="mt-4 space-y-4">
+              {teams.map((team) => (
+                <TeamEditor
+                  key={team.id}
+                  team={team}
+                  statuses={statuses.filter((status) => status.teamId === team.id)}
+                  labels={labels.filter((label) => label.teamId === team.id)}
+                  teamMembers={teamMembers.filter((member) => member.teamId === team.id)}
+                  users={users}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
+  );
+}
+
+function SectionHeading({ id, title, description }: { id: string; title: string; description: string }) {
+  return (
+    <div className="mb-3">
+      <h2 id={id} className="text-lg leading-7 font-semibold tracking-tight">
+        {title}
+      </h2>
+      <p className="text-sm text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
+function RoleBadge({ role }: { role: Role }) {
+  return (
+    <span
+      className={cn(
+        "rounded-full border px-2 py-0.5 text-xs font-medium",
+        role === "Admin" ? "border-primary/30 bg-accent text-accent-foreground" : "border-border text-muted-foreground",
+      )}
+    >
+      {role}
+    </span>
   );
 }
 
@@ -134,10 +238,11 @@ function TeamEditor({
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("Member");
   const [statusName, setStatusName] = useState("");
-  const [statusColor, setStatusColor] = useState(swatches[1]);
+  const [statusColor, setStatusColor] = useState(swatches[1].value);
   const [statusType, setStatusType] = useState<StatusType>("backlog");
   const [labelName, setLabelName] = useState("");
-  const [labelColor, setLabelColor] = useState(swatches[2]);
+  const [labelColor, setLabelColor] = useState(swatches[2].value);
+  const prefix = `team-${team.id}`;
 
   function submitStatus() {
     if (!statusName.trim()) {
@@ -181,164 +286,180 @@ function TeamEditor({
     .filter((entry): entry is { member: TeamMember; user: User } => Boolean(entry.user));
 
   return (
-    <div className={cn("rounded-lg border border-border/70 bg-background/45 p-3", team.archived && "opacity-60")}>
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_120px_auto_auto_auto]">
-        <Input value={name} onChange={(event) => setName(event.target.value)} />
-        <Input
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value.toUpperCase().slice(0, 5))}
-          className="font-mono uppercase"
-        />
-        <Button
-          type="button"
-          variant="secondary"
-          className="gap-2"
-          onClick={() => updateTeam(team.id, { name: name.trim(), identifier: identifier.trim().toUpperCase() })}
+    <Panel aria-label={`${team.name} team`} className={cn("overflow-clip", team.archived && "opacity-70")}>
+      <div className="border-b border-border p-4 sm:p-5">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="grid size-9 place-items-center rounded-lg bg-accent font-mono text-xs font-semibold text-primary">{team.identifier}</span>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-semibold tracking-tight">{team.name}</h3>
+            <p className="text-xs text-muted-foreground">{team.archived ? "Archived team" : `${teamUsers.length} members · ${statuses.length} statuses · ${labels.length} labels`}</p>
+          </div>
+        </div>
+        <form
+          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            updateTeam(team.id, { name: name.trim(), identifier: identifier.trim().toUpperCase() });
+          }}
         >
-          <Save className="size-4" />
-          Save
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className="gap-2"
-          onClick={() => updateTeam(team.id, { archived: !team.archived })}
-        >
-          {team.archived ? <RotateCcw className="size-4" /> : <Archive className="size-4" />}
-          {team.archived ? "Restore" : "Archive"}
-        </Button>
-        {confirmDelete ? (
-          <div className="flex gap-1">
+          <Field label="Team name" htmlFor={`${prefix}-name`}>
+            <Input id={`${prefix}-name`} value={name} onChange={(event) => setName(event.target.value)} />
+          </Field>
+          <Field label="Identifier" htmlFor={`${prefix}-identifier`}>
+            <Input
+              id={`${prefix}-identifier`}
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value.toUpperCase().slice(0, 5))}
+              className="font-mono uppercase"
+            />
+          </Field>
+          <Button type="submit" variant="outline" className="gap-2">
+            <Save className="size-4" />
+            Save
+          </Button>
+        </form>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button type="button" variant="ghost" className="gap-2" onClick={() => updateTeam(team.id, { archived: !team.archived })}>
+            {team.archived ? <RotateCcw className="size-4" /> : <Archive className="size-4" />}
+            {team.archived ? "Restore team" : "Archive team"}
+          </Button>
+          {confirmDelete ? (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Confirm team deletion">
+              <span className="text-sm text-muted-foreground">Delete {team.name} and its tasks?</span>
+              <Button type="button" variant="destructive" className="gap-2" onClick={() => deleteTeam(team.id)}>
+                <Trash2 className="size-4" />
+                Confirm delete
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </Button>
+            </div>
+          ) : (
             <Button
               type="button"
-              variant="destructive"
-              className="gap-2"
-              onClick={() => deleteTeam(team.id)}
+              variant="ghost"
+              className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setConfirmDelete(true)}
             >
               <Trash2 className="size-4" />
-              Confirm
+              Delete team
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Cancel
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 className="size-4" />
-            Delete
-          </Button>
-        )}
+          )}
+        </div>
       </div>
 
-      <Separator className="my-3" />
-
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="flex items-center gap-2 text-sm font-medium">
-            <Users className="size-4 text-primary" />
-            Team members
-          </h3>
-          <span className="text-xs text-muted-foreground">{teamUsers.length} people</span>
-        </div>
-        <div className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-card/55">
+      <TeamSubsection title="Members" icon={Users} meta={`${teamUsers.length} people`}>
+        <ul className="overflow-hidden rounded-xl border border-border">
           {teamUsers.map(({ member, user }) => (
-            <div key={member.userId} className="flex items-center gap-3 px-3 py-2">
-              <span className="grid size-8 place-items-center rounded-full bg-white/[0.08] font-mono text-xs">
-                {user.avatarUrl}
-              </span>
-              <div className="min-w-0">
+            <li key={member.userId} className="flex min-h-14 items-center gap-3 border-b border-border px-3 py-2 last:border-b-0">
+              <UserAvatar user={user} size="md" />
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{user.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{user.email}</p>
               </div>
-              <span className="ml-auto text-xs text-muted-foreground">{member.role}</span>
-            </div>
+              <RoleBadge role={member.role} />
+            </li>
           ))}
-          {!teamUsers.length && (
-            <div className="px-3 py-4 text-sm text-muted-foreground">No people are assigned to this team yet.</div>
-          )}
-        </div>
-        <div className="mt-3 grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_auto]">
-          <Input placeholder="Full name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} />
-          <Input
-            type="email"
-            placeholder="name@company.com"
-            value={inviteEmail}
-            onChange={(event) => setInviteEmail(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") submitInvite();
-            }}
-          />
-          <Select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Role)}>
+          {!teamUsers.length && <li className="px-3 py-4 text-sm text-muted-foreground">No people are assigned to this team yet.</li>}
+        </ul>
+        <form
+          className="mt-3 grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_auto]"
+          aria-label={`Invite to ${team.name}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitInvite();
+          }}
+        >
+          <Input placeholder="Full name" aria-label="Invitee name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} />
+          <Input type="email" placeholder="name@company.com" aria-label="Invitee email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
+          <NativeSelect aria-label="Invitee role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Role)}>
             <option value="Member">Member</option>
             <option value="Admin">Admin</option>
-          </Select>
-          <Button type="button" size="sm" className="gap-2" onClick={submitInvite}>
+          </NativeSelect>
+          <Button type="submit" variant="outline" className="gap-2">
             <Mail className="size-4" />
             Invite
           </Button>
-        </div>
-      </div>
+        </form>
+      </TeamSubsection>
 
-      <Separator className="my-3" />
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-medium">Workflow statuses</h3>
-            <span className="text-xs text-muted-foreground">{statuses.length} statuses</span>
-          </div>
-          <div className="space-y-2">
-            {statuses
-              .slice()
-              .sort((a, b) => a.position - b.position)
-              .map((status) => (
-                <StatusEditor key={status.id} status={status} />
-              ))}
-          </div>
-          <div className="mt-3 grid gap-2 lg:grid-cols-[minmax(0,1fr)_120px_96px_auto]">
-            <Input
-              placeholder="Status name"
-              value={statusName}
-              onChange={(event) => setStatusName(event.target.value)}
-            />
-            <Select value={statusType} onChange={(event) => setStatusType(event.target.value as StatusType)}>
-              {statusTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </Select>
-            <ColorSwatches value={statusColor} onChange={setStatusColor} />
-            <Button type="button" size="sm" onClick={submitStatus}>
-              Add
-            </Button>
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-medium">Labels</h3>
-            <span className="text-xs text-muted-foreground">{labels.length} labels</span>
-          </div>
-          <div className="space-y-2">
-            {labels.map((label) => (
-              <LabelEditor key={label.id} label={label} />
+      <TeamSubsection title="Workflow statuses" icon={Workflow} meta={`${statuses.length} statuses`}>
+        <div className="space-y-2">
+          {statuses
+            .slice()
+            .sort((a, b) => a.position - b.position)
+            .map((status) => (
+              <StatusEditor key={status.id} status={status} />
             ))}
-          </div>
-          <div className="mt-3 grid gap-2 lg:grid-cols-[minmax(0,1fr)_96px_auto]">
-            <Input placeholder="Label name" value={labelName} onChange={(event) => setLabelName(event.target.value)} />
-            <ColorSwatches value={labelColor} onChange={setLabelColor} />
-            <Button type="button" size="sm" onClick={submitLabel}>
-              Add
-            </Button>
-          </div>
         </div>
+        <form
+          className="mt-3 grid gap-2 rounded-xl border border-dashed border-border p-2 md:grid-cols-[minmax(0,1fr)_8.5rem_auto_auto]"
+          aria-label={`Add status to ${team.name}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitStatus();
+          }}
+        >
+          <Input placeholder="New status name" aria-label="New status name" value={statusName} onChange={(event) => setStatusName(event.target.value)} />
+          <NativeSelect aria-label="New status type" value={statusType} onChange={(event) => setStatusType(event.target.value as StatusType)}>
+            {statusTypes.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </NativeSelect>
+          <ColorSwatches label="New status color" value={statusColor} onChange={setStatusColor} />
+          <Button type="submit" variant="outline">
+            Add status
+          </Button>
+        </form>
+      </TeamSubsection>
+
+      <TeamSubsection title="Labels" icon={Tags} meta={`${labels.length} labels`}>
+        <div className="space-y-2">
+          {labels.map((label) => (
+            <LabelEditor key={label.id} label={label} />
+          ))}
+          {!labels.length && <p className="text-sm text-muted-foreground">No labels yet.</p>}
+        </div>
+        <form
+          className="mt-3 grid gap-2 rounded-xl border border-dashed border-border p-2 md:grid-cols-[minmax(0,1fr)_auto_auto]"
+          aria-label={`Add label to ${team.name}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitLabel();
+          }}
+        >
+          <Input placeholder="New label name" aria-label="New label name" value={labelName} onChange={(event) => setLabelName(event.target.value)} />
+          <ColorSwatches label="New label color" value={labelColor} onChange={setLabelColor} />
+          <Button type="submit" variant="outline">
+            Add label
+          </Button>
+        </form>
+      </TeamSubsection>
+    </Panel>
+  );
+}
+
+function TeamSubsection({
+  title,
+  icon: Icon,
+  meta,
+  children,
+}: {
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  meta: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="border-b border-border p-4 last:border-b-0 sm:p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <Icon className="size-4 text-primary" />
+        <h4 className="text-sm font-semibold">{title}</h4>
+        <span className="ml-auto text-xs text-muted-foreground">{meta}</span>
       </div>
+      {children}
     </div>
   );
 }
@@ -351,22 +472,31 @@ function StatusEditor({ status }: { status: WorkflowStatus }) {
   const [color, setColor] = useState(status.color);
 
   return (
-    <div className="grid items-center gap-2 rounded-lg border border-border/70 bg-white/[0.03] p-2 lg:grid-cols-[minmax(0,1fr)_120px_96px_auto_auto]">
-      <Input value={name} onChange={(event) => setName(event.target.value)} />
-      <Select value={type} onChange={(event) => setType(event.target.value as StatusType)}>
+    <div className="grid items-center gap-2 rounded-xl border border-border bg-background/60 p-2 md:grid-cols-[minmax(0,1fr)_8.5rem_auto_auto]">
+      <Input aria-label="Status name" value={name} onChange={(event) => setName(event.target.value)} />
+      <NativeSelect aria-label={`${status.name} type`} value={type} onChange={(event) => setType(event.target.value as StatusType)}>
         {statusTypes.map((candidate) => (
           <option key={candidate} value={candidate}>
             {candidate}
           </option>
         ))}
-      </Select>
-      <ColorSwatches value={color} onChange={setColor} />
-      <Button type="button" size="icon-sm" variant="secondary" onClick={() => updateStatus(status.id, { name, type, color })}>
-        <Save className="size-4" />
-      </Button>
-      <Button type="button" size="icon-sm" variant="destructive" onClick={() => deleteStatus(status.id)}>
-        <Trash2 className="size-4" />
-      </Button>
+      </NativeSelect>
+      <ColorSwatches label={`${status.name} color`} value={color} onChange={setColor} />
+      <div className="flex gap-1">
+        <Button type="button" size="icon-sm" variant="outline" aria-label={`Save ${status.name}`} onClick={() => updateStatus(status.id, { name, type, color })}>
+          <Save className="size-4" />
+        </Button>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          aria-label={`Delete ${status.name}`}
+          onClick={() => deleteStatus(status.id)}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -378,47 +508,54 @@ function LabelEditor({ label }: { label: Label }) {
   const [color, setColor] = useState(label.color);
 
   return (
-    <div className="grid items-center gap-2 rounded-lg border border-border/70 bg-white/[0.03] p-2 lg:grid-cols-[minmax(0,1fr)_96px_auto_auto]">
-      <Input value={name} onChange={(event) => setName(event.target.value)} />
-      <ColorSwatches value={color} onChange={setColor} />
-      <Button type="button" size="icon-sm" variant="secondary" onClick={() => updateLabel(label.id, { name, color })}>
-        <Save className="size-4" />
-      </Button>
-      <Button type="button" size="icon-sm" variant="destructive" onClick={() => deleteLabel(label.id)}>
-        <Trash2 className="size-4" />
-      </Button>
+    <div className="grid items-center gap-2 rounded-xl border border-border bg-background/60 p-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <Input aria-label="Label name" value={name} onChange={(event) => setName(event.target.value)} />
+      <ColorSwatches label={`${label.name} color`} value={color} onChange={setColor} />
+      <div className="flex gap-1">
+        <Button type="button" size="icon-sm" variant="outline" aria-label={`Save ${label.name}`} onClick={() => updateLabel(label.id, { name, color })}>
+          <Save className="size-4" />
+        </Button>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          aria-label={`Delete ${label.name}`}
+          onClick={() => deleteLabel(label.id)}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
     </div>
   );
 }
 
 function ColorSwatches({
+  label,
   onChange,
   value,
 }: {
+  label: string;
   onChange: (value: string) => void;
   value: string;
 }) {
   return (
-    <div className="flex h-8 items-center gap-1 rounded-md border border-border/70 px-1">
+    <div role="radiogroup" aria-label={label} className="flex h-11 items-center gap-1 rounded-lg border border-input bg-card px-2 md:h-10">
       {swatches.map((swatch) => (
         <button
-          key={swatch}
+          key={swatch.value}
           type="button"
-          aria-label={swatch}
-          className={cn("size-5 rounded-full ring-offset-2 ring-offset-card", value === swatch && "ring-2 ring-primary")}
-          style={{ backgroundColor: swatch }}
-          onClick={() => onChange(swatch)}
+          role="radio"
+          aria-checked={value === swatch.value}
+          aria-label={swatch.name}
+          className={cn(
+            "size-6 rounded-full ring-offset-2 ring-offset-card transition-shadow duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            value === swatch.value && "ring-2 ring-foreground/70",
+          )}
+          style={{ backgroundColor: swatch.value }}
+          onClick={() => onChange(swatch.value)}
         />
       ))}
     </div>
-  );
-}
-
-function Select(props: ComponentProps<"select">) {
-  return (
-    <select
-      {...props}
-      className={cn("native-select", props.className)}
-    />
   );
 }

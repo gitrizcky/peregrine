@@ -66,7 +66,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
                   </label>
                   <Input
                     id="auth-name"
-                    className="auth-input h-12 px-3.5 text-base md:text-[15px]"
+                    className="auth-input h-12 px-3.5 text-base md:h-12 md:text-[15px]"
                     name="name"
                     placeholder="Maya Chen"
                     autoComplete="name"
@@ -82,7 +82,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
                 </label>
                 <Input
                   id="auth-email"
-                  className="auth-input h-12 px-3.5 text-base md:text-[15px]"
+                  className="auth-input h-12 px-3.5 text-base md:h-12 md:text-[15px]"
                   name="email"
                   type="email"
                   placeholder="you@company.com"

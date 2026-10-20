@@ -16,8 +16,9 @@ export default function TiptapEditor({ value, onChange }: Props) {
     content: value,
     editorProps: {
       attributes: {
+        "aria-label": "Task description",
         class:
-          "min-h-32 rounded-md border border-border/70 bg-white/[0.03] px-3 py-2 text-sm outline-none focus:border-primary/60",
+          "min-h-32 rounded-lg border border-input bg-card px-3.5 py-3 text-base leading-6 outline-none transition-colors duration-150 hover:border-muted-foreground/40 focus:border-ring focus:ring-3 focus:ring-ring/30 md:text-sm",
       },
     },
     onUpdate: ({ editor: e }) => {

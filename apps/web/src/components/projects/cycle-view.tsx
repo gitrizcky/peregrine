@@ -1,38 +1,47 @@
 "use client";
 
 import type { Cycle } from "@peregrine/types";
-import { CircleDot, Pencil, Plus, Trash2 } from "lucide-react";
-import type { ComponentProps } from "react";
+import { CalendarRange, CircleDot, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { IssueRow } from "@/components/issues/issue-row";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { EmptyState, PageHeader, PageSkeleton, Panel, PanelHeader } from "@/components/ui/page";
+import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
 import { relativeDate } from "@/lib/domain";
-import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 export function CycleView({ teamId }: { teamId: string }) {
+  const ready = useWorkspaceReady();
   const cycles = useWorkspaceStore((state) => state.cycles);
   const cycleIssues = useWorkspaceStore((state) => state.cycleIssues);
   const issues = useWorkspaceStore((state) => state.issues);
+  const statuses = useWorkspaceStore((state) => state.statuses);
   const createCycle = useWorkspaceStore((state) => state.createCycle);
   const updateCycle = useWorkspaceStore((state) => state.updateCycle);
   const deleteCycle = useWorkspaceStore((state) => state.deleteCycle);
   const addIssueToCycle = useWorkspaceStore((state) => state.addIssueToCycle);
   const removeIssueFromCycle = useWorkspaceStore((state) => state.removeIssueFromCycle);
   const teamCycles = cycles.filter((cycle) => cycle.teamId === teamId);
-  const [selectedCycleId, setSelectedCycleId] = useState(teamCycles[0]?.id ?? "");
+  // Selection also remembers name + start date so it survives the optimistic id being swapped for the saved one.
+  const [selection, setSelection] = useState<{ id: string; name?: string; startsAt?: string }>({ id: "" });
   const [createOpen, setCreateOpen] = useState(false);
-  const currentCycle = teamCycles.find((cycle) => cycle.id === selectedCycleId) ?? teamCycles[0];
+  const currentCycle =
+    teamCycles.find((cycle) => cycle.id === selection.id) ??
+    teamCycles.find((cycle) => cycle.name === selection.name && cycle.startsAt === selection.startsAt) ??
+    teamCycles[0];
   const currentCycleIssueIds = new Set(
     cycleIssues
       .filter((cycleIssue) => cycleIssue.cycleId === currentCycle?.id)
@@ -40,101 +49,190 @@ export function CycleView({ teamId }: { teamId: string }) {
   );
   const included = issues.filter((issue) => currentCycleIssueIds.has(issue.id));
   const outside = issues.filter((issue) => issue.teamId === teamId && !currentCycleIssueIds.has(issue.id));
+  const completedInCycle = included.filter(
+    (issue) => statuses.find((status) => status.id === issue.statusId)?.type === "completed",
+  ).length;
+  const cycleProgress = included.length ? Math.round((completedInCycle / included.length) * 100) : 0;
+
+  if (!ready) {
+    return <PageSkeleton variant="list" />;
+  }
+
+  const createDialog = (
+    <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <DialogTrigger asChild>
+        <Button className="gap-2">
+          <Plus className="size-4" />
+          New cycle
+        </Button>
+      </DialogTrigger>
+      {createOpen && (
+        <CycleDialogContent
+          title="Create cycle"
+          description="Plan a time-boxed cycle for this team."
+          teamId={teamId}
+          onSubmit={(cycle) => {
+            createCycle(cycle);
+            setSelection({ id: "", name: cycle.name, startsAt: cycle.startsAt });
+            setCreateOpen(false);
+          }}
+        />
+      )}
+    </Dialog>
+  );
 
   return (
-    <div className="workspace-scroll h-full overflow-auto">
-      <div className="linear-panel sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b px-3 py-3 sm:px-4">
-        <CircleDot className="size-4 text-primary" />
-        <Select value={currentCycle?.id ?? ""} onChange={(event) => setSelectedCycleId(event.target.value)}>
-          {teamCycles.map((cycle) => (
-            <option key={cycle.id} value={cycle.id}>
-              {cycle.name}
-            </option>
-          ))}
-        </Select>
-        {currentCycle && (
-          <p className="text-xs text-muted-foreground">
-            {relativeDate(currentCycle.startsAt)} - {relativeDate(currentCycle.endsAt)}
-          </p>
-        )}
-        <Badge variant="secondary" className="rounded-md">
-          {included.length} in cycle
-        </Badge>
-        <div className="ml-auto flex items-center gap-2">
-          {currentCycle && (
-            <>
-              <CycleEditButton
-                cycle={currentCycle}
-                onSubmit={(patch) => updateCycle(currentCycle.id, patch)}
-              />
-                <Button type="button" size="icon-sm" variant="destructive" onClick={() => deleteCycle(currentCycle.id)}>
-                  <Trash2 className="size-4" />
+    <div className="workspace-scroll h-full overflow-y-auto">
+      <PageHeader
+        title="Cycles"
+        count={teamCycles.length}
+        description="Plan focused work periods and choose which tasks belong in each one."
+        actions={createDialog}
+      />
+
+      <div className="space-y-4 px-4 pb-8 sm:px-6">
+        {!currentCycle ? (
+          <Panel>
+            <EmptyState
+              icon={CircleDot}
+              title="No cycles yet"
+              description="Create a cycle to plan what the team will finish in the next few weeks."
+              action={
+                <Button className="gap-2" onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-4" />
+                  New cycle
                 </Button>
-            </>
-          )}
-          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2" size="sm">
-                <Plus className="size-4" />
-                Cycle
-              </Button>
-            </DialogTrigger>
-            <CycleDialogContent
-              title="Create cycle"
-              description="Create a cycle for this team."
-              teamId={teamId}
-              onSubmit={(cycle) => {
-                createCycle(cycle);
-                setCreateOpen(false);
-              }}
+              }
             />
-          </Dialog>
-        </div>
+          </Panel>
+        ) : (
+          <>
+            <Panel aria-label="Selected cycle" className="p-4 sm:p-5">
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="w-full sm:w-64">
+                  <label htmlFor="cycle-select" className="mb-2 block text-xs font-medium text-muted-foreground">
+                    Selected cycle
+                  </label>
+                  <NativeSelect
+                    id="cycle-select"
+                    value={currentCycle.id}
+                    onChange={(event) => {
+                      const next = teamCycles.find((cycle) => cycle.id === event.target.value);
+                      setSelection({ id: event.target.value, name: next?.name, startsAt: next?.startsAt });
+                    }}
+                  >
+                    {teamCycles.map((cycle) => (
+                      <option key={cycle.id} value={cycle.id}>
+                        {cycle.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+                <dl className="grid min-w-0 flex-1 grid-cols-2 gap-4 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs font-medium text-muted-foreground">Dates</dt>
+                    <dd className="mt-1.5 flex items-center gap-1.5 text-sm font-medium">
+                      <CalendarRange className="size-4 text-muted-foreground" />
+                      {relativeDate(currentCycle.startsAt)} – {relativeDate(currentCycle.endsAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-muted-foreground">Tasks</dt>
+                    <dd className="mt-1.5 text-sm font-medium tabular-nums">
+                      {included.length} in cycle · {completedInCycle} done
+                    </dd>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <dt className="text-xs font-medium text-muted-foreground">Progress</dt>
+                    <dd className="mt-2.5 flex items-center gap-2">
+                      <span
+                        className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+                        role="progressbar"
+                        aria-label="Cycle progress"
+                        aria-valuenow={cycleProgress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <span className="progress-fill block h-full rounded-full bg-primary" style={{ width: `${cycleProgress}%` }} />
+                      </span>
+                      <span className="text-xs tabular-nums text-muted-foreground">{cycleProgress}%</span>
+                    </dd>
+                  </div>
+                </dl>
+                <div className="flex items-center gap-1 sm:ml-auto">
+                  <CycleEditButton cycle={currentCycle} onSubmit={(patch) => updateCycle(currentCycle.id, patch)} />
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Delete ${currentCycle.name}`}
+                    onClick={() => deleteCycle(currentCycle.id)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            </Panel>
+
+            <Panel aria-labelledby="in-cycle-heading" className="overflow-clip">
+              <PanelHeader
+                id="in-cycle-heading"
+                title="In Cycle"
+                description={`${included.length} ${included.length === 1 ? "task" : "tasks"} planned for ${currentCycle.name}`}
+              />
+              {included.map((issue) => (
+                <IssueRow
+                  key={issue.id}
+                  issue={issue}
+                  trailing={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Remove ${issue.identifier} from cycle`}
+                      onClick={() => removeIssueFromCycle(currentCycle.id, issue.id)}
+                    >
+                      <Minus className="size-4" />
+                      <span className="hidden sm:inline">Remove</span>
+                    </Button>
+                  }
+                />
+              ))}
+              {!included.length && (
+                <EmptyState className="py-10" title="No tasks in this cycle" description="Add tasks from the list below." />
+              )}
+            </Panel>
+
+            <Panel aria-labelledby="outside-cycle-heading" className="overflow-clip">
+              <PanelHeader
+                id="outside-cycle-heading"
+                title="Outside Cycle"
+                description={`${outside.length} team ${outside.length === 1 ? "task" : "tasks"} not in ${currentCycle.name}`}
+              />
+              {outside.map((issue) => (
+                <IssueRow
+                  key={issue.id}
+                  issue={issue}
+                  trailing={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Add ${issue.identifier} to cycle`}
+                      onClick={() => addIssueToCycle(currentCycle.id, issue.id)}
+                    >
+                      <Plus className="size-4" />
+                      <span className="hidden sm:inline">Add</span>
+                    </Button>
+                  }
+                />
+              ))}
+              {!outside.length && <EmptyState className="py-10" title="Every team task is in this cycle" />}
+            </Panel>
+          </>
+        )}
       </div>
-
-      {!currentCycle ? (
-        <div className="grid h-72 place-items-center text-sm text-muted-foreground">No cycles for this team.</div>
-      ) : (
-        <>
-          <SectionTitle label="In Cycle" count={included.length} />
-          <div className="divide-y divide-border/70">
-            {included.map((issue) => (
-              <div key={issue.id} className="grid gap-2 py-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-0">
-                <IssueRow issue={issue} />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="mx-3 mb-2 justify-self-start sm:mr-4 sm:mb-0"
-                  onClick={() => removeIssueFromCycle(currentCycle.id, issue.id)}
-                >
-                  Remove
-                </Button>
-              </div>
-            ))}
-            {!included.length && <EmptyRow label="No tasks in this cycle." />}
-          </div>
-
-          <SectionTitle label="Outside Cycle" count={outside.length} />
-          <div className="divide-y divide-border/70">
-            {outside.map((issue) => (
-              <div key={issue.id} className="grid gap-2 py-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-0">
-                <IssueRow issue={issue} />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="mx-3 mb-2 justify-self-start sm:mr-4 sm:mb-0"
-                  onClick={() => addIssueToCycle(currentCycle.id, issue.id)}
-                >
-                  Add
-                </Button>
-              </div>
-            ))}
-            {!outside.length && <EmptyRow label="All team tasks are in this cycle." />}
-          </div>
-        </>
-      )}
     </div>
   );
 }
@@ -151,11 +249,11 @@ function CycleEditButton({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" size="icon-sm" variant="ghost">
+        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Edit ${cycle.name}`}>
           <Pencil className="size-4" />
         </Button>
       </DialogTrigger>
-      <CycleDialogContent
+      {open && <CycleDialogContent
         title="Edit cycle"
         description="Update cycle name and dates."
         cycle={cycle}
@@ -164,7 +262,7 @@ function CycleEditButton({
           onSubmit(patch);
           setOpen(false);
         }}
-      />
+      />}
     </Dialog>
   );
 }
@@ -200,38 +298,36 @@ function CycleDialogContent({
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      <div className="space-y-3">
-        <Input placeholder="Cycle name" value={name} onChange={(event) => setName(event.target.value)} />
-        <div className="grid gap-2 md:grid-cols-2">
-          <Input type="date" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
-          <Input type="date" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Field label="Name" htmlFor="cycle-name">
+          <Input id="cycle-name" placeholder="Cycle 4" value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Starts" htmlFor="cycle-starts">
+            <Input id="cycle-starts" type="date" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+          </Field>
+          <Field label="Ends" htmlFor="cycle-ends">
+            <Input id="cycle-ends" type="date" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
+          </Field>
         </div>
-        <Button type="button" className="w-full" onClick={submit}>
-          Save cycle
-        </Button>
-      </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button type="submit" disabled={!name.trim()}>
+            Save cycle
+          </Button>
+        </DialogFooter>
+      </form>
     </DialogContent>
-  );
-}
-
-function SectionTitle({ count, label }: { count: number; label: string }) {
-  return (
-    <div className="px-4 py-3 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-      {label} · {count}
-    </div>
-  );
-}
-
-function EmptyRow({ label }: { label: string }) {
-  return <div className="px-4 py-8 text-sm text-muted-foreground">{label}</div>;
-}
-
-function Select(props: ComponentProps<"select">) {
-  return (
-    <select
-      {...props}
-      className={cn("native-select", props.className)}
-    />
   );
 }
 

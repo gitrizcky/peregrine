@@ -164,7 +164,9 @@ npm run build            # Production build
 npm run lint             # ESLint / package checks
 npm run typecheck        # TypeScript checks
 npm test                 # Vitest unit tests
-npm run e2e              # Playwright smoke tests
+npm run e2e              # Playwright suite (builds and serves its own copy on port 3200)
+npm run e2e:db           # Start the disposable E2E PostgreSQL on port 5433
+npm run e2e:db:down      # Stop it
 npm run db:generate      # Generate Drizzle migration
 npm run db:migrate       # Apply Drizzle migration
 npm run db:studio        # Open Drizzle Studio
@@ -183,10 +185,17 @@ Latest verification completed successfully:
 - `npm run build`
 - `npm run e2e`
 
-Playwright currently covers:
+### End-to-end tests
 
-- Manual login opens the persisted task workspace.
-- Board, projects, and command palette render after login.
+The Playwright suite never touches your development database or `next dev`:
+
+1. `npm run e2e:db` starts a throwaway PostgreSQL (`docker-compose.e2e.yml`, port 5433, in-memory storage).
+2. `npm run e2e` resets that database from the real migrations and seed, adds extra fixtures (`tests/e2e/seed-fixtures.ts`), builds into `.next-e2e`, and serves it on port 3200. A second copy on port 3201 points at an unreachable database to exercise the error state.
+3. The `login` project signs in once as `maya@example.com` and shares the session with the `workspace` tests.
+
+Override the defaults with `E2E_DATABASE_URL` (its database name must contain `e2e` or `test`) and `E2E_PORT`.
+
+Coverage includes the auth pages and feature tour, navigation and theme persistence, task filtering, selection and bulk actions, task details, board quick add and drag-and-drop, projects, cycles, settings, command search, dialog focus handling, reduced motion, empty/loading/error states, and overflow checks at 1024, 768, and 320px.
 
 ## Implemented Feature Progress
 

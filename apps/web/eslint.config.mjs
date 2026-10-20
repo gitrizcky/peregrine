@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Playwright's production build (see tests/e2e/serve.mjs).
+    ".next-e2e/**",
   ]),
 ]);
 

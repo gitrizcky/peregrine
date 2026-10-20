@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, Filter, Save, Trash2 } from "lucide-react";
+import { Bookmark, Filter, Inbox, ListChecks, Plus, Search, SearchX, Trash2, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import type { IssueFilters } from "@peregrine/types";
-import { Badge } from "@/components/ui/badge";
+import type { IssueFilters, IssuePriority } from "@peregrine/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState, PageHeader, PageSkeleton, PageToolbar } from "@/components/ui/page";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -16,9 +16,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
 import { parseFilters, serializeFilters, filterIssues, priorityRank } from "@/lib/domain";
+import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import { PriorityIcon } from "./issue-primitives";
 import { IssueRow } from "./issue-row";
+
+const priorities: IssuePriority[] = ["Urgent", "High", "Medium", "Low", "No Priority"];
 
 export function IssueList({
   teamId,
@@ -27,6 +32,7 @@ export function IssueList({
   teamId?: string;
   mineOnly?: boolean;
 }) {
+  const ready = useWorkspaceReady();
   const router = useRouter();
   const searchParams = useSearchParams();
   const issues = useWorkspaceStore((state) => state.issues);
@@ -111,30 +117,65 @@ export function IssueList({
     setSelectedIds([]);
   }
 
+  const scopedLabels = labels.filter((label) => !teamId || label.teamId === teamId);
+  const scopedProjects = projects.filter((project) => !teamId || project.teamId === teamId);
+  const activeFilterChips = [
+    ...(filters.status ?? []).map((id) => ({ key: "status" as const, id, label: statuses.find((item) => item.id === id)?.name ?? "Status" })),
+    ...(filters.assignee ?? []).map((id) => ({ key: "assignee" as const, id, label: users.find((item) => item.id === id)?.name ?? "Assignee" })),
+    ...(filters.label ?? []).map((id) => ({ key: "label" as const, id, label: labels.find((item) => item.id === id)?.name ?? "Label" })),
+    ...(filters.priority ?? []).map((id) => ({ key: "priority" as const, id, label: id })),
+  ];
+  const hasFilters = activeFilterChips.length > 0 || Boolean(filters.q?.length);
+  const title = mineOnly ? "My Tasks" : "Tasks";
+
+  if (!ready) {
+    return <PageSkeleton variant="list" />;
+  }
+
   return (
-    <section className="flex h-full min-h-0 flex-col">
-      <div className="linear-panel flex shrink-0 flex-col gap-3 border-b px-3 py-3 sm:px-4 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") applySearch();
-            }}
-            placeholder="Filter by title, ID, description, or status"
-            className="h-9 bg-white/[0.03]"
-          />
-          <Button type="button" size="sm" variant="secondary" className="shrink-0" onClick={applySearch}>
+    <section className="flex h-full min-h-0 flex-col" aria-labelledby="page-title">
+      <PageHeader
+        title={title}
+        count={visibleIssues.length}
+        description={mineOnly ? "Tasks assigned to you across every team." : undefined}
+      />
+
+      <PageToolbar>
+        <form
+          role="search"
+          className="flex min-w-0 flex-1 basis-64 items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applySearch();
+          }}
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Filter by title, ID, or status"
+              aria-label="Filter tasks"
+              className="pl-9"
+            />
+          </div>
+          <Button type="submit" variant="outline" className="shrink-0">
             Search
           </Button>
-        </div>
+        </form>
 
         <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
+              <Button variant="outline" className="gap-2">
                 <Filter className="size-4" />
                 Filters
+                {activeFilterChips.length > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                    {activeFilterChips.length}
+                  </span>
+                )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -144,8 +185,23 @@ export function IssueList({
                   key={status.id}
                   checked={filters.status?.includes(status.id) ?? false}
                   onCheckedChange={() => toggleFilter("status", status.id)}
+                  onSelect={(event) => event.preventDefault()}
                 >
+                  <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
                   {status.name}
+                </DropdownMenuCheckboxItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Priority</DropdownMenuLabel>
+              {priorities.map((priority) => (
+                <DropdownMenuCheckboxItem
+                  key={priority}
+                  checked={filters.priority?.includes(priority) ?? false}
+                  onCheckedChange={() => toggleFilter("priority", priority)}
+                  onSelect={(event) => event.preventDefault()}
+                >
+                  <PriorityIcon priority={priority} />
+                  {priority}
                 </DropdownMenuCheckboxItem>
               ))}
               <DropdownMenuSeparator />
@@ -155,122 +211,205 @@ export function IssueList({
                   key={user.id}
                   checked={filters.assignee?.includes(user.id) ?? false}
                   onCheckedChange={() => toggleFilter("assignee", user.id)}
+                  onSelect={(event) => event.preventDefault()}
                 >
                   {user.name}
                 </DropdownMenuCheckboxItem>
               ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel>Label</DropdownMenuLabel>
-              {labels
-                .filter((label) => !teamId || label.teamId === teamId)
-                .map((label) => (
-                  <DropdownMenuCheckboxItem
-                    key={label.id}
-                    checked={filters.label?.includes(label.id) ?? false}
-                    onCheckedChange={() => toggleFilter("label", label.id)}
-                  >
-                    {label.name}
-                  </DropdownMenuCheckboxItem>
-                ))}
+              {scopedLabels.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Label</DropdownMenuLabel>
+                  {scopedLabels.map((label) => (
+                    <DropdownMenuCheckboxItem
+                      key={label.id}
+                      checked={filters.label?.includes(label.id) ?? false}
+                      onCheckedChange={() => toggleFilter("label", label.id)}
+                      onSelect={(event) => event.preventDefault()}
+                    >
+                      <span className="size-2 rounded-full" style={{ backgroundColor: label.color }} />
+                      {label.name}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-2"
-            onClick={() => saveFilter(firstTeamId, "Saved view", filters)}
-          >
-            <Save className="size-4" />
-            Save
+          <Button variant="ghost" className="gap-2" onClick={() => saveFilter(firstTeamId, "Saved view", filters)}>
+            <Bookmark className="size-4" />
+            Save view
           </Button>
-
-          <Badge variant="secondary" className="gap-1 rounded-md">
-            <Check className="size-3" />
-            {visibleIssues.length} tasks
-          </Badge>
         </div>
-      </div>
+      </PageToolbar>
 
-      {selectedIds.length > 0 && (
-        <div className="linear-panel flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-4">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={allVisibleSelected}
-              onChange={() =>
-                setSelectedIds(allVisibleSelected ? [] : visibleIssues.map((issue) => issue.id))
-              }
-            />
-            {selectedIds.length} selected
-          </label>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary">
-                Status
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {scopedStatuses.map((status) => (
+      {hasFilters && (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6" aria-label="Active filters">
+          {filters.q?.length ? (
+            <FilterChip label={`“${filters.q.join(" ")}”`} onRemove={() => { setQuery(""); updateFilters({ q: [] }); }} />
+          ) : null}
+          {activeFilterChips.map((chip) => (
+            <FilterChip key={`${chip.key}-${chip.id}`} label={chip.label} onRemove={() => toggleFilter(chip.key, chip.id)} />
+          ))}
+          <Button
+            variant="link"
+            size="sm"
+            className="px-1"
+            onClick={() => {
+              setQuery("");
+              router.push("?");
+            }}
+          >
+            Clear all
+          </Button>
+        </div>
+      )}
+
+      <div className="relative min-h-0 flex-1">
+        <div className="workspace-scroll h-full overflow-y-auto px-4 pb-24 sm:px-6">
+          {visibleIssues.length > 0 ? (
+            <div className="surface-panel overflow-clip">
+              {groupedIssues.map((group) => {
+                const groupStatus = activePreference.grouping === "status" ? statuses.find((status) => status.id === group.key) : undefined;
+
+                return (
+                  <section key={group.key} aria-label={group.label}>
+                    {activePreference.grouping !== "none" && (
+                      <h2 className="sticky top-0 z-20 flex h-10 items-center gap-2 border-b border-border bg-muted/90 px-4 text-xs font-semibold tracking-wide text-muted-foreground backdrop-blur supports-backdrop-filter:bg-muted/75">
+                        {groupStatus && <span className="size-2 rounded-full" style={{ backgroundColor: groupStatus.color }} />}
+                        <span className="text-foreground">{group.label}</span>
+                        <span className="tabular-nums">{group.issues.length}</span>
+                      </h2>
+                    )}
+                    {group.issues.map((issue) => (
+                      <IssueRow
+                        key={issue.id}
+                        issue={issue}
+                        bulkMode={selectedIds.length > 0}
+                        selected={selectedIssueSet.has(issue.id)}
+                        visibleProperties={activePreference.visibleProperties}
+                        onToggleSelected={toggleSelected}
+                      />
+                    ))}
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="surface-panel">
+              {hasFilters ? (
+                <EmptyState
+                  icon={SearchX}
+                  title="No tasks match these filters"
+                  description="Try a different search, or clear filters to see every task."
+                  action={
+                    <Button variant="outline" onClick={() => { setQuery(""); router.push("?"); }}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={mineOnly ? Inbox : ListChecks}
+                  title={mineOnly ? "Nothing assigned to you" : "No tasks yet"}
+                  description={mineOnly ? "Tasks assigned to you will appear here." : "Create the first task for this team to get started."}
+                  action={
+                    <Button
+                      className="gap-2"
+                      onClick={() => document.querySelector<HTMLButtonElement>("[data-create-issue-trigger='true']")?.click()}
+                    >
+                      <Plus className="size-4" />
+                      New task
+                    </Button>
+                  }
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        {selectedIds.length > 0 && (
+          <div
+            role="toolbar"
+            aria-label="Bulk actions"
+            className="surface-overlay absolute inset-x-3 bottom-4 z-30 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border-primary/40 p-2 pl-3 sm:inset-x-6"
+          >
+            <label className="flex h-11 items-center gap-2.5 pr-2 text-sm font-medium md:h-9">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={allVisibleSelected}
+                aria-label={allVisibleSelected ? "Deselect all tasks" : "Select all visible tasks"}
+                onChange={() => setSelectedIds(allVisibleSelected ? [] : visibleIssues.map((issue) => issue.id))}
+              />
+              <span className="tabular-nums">{selectedIds.length} selected</span>
+            </label>
+            <span aria-hidden className="mx-1 hidden h-6 w-px bg-border sm:block" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Status
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-52">
+                {scopedStatuses.map((status) => (
+                  <DropdownMenuItem
+                    key={status.id}
+                    onClick={() => {
+                      bulkUpdateIssues(selectedIds, { statusId: status.id });
+                      clearSelection();
+                    }}
+                  >
+                    <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
+                    {status.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Assignee
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
                 <DropdownMenuItem
-                  key={status.id}
                   onClick={() => {
-                    bulkUpdateIssues(selectedIds, { statusId: status.id });
+                    bulkUpdateIssues(selectedIds, { assigneeId: null });
                     clearSelection();
                   }}
                 >
-                  {status.name}
+                  Unassigned
                 </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary">
-                Assignee
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem
-                onClick={() => {
-                  bulkUpdateIssues(selectedIds, { assigneeId: null });
-                  clearSelection();
-                }}
-              >
-                Unassigned
-              </DropdownMenuItem>
-              {selectedTeamUsers.map((user) => (
+                {selectedTeamUsers.map((user) => (
+                  <DropdownMenuItem
+                    key={user.id}
+                    onClick={() => {
+                      bulkUpdateIssues(selectedIds, { assigneeId: user.id });
+                      clearSelection();
+                    }}
+                  >
+                    {user.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Project
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
                 <DropdownMenuItem
-                  key={user.id}
                   onClick={() => {
-                    bulkUpdateIssues(selectedIds, { assigneeId: user.id });
+                    bulkUpdateIssues(selectedIds, { projectId: null });
                     clearSelection();
                   }}
                 >
-                  {user.name}
+                  No project
                 </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary">
-                Project
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem
-                onClick={() => {
-                  bulkUpdateIssues(selectedIds, { projectId: null });
-                  clearSelection();
-                }}
-              >
-                No project
-              </DropdownMenuItem>
-              {projects
-                .filter((project) => !teamId || project.teamId === teamId)
-                .map((project) => (
+                {scopedProjects.map((project) => (
                   <DropdownMenuItem
                     key={project.id}
                     onClick={() => {
@@ -281,54 +420,46 @@ export function IssueList({
                     {project.name}
                   </DropdownMenuItem>
                 ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button
-            type="button"
-            size="sm"
-            variant="destructive"
-            className="ml-auto gap-2"
-            onClick={() => {
-              bulkDeleteIssues(selectedIds);
-              clearSelection();
-            }}
-          >
-            <Trash2 className="size-4" />
-            Delete
-          </Button>
-        </div>
-      )}
-
-      <div className="workspace-scroll min-h-0 flex-1 overflow-auto">
-        <div className="divide-y divide-border/70">
-          {groupedIssues.map((group) => (
-            <div key={group.key}>
-              {activePreference.grouping !== "none" && (
-                <div className="sticky top-0 z-10 flex items-center gap-2 border-y border-border/70 bg-card/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur">
-                  <span>{group.label}</span>
-                  <span className="ml-auto">{group.issues.length}</span>
-                </div>
-              )}
-              {group.issues.map((issue) => (
-                <IssueRow
-                  key={issue.id}
-                  issue={issue}
-                  bulkMode={selectedIds.length > 0}
-                  selected={selectedIssueSet.has(issue.id)}
-                  visibleProperties={activePreference.visibleProperties}
-                  onToggleSelected={toggleSelected}
-                />
-              ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                className="gap-2"
+                onClick={() => {
+                  bulkDeleteIssues(selectedIds);
+                  clearSelection();
+                }}
+              >
+                <Trash2 className="size-4" />
+                Delete
+              </Button>
+              <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear selection" onClick={clearSelection}>
+                <X className="size-4" />
+              </Button>
             </div>
-          ))}
-        </div>
-        {!visibleIssues.length && (
-          <div className="grid h-72 place-items-center text-sm text-muted-foreground">
-            No tasks match this view.
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className={cn("inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card pr-1 pl-3 text-xs font-medium")}>
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove filter ${label}`}
+        className="grid size-6 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <X className="size-3.5" />
+      </button>
+    </span>
   );
 }
 
