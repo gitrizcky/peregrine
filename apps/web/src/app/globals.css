@@ -199,3 +199,119 @@
     color: var(--popover-foreground);
   }
 }
+
+/* Authentication pages: graphite-and-emerald palette scoped to the auth shell. */
+.dark.auth-shell {
+  --background: oklch(0.158 0.004 265);
+  --foreground: oklch(0.965 0.003 265);
+  --card: oklch(0.198 0.005 265);
+  --card-foreground: oklch(0.965 0.003 265);
+  --popover: oklch(0.198 0.005 265);
+  --muted: oklch(0.255 0.006 265);
+  --secondary: oklch(0.255 0.006 265);
+  --muted-foreground: oklch(0.72 0.01 265);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --primary: oklch(0.78 0.15 163);
+  --primary-foreground: oklch(0.18 0.035 163);
+  --ring: oklch(0.78 0.15 163);
+  --accent: oklch(0.3 0.05 165);
+
+  color-scheme: dark;
+  color: var(--foreground);
+  background:
+    radial-gradient(70rem 40rem at 18% -12%, oklch(0.78 0.15 163 / 7%), transparent 62%),
+    radial-gradient(50rem 30rem at 100% 110%, oklch(0.78 0.15 163 / 4%), transparent 60%),
+    var(--background);
+}
+
+.auth-panel,
+.auth-showcase {
+  border-color: var(--border);
+  background: color-mix(in oklch, var(--card) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 4%),
+    0 24px 64px -32px oklch(0 0 0 / 70%);
+}
+
+.auth-showcase {
+  background: color-mix(in oklch, var(--card) 55%, transparent);
+}
+
+.tour-frame {
+  border-color: var(--border);
+  background: color-mix(in oklch, var(--background) 70%, var(--card));
+  box-shadow: 0 18px 48px -28px oklch(0 0 0 / 80%);
+}
+
+.auth-input {
+  background: color-mix(in oklch, var(--background) 60%, transparent);
+}
+
+.auth-submit {
+  box-shadow: 0 10px 28px -14px color-mix(in oklch, var(--primary) 80%, transparent);
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--primary) 90%, white);
+}
+
+/* Feature tour. Every element's resting style is its final state, so static scenes need no extra markup. */
+.tour-enter { animation: tour-enter 300ms ease-out both; }
+.tour-exit { animation: tour-exit 300ms ease-in both; }
+.tour-progress { transform-origin: left center; animation: tour-fill linear both; }
+.tour-rise { animation: tour-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tour-slide-in { animation: tour-slide-in 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tour-fade-in { animation: tour-fade-in 360ms ease-out both; }
+.tour-fade-out { opacity: 0; animation: tour-fade-out 220ms ease-in both; }
+.tour-pop { animation: tour-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.tour-fill { transform-origin: left center; animation: tour-fill 1100ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.tour-flash { pointer-events: none; opacity: 0; background: color-mix(in oklch, var(--primary) 12%, transparent); animation: tour-flash 1400ms ease-out both; }
+.tour-strike {
+  text-decoration-line: line-through;
+  text-decoration-color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+  animation: tour-strike 400ms ease-out both;
+}
+.tour-card-move {
+  --tour-move-x: calc(-100% - 0.75rem);
+  animation: tour-card-move 1800ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+.auth-showcase[data-tour-running="false"] .tour-scene * {
+  animation-play-state: paused;
+}
+
+/* Manual browsing displays complete previews; Play restarts the selected scene. */
+.auth-showcase[data-tour-static="true"] .tour-scene * {
+  animation: none;
+}
+
+@keyframes tour-enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tour-exit { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes tour-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tour-slide-in { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes tour-fade-in { from { opacity: 0; } }
+@keyframes tour-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tour-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes tour-fill { from { transform: scaleX(0); } }
+@keyframes tour-flash { 25% { opacity: 1; } to { opacity: 0; } }
+@keyframes tour-strike { from { text-decoration-color: transparent; color: var(--foreground); } }
+@keyframes tour-card-move {
+  0% { transform: translateX(var(--tour-move-x)); }
+  20% { transform: translateX(var(--tour-move-x)) translateY(-4px) rotate(-2deg); box-shadow: 0 18px 36px -12px oklch(0 0 0 / 70%); }
+  80% { transform: translateY(-4px) rotate(1deg); box-shadow: 0 18px 36px -12px oklch(0 0 0 / 70%); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-enter,
+  .tour-exit,
+  .tour-scene,
+  .tour-scene * {
+    animation: none !important;
+  }
+
+  .tour-progress {
+    display: none;
+  }
+}

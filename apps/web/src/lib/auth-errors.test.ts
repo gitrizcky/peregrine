@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { normalizeAuthError } from "./auth-errors";
+
+describe("normalizeAuthError", () => {
+  it("maps login errors", () => {
+    expect(normalizeAuthError("login", "invalid")).toBe("invalid-credentials");
+    expect(normalizeAuthError("login", "exists")).toBeUndefined();
+  });
+
+  it("maps registration errors", () => {
+    expect(normalizeAuthError("register", "invalid")).toBe("invalid-registration");
+    expect(normalizeAuthError("register", "exists")).toBe("account-exists");
+  });
+
+  it("ignores missing, unknown, and repeated values", () => {
+    expect(normalizeAuthError("login", undefined)).toBeUndefined();
+    expect(normalizeAuthError("register", "<script>")).toBeUndefined();
+    expect(normalizeAuthError("register", ["exists", "invalid"])).toBe("account-exists");
+  });
+});

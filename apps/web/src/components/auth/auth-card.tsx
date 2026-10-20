@@ -1,96 +1,133 @@
 import Link from "next/link";
-import { ArrowRight, Command, FolderKanban, ListChecks, ShieldCheck } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { loginAction, signupAction } from "@/actions/auth-actions";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { authErrorMessages, type AuthErrorCode, type AuthMode } from "@/lib/auth-errors";
+import { PasswordField, SubmitButton } from "./auth-form-controls";
+import { FeatureTour } from "./feature-tour";
 
-export function AuthCard({ mode }: { mode: "login" | "register" }) {
+const ERROR_ID = "auth-error";
+
+export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCode }) {
   const isRegister = mode === "register";
+  const describedBy = error ? ERROR_ID : undefined;
+  const nameInvalid = error === "invalid-registration";
+  const emailInvalid = error !== undefined;
+  const passwordInvalid = error === "invalid-credentials" || error === "invalid-registration";
 
   return (
-    <main className="app-shell-bg grid min-h-dvh place-items-center px-4 py-6 sm:px-6 lg:px-8">
-      <div className="grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-        <section className="hidden min-h-[620px] flex-col justify-between rounded-lg border border-border/70 bg-card/80 p-8 shadow-2xl shadow-foreground/5 lg:flex">
-          <div>
-            <div className="mb-8 inline-flex items-center gap-3 rounded-full border border-border/70 bg-background/70 px-3 py-1 text-xs text-muted-foreground">
-              <span className="size-2 rounded-full bg-primary" />
-              Built for fast internal product teams
-            </div>
-            <div className="grid size-14 place-items-center rounded-lg bg-primary text-lg font-semibold text-primary-foreground">
-              PG
-            </div>
-            <h1 className="mt-6 max-w-xl text-4xl font-semibold tracking-tight">
-              Project work without subscription drag.
-            </h1>
-            <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
-              Peregrine brings tasks, boards, projects, cycles, and command search into a workspace your team can own and extend.
-            </p>
-          </div>
-
-          <div className="grid gap-3">
-            {[
-              { icon: ListChecks, label: "Issue tracking with team identifiers" },
-              { icon: FolderKanban, label: "Projects, cycles, and Kanban planning" },
-              { icon: Command, label: "Keyboard-first command navigation" },
-              { icon: ShieldCheck, label: "Local auth with PostgreSQL-backed sessions" },
-            ].map((item) => (
-              <div key={item.label} className="flex items-center gap-3 rounded-md border border-border/70 bg-background/65 p-3">
-                <span className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">
-                  <item.icon className="size-4" />
-                </span>
-                <span className="text-sm font-medium">{item.label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <form
-          action={isRegister ? signupAction : loginAction}
-          className="elevated-panel mx-auto w-full max-w-md rounded-lg border p-5 sm:p-6"
-        >
-          <div className="mb-6">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="grid size-11 place-items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+    // `dark` is scoped to the auth pages so the saved workspace theme stays untouched.
+    <main className="dark auth-shell flex-1">
+      <div className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 py-6 sm:gap-8 sm:px-6 sm:py-10 lg:min-h-dvh lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-12 lg:px-10 lg:py-12">
+        <section aria-labelledby="auth-title" className="lg:order-2">
+          <div className="auth-panel mx-auto w-full max-w-[28rem] rounded-2xl border p-6 sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
                 PG
-              </div>
-              <div>
-                <p className="text-sm font-semibold">Peregrine</p>
-                <p className="text-xs text-muted-foreground">Fast project workspace</p>
-              </div>
+              </span>
+              <span className="text-[15px] font-semibold tracking-tight">Peregrine</span>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {isRegister ? "Create your workspace" : "Welcome back"}
+
+            <h1 id="auth-title" className="mt-8 text-[1.75rem] font-semibold tracking-tight">
+              {isRegister ? "Create your account" : "Welcome back"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {isRegister
-                ? "Start a private workspace for your team with local email and password access."
-                : "Log in to manage tasks, projects, cycles, and team workflows."}
+                ? "Set up a private workspace for your team in under a minute."
+                : "Log in to pick up your tasks, projects, and cycles."}
+            </p>
+
+            {error && (
+              <div
+                id={ERROR_ID}
+                role="alert"
+                className="mt-6 flex gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-3 text-sm leading-5 text-foreground"
+              >
+                <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+                <p>
+                  {authErrorMessages[error]}
+                  {error === "account-exists" && (
+                    <>
+                      {" "}
+                      <Link href="/login" className="font-medium text-primary underline underline-offset-4">
+                        Go to log in
+                      </Link>
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
+
+            <form action={isRegister ? signupAction : loginAction} className="mt-6 space-y-5">
+              {isRegister && (
+                <div className="space-y-2">
+                  <label htmlFor="auth-name" className="block text-sm font-medium">
+                    Display name
+                  </label>
+                  <Input
+                    id="auth-name"
+                    className="auth-input h-12 px-3.5 text-base md:text-[15px]"
+                    name="name"
+                    placeholder="Maya Chen"
+                    autoComplete="name"
+                    required
+                    aria-invalid={nameInvalid || undefined}
+                    aria-describedby={nameInvalid ? describedBy : undefined}
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <label htmlFor="auth-email" className="block text-sm font-medium">
+                  Email
+                </label>
+                <Input
+                  id="auth-email"
+                  className="auth-input h-12 px-3.5 text-base md:text-[15px]"
+                  name="email"
+                  type="email"
+                  placeholder="you@company.com"
+                  autoComplete="email"
+                  required
+                  aria-invalid={emailInvalid || undefined}
+                  aria-describedby={emailInvalid ? describedBy : undefined}
+                />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="auth-password" className="block text-sm font-medium">
+                  Password
+                </label>
+                <PasswordField
+                  autoComplete={isRegister ? "new-password" : "current-password"}
+                  invalid={passwordInvalid}
+                  describedBy={[isRegister ? "auth-password-hint" : null, passwordInvalid ? describedBy : null].filter(Boolean).join(" ") || undefined}
+                />
+                {isRegister && (
+                  <p id="auth-password-hint" className="text-xs text-muted-foreground">
+                    Use at least 8 characters.
+                  </p>
+                )}
+              </div>
+              <div className="pt-1">
+                <SubmitButton
+                  label={isRegister ? "Create account" : "Log in"}
+                  pendingLabel={isRegister ? "Creating account…" : "Logging in…"}
+                />
+              </div>
+            </form>
+
+            <p className="mt-6 border-t border-border/70 pt-5 text-center text-sm text-muted-foreground">
+              {isRegister ? "Already have an account?" : "New to Peregrine?"}{" "}
+              <Link
+                className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
+                href={isRegister ? "/login" : "/register"}
+              >
+                {isRegister ? "Log in" : "Create an account"}
+              </Link>
             </p>
           </div>
-          <div className="space-y-3">
-            {isRegister && <Input className="h-10" name="name" placeholder="Display name" autoComplete="name" required />}
-            <Input className="h-10" name="email" type="email" placeholder="Email" autoComplete="email" required />
-            <Input
-              className="h-10"
-              name="password"
-              type="password"
-              placeholder="Password"
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              minLength={8}
-              required
-            />
-            <Button type="submit" className="h-10 w-full gap-2">
-              {isRegister ? "Create account" : "Log in"}
-              <ArrowRight className="size-4" />
-            </Button>
-          </div>
-          <p className="mt-5 text-center text-sm text-muted-foreground">
-            {isRegister ? "Already have an account?" : "New to Peregrine?"}{" "}
-            <Link className="font-medium text-foreground underline-offset-4 hover:underline" href={isRegister ? "/login" : "/register"}>
-              {isRegister ? "Log in" : "Register"}
-            </Link>
-          </p>
-        </form>
+        </section>
+
+        <FeatureTour className="lg:order-1" />
       </div>
     </main>
   );
