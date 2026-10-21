@@ -22,6 +22,7 @@ import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } fro
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/server/auth";
+import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
 
 type CreateIssueInput = {
@@ -33,12 +34,14 @@ type CreateIssueInput = {
   assigneeId?: string | null;
   projectId?: string | null;
   dueDate?: string | null;
+  plannedStart?: string | null;
   labelIds?: string[];
   parentId?: string | null;
 };
 
 export async function createIssueAction(input: CreateIssueInput) {
-  const user = await requireUser();
+  validateDates(input.plannedStart, input.dueDate);
+  const user = await requireTeamAccess(input.teamId);
   const db = getDb();
 
   const issue = await db.transaction(async (tx) => {
@@ -87,6 +90,7 @@ export async function createIssueAction(input: CreateIssueInput) {
         assigneeId: input.assigneeId ?? null,
         parentId: input.parentId ?? null,
         dueDate: input.dueDate ?? null,
+        plannedStart: input.plannedStart ?? null,
         labelIds: input.labelIds ?? [],
         createdBy: user.id,
       })
@@ -106,6 +110,9 @@ export async function createIssueWithSubIssueAction(input: {
   const user = await requireUser();
   const db = getDb();
 
+  await requireTeamAccess(input.issue.teamId);
+  validateDates(input.issue.plannedStart, input.issue.dueDate);
+  validateDates(input.subIssue.plannedStart, input.subIssue.dueDate);
   const createdIssues = await db.transaction(async (tx) => {
     const [team] = await tx
       .select({ id: teams.id, identifier: teams.identifier, nextIssueNumber: teams.nextIssueNumber })
@@ -140,6 +147,7 @@ export async function createIssueWithSubIssueAction(input: {
         assigneeId: input.issue.assigneeId ?? null,
         parentId: null,
         dueDate: input.issue.dueDate ?? null,
+        plannedStart: input.issue.plannedStart ?? null,
         labelIds: input.issue.labelIds ?? [],
         createdBy: user.id,
       })
@@ -159,6 +167,7 @@ export async function createIssueWithSubIssueAction(input: {
         assigneeId: input.subIssue.assigneeId ?? null,
         parentId: createdIssue.id,
         dueDate: input.subIssue.dueDate ?? null,
+        plannedStart: input.subIssue.plannedStart ?? null,
         labelIds: input.subIssue.labelIds ?? [],
         createdBy: user.id,
       })
@@ -182,11 +191,15 @@ export async function updateIssueAction(
     assigneeIds: string[];
     projectId: string | null;
     dueDate: string | null;
+    plannedStart: string | null;
     labelIds: string[];
     parentId: string | null;
   }>,
 ) {
-  await requireUser();
+  const [current] = await getDb().select().from(issues).where(eq(issues.id, issueId));
+  if (!current) throw new Error("Task not found.");
+  await requireTeamAccess(current.teamId);
+  validateDates(patch.plannedStart === undefined ? current.plannedStart : patch.plannedStart, patch.dueDate === undefined ? current.dueDate : patch.dueDate);
 
   const [issue] = await getDb()
     .update(issues)
@@ -405,6 +418,32 @@ export async function createStatusAction(input: {
   return status;
 }
 
+export async function reorderStatusesAction(teamId: string, orderedIds: string[]) {
+  await requireTeamAccess(teamId);
+  if (!Array.isArray(orderedIds) || new Set(orderedIds).size !== orderedIds.length) {
+    throw new Error("Invalid status order.");
+  }
+  const result = await getDb().transaction(async (tx) => {
+    await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).for("update");
+    const current = await tx.select().from(statuses).where(eq(statuses.teamId, teamId)).for("update");
+    const ids = new Set(current.map((status) => status.id));
+    if (current.length !== orderedIds.length || orderedIds.some((id) => !ids.has(id))) {
+      throw new Error("Workflow statuses changed. Refresh the page and try again.");
+    }
+    // Vacate existing positions before assigning the new order: positions are unique per team.
+    const temporaryStart = Math.max(0, ...current.map((status) => status.position)) + 1;
+    for (const [index, status] of current.entries()) {
+      await tx.update(statuses).set({ position: temporaryStart + index }).where(eq(statuses.id, status.id));
+    }
+    for (const [position, id] of orderedIds.entries()) {
+      await tx.update(statuses).set({ position }).where(and(eq(statuses.id, id), eq(statuses.teamId, teamId)));
+    }
+    return tx.select().from(statuses).where(eq(statuses.teamId, teamId));
+  });
+  revalidatePath("/", "layout");
+  return result;
+}
+
 export async function updateStatusAction(
   statusId: string,
   patch: Partial<{
@@ -474,9 +513,11 @@ export async function createProjectAction(input: {
   description: string;
   status: ProjectStatus;
   leadId: string;
-  targetDate: string;
+  targetDate: string | null;
+  plannedStart?: string | null;
 }) {
-  await requireUser();
+  await requireTeamAccess(input.teamId);
+  validateDates(input.plannedStart, input.targetDate);
   const [project] = await getDb().insert(projects).values(input).returning();
   revalidatePath("/", "layout");
   return project;
@@ -489,10 +530,14 @@ export async function updateProjectAction(
     description: string;
     status: ProjectStatus;
     leadId: string;
-    targetDate: string;
+    targetDate: string | null;
+    plannedStart: string | null;
   }>,
 ) {
-  await requireUser();
+  const [current] = await getDb().select().from(projects).where(eq(projects.id, projectId));
+  if (!current) throw new Error("Item not found.");
+  await requireTeamAccess(current.teamId);
+  validateDates(patch.plannedStart === undefined ? current.plannedStart : patch.plannedStart, patch.targetDate === undefined ? current.targetDate : patch.targetDate);
   const [project] = await getDb().update(projects).set(patch).where(eq(projects.id, projectId)).returning();
   revalidatePath("/", "layout");
   return project;
@@ -513,7 +558,8 @@ export async function createCycleAction(input: {
   startsAt: string;
   endsAt: string;
 }) {
-  await requireUser();
+  await requireTeamAccess(input.teamId);
+  validateDates(input.startsAt, input.endsAt);
   const [cycle] = await getDb().insert(cycles).values(input).returning();
   revalidatePath("/", "layout");
   return cycle;
@@ -527,7 +573,10 @@ export async function updateCycleAction(
     endsAt: string;
   }>,
 ) {
-  await requireUser();
+  const [current] = await getDb().select().from(cycles).where(eq(cycles.id, cycleId));
+  if (!current) throw new Error("Item not found.");
+  await requireTeamAccess(current.teamId);
+  validateDates(patch.startsAt === undefined ? current.startsAt : patch.startsAt, patch.endsAt === undefined ? current.endsAt : patch.endsAt);
   const [cycle] = await getDb().update(cycles).set(patch).where(eq(cycles.id, cycleId)).returning();
   revalidatePath("/", "layout");
   return cycle;
@@ -606,6 +655,7 @@ export async function bulkUpdateIssuesAction(
     assigneeId: string | null;
     projectId: string | null;
     dueDate: string | null;
+    plannedStart: string | null;
   }>,
 ) {
   await requireUser();
@@ -703,6 +753,7 @@ function serializeIssue(issue: typeof issues.$inferSelect) {
     assigneeIds: issue.assigneeIds ?? [],
     parentId: issue.parentId,
     dueDate: issue.dueDate,
+    plannedStart: issue.plannedStart,
     labelIds: issue.labelIds,
     createdBy: issue.createdBy,
     createdAt: issue.createdAt.toISOString(),

@@ -46,7 +46,7 @@ export function IssueRow({
   const status = statuses.find((candidate) => candidate.id === issue.statusId);
   const assignee = users.find((user) => user.id === issue.assigneeId);
   const project = projects.find((candidate) => candidate.id === issue.projectId);
-  const teamStatuses = statuses.filter((candidate) => candidate.teamId === issue.teamId);
+  const teamStatuses = statuses.filter((candidate) => candidate.teamId === issue.teamId).sort((a, b) => a.position - b.position);
   const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
   const commentCount = comments.filter((comment) => comment.issueId === issue.id).length;
   const visible = new Set(visibleProperties ?? ["status", "labels", "assignee", "dueDate", "comments"]);
@@ -114,7 +114,7 @@ export function IssueRow({
             </span>
           )}
           {visible.has("dueDate") && (
-            <span className={cn("inline-flex items-center gap-1.5 md:w-[4.5rem]", !issue.dueDate && "max-md:hidden md:opacity-60")}>
+            <span className={cn("inline-flex items-center gap-1.5 md:w-[4.5rem]", !issue.dueDate && "max-md:hidden")}>
               <CalendarDays className="size-3.5 shrink-0" />
               {relativeDate(issue.dueDate)}
             </span>

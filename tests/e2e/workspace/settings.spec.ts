@@ -39,3 +39,36 @@ test.describe("settings", () => {
     expect(second.x).toBeGreaterThan(first.x);
   });
 });
+
+test("workflow status order saves after mouse and keyboard reordering", async ({ page }) => {
+  await openView(page, "Settings");
+  const team = page.getByRole("region", { name: "Engineering team" });
+  const names = team.getByRole("textbox", { name: "Status name", exact: true });
+  const original = await names.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  const source = team.getByRole("button", { name: `Reorder ${original[0]}`, exact: true });
+  const target = team.getByRole("button", { name: `Reorder ${original[1]}`, exact: true });
+  await source.scrollIntoViewIfNeeded();
+  const a = (await source.boundingBox())!;
+  const b = (await target.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(team.getByRole("status", { name: "Status order saving" })).toHaveText("Status order saved.");
+  await expect(names.nth(0)).toHaveValue(original[1]);
+  await page.reload();
+  await expect(names.nth(0)).toHaveValue(original[1]);
+  const handle = team.getByRole("button", { name: `Reorder ${original[0]}`, exact: true });
+  await handle.scrollIntoViewIfNeeded();
+  const destinationId = await team.getByRole("button", { name: `Reorder ${original[1]}`, exact: true }).locator("..").getAttribute("data-status-id");
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(handle).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect(team.getByRole("status").filter({ hasText: `was moved over droppable area ${destinationId}` })).toBeAttached();
+  await page.keyboard.press("Space");
+  await expect(team.getByRole("status", { name: "Status order saving" })).toHaveText("Status order saved.");
+  await expect(names.nth(0)).toHaveValue(original[0]);
+  await page.reload();
+  await expect(names.nth(0)).toHaveValue(original[0]);
+});

@@ -2,6 +2,8 @@
 
 import {
   ChevronsLeft,
+  CalendarRange,
+  ChartNoAxesCombined,
   ChevronsRight,
   CircleDot,
   FolderKanban,
@@ -81,6 +83,8 @@ export function SidebarContent({
     { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
     { href: `${teamBase}/cycles`, icon: CircleDot, label: "Cycles" },
     { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
+    { href: `${base}/timeline`, icon: CalendarRange, label: "Timeline" },
+    { href: `${base}/reports`, icon: ChartNoAxesCombined, label: "Reports" },
     { href: `${base}/settings`, icon: Settings, label: "Settings" },
   ];
 

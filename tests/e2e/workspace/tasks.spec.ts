@@ -121,6 +121,33 @@ test.describe("task lists", () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test("No date metadata meets text contrast in the light theme", async ({ page }) => {
+    await openView(page, "Tasks");
+    await page.getByRole("button", { name: "Switch to light theme" }).click();
+    const label = page.getByText("No date", { exact: true }).first();
+    await expect(label).toBeVisible();
+    const ratio = await label.evaluate((node) => {
+      const rgb = (value: string) => value.match(/[\d.]+/g)!.map(Number);
+      const luminance = (channels: number[]) => channels.slice(0, 3).map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+      const style = getComputedStyle(node);
+      let parent: Element | null = node;
+      let background = [255, 255, 255];
+      while (parent) {
+        const color = rgb(getComputedStyle(parent).backgroundColor);
+        if (color.length === 3 || color[3] === 1) { background = color; break; }
+        parent = parent.parentElement;
+      }
+      const opacity = Number(style.opacity);
+      const foreground = rgb(style.color).map((channel, index) => channel * opacity + background[index] * (1 - opacity));
+      const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
   test("My Tasks lists only the signed-in user's tasks", async ({ page }) => {
     await openView(page, "My Tasks");
     await expect(taskRow(page, "Add retry queue for failed renewal webhooks")).toBeVisible();

@@ -79,7 +79,8 @@ export const projectSchema = z.object({
   description: z.string(),
   status: projectStatusSchema,
   leadId: z.string(),
-  targetDate: z.string(),
+  targetDate: z.string().nullable(),
+  plannedStart: z.string().nullable().optional(),
 });
 
 export const issueSchema = z.object({
@@ -95,6 +96,7 @@ export const issueSchema = z.object({
   assigneeIds: z.array(z.string()),
   parentId: z.string().nullable(),
   dueDate: z.string().nullable(),
+  plannedStart: z.string().nullable().optional(),
   labelIds: z.array(z.string()),
   createdBy: z.string(),
   createdAt: z.string(),

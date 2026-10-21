@@ -44,7 +44,16 @@ test.describe("board", () => {
     await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2, { steps: 4 });
     await page.mouse.move(to.x + to.width / 2, to.y + 120, { steps: 12 });
     await expect(target).toHaveClass(/border-primary/);
+    const overlay = page.getByTestId("dragged-task");
+    await expect(overlay).toContainText(title);
+    // Visibility alone does not detect clipping by a column's scroll container.
+    expect(await overlay.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return document.elementsFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+        .some((element) => element === node || node.contains(element));
+    })).toBe(true);
     await page.mouse.up();
+    await expect(overlay).toHaveCount(0);
 
     await expect(target.getByRole("button", { name: new RegExp(title) })).toBeVisible();
     await expect(page.getByRole("region", { name: "Backlog" }).getByRole("button", { name: new RegExp(title) })).toHaveCount(0);

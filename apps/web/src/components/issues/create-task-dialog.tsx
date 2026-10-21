@@ -1,5 +1,6 @@
 "use client";
 
+import { createIssueAction, createIssueWithSubIssueAction } from "@/actions/workspace-actions";
 import { CalendarDays, Check, CircleDot, FolderKanban, GitBranch, Plus, Tags, UserRound } from "lucide-react";
 import type { IssuePriority, Team } from "@peregrine/types";
 import { useState } from "react";
@@ -48,10 +49,11 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
   const teamMembers = useWorkspaceStore((state) => state.teamMembers);
   const labels = useWorkspaceStore((state) => state.labels);
   const projects = useWorkspaceStore((state) => state.projects);
-  const createIssue = useWorkspaceStore((state) => state.createIssue);
-  const createIssueWithSubIssue = useWorkspaceStore((state) => state.createIssueWithSubIssue);
+  const [plannedStart, setPlannedStart] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const currentUserId = useWorkspaceStore((state) => state.currentUserId);
-  const teamStatuses = statuses.filter((status) => status.teamId === team?.id);
+  const teamStatuses = statuses.filter((status) => status.teamId === team?.id).sort((a, b) => a.position - b.position);
   const teamLabels = labels.filter((label) => label.teamId === team?.id);
   const teamProjects = projects.filter((project) => project.teamId === team?.id);
   const teamUserIds = new Set(teamMembers.filter((member) => member.teamId === team?.id).map((member) => member.userId));
@@ -65,12 +67,16 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
   const selectedLabelSet = new Set(labelIds);
   const selectedLabels = teamLabels.filter((label) => selectedLabelSet.has(label.id));
 
-  function onCreateIssue() {
+  async function onCreateIssue() {
     if (!title.trim() || !team || !selectedStatus) {
       return;
     }
 
+    if (pending) return;
+    if (plannedStart && dueDate && plannedStart > dueDate) { setError("Start date must be on or before the due date."); return; }
+    setError(""); setPending(true);
     const issue = {
+      plannedStart: plannedStart || null,
       teamId: team.id,
       title: title.trim(),
       priority,
@@ -81,25 +87,14 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
       labelIds: selectedLabels.map((label) => label.id),
     };
 
-    if (includeSubIssue && subIssueTitle.trim()) {
-      createIssueWithSubIssue({
-        issue,
-        subIssue: {
-          title: subIssueTitle.trim(),
-          priority,
-          statusId: selectedStatus.id,
-          assigneeId: resolvedAssigneeId || null,
-          projectId: selectedProject?.id ?? null,
-          dueDate: dueDate || null,
-          labelIds: selectedLabels.map((label) => label.id),
-        },
-      });
-    } else {
-      createIssue(issue);
-    }
-
-    resetForm();
-    setOpen(false);
+    try {
+      const created = includeSubIssue && subIssueTitle.trim()
+        ? await createIssueWithSubIssueAction({ issue, subIssue: { ...issue, title: subIssueTitle.trim() } })
+        : [await createIssueAction(issue)];
+      useWorkspaceStore.setState(state => ({ issues: [...created, ...state.issues.filter(i => !created.some(c => c.id === i.id))], selectedIssueId: created[0].id }));
+      resetForm(); setOpen(false);
+    } catch { setError("Unable to create task. Check the dates and try again."); }
+    finally { setPending(false); }
   }
 
   function resetForm() {
@@ -110,6 +105,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
     setProjectId(null);
     setLabelIds([]);
     setDueDate("");
+    setPlannedStart(""); setError("");
     setIncludeSubIssue(false);
     setSubIssueTitle("");
   }
@@ -328,13 +324,15 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
             </div>
           )}
 
+          <label className="block space-y-1 text-sm">Planned start<Input aria-label="Planned start" type="date" value={plannedStart} onChange={e => setPlannedStart(e.target.value)} /></label>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="ghost">
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={!title.trim()}>
+            <Button type="submit" disabled={pending || !title.trim()}>
               Create {team?.identifier ?? ""} task
             </Button>
           </DialogFooter>

@@ -17,7 +17,8 @@ export default defineConfig({
   webServer: {
     command: "node tests/e2e/serve.mjs",
     url: `${baseURL}/login`,
-    reuseExistingServer: !process.env.CI,
+    // Reusing one server skips both the fresh build and the error-state server.
+    reuseExistingServer: false,
     timeout: 300_000,
     env: {
       DATABASE_URL: E2E_DATABASE_URL,

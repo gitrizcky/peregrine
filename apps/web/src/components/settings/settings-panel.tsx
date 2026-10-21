@@ -3,6 +3,7 @@
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
 import { Archive, Building2, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { StatusOrder } from "./status-order";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -28,7 +29,7 @@ const sections = [
   { id: "teams", label: "Teams", icon: Users },
 ] as const;
 
-export function SettingsPanel() {
+export function SettingsPanel({ reportingSettings }: { reportingSettings?: React.ReactNode }) {
   const ready = useWorkspaceReady();
   const workspace = useWorkspaceStore((state) => state.workspace);
   const teams = useWorkspaceStore((state) => state.teams);
@@ -118,6 +119,7 @@ export function SettingsPanel() {
                 <Input id="workspace-slug" value={workspace.slug} readOnly className="font-mono" />
               </Field>
             </Panel>
+            {reportingSettings}
           </section>
 
           <section id="members" aria-labelledby="members-heading" className="scroll-mt-20 lg:scroll-mt-6">
@@ -384,14 +386,10 @@ function TeamEditor({
       </TeamSubsection>
 
       <TeamSubsection title="Workflow statuses" icon={Workflow} meta={`${statuses.length} statuses`}>
-        <div className="space-y-2">
-          {statuses
-            .slice()
-            .sort((a, b) => a.position - b.position)
-            .map((status) => (
-              <StatusEditor key={status.id} status={status} />
-            ))}
-        </div>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Status name is shown on tasks. Workflow type groups statuses as backlog (not started), started (in progress), completed (finished), or cancelled for boards and reports. Task status menus follow the order below.
+        </p>
+        <StatusOrder teamId={team.id} statuses={statuses} renderStatus={(status) => <StatusEditor status={status} />} />
         <form
           className="mt-3 grid gap-2 rounded-xl border border-dashed border-border p-2 md:grid-cols-[minmax(0,1fr)_8.5rem_auto_auto]"
           aria-label={`Add status to ${team.name}`}

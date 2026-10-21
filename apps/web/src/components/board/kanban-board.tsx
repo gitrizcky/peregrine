@@ -2,6 +2,7 @@
 
 import {
   DndContext,
+  DragOverlay,
   type DragEndEvent,
   PointerSensor,
   useDraggable,
@@ -9,7 +10,6 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 import type { Issue, WorkflowStatus } from "@peregrine/types";
 import { CalendarDays, Columns3, Plus } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +25,7 @@ import { useWorkspaceStore } from "@/stores/workspace-store";
 
 export function KanbanBoard({ teamId }: { teamId: string }) {
   const ready = useWorkspaceReady();
+  const [activeIssue, setActiveIssue] = useState<Issue | null>(null);
   const workspace = useWorkspaceStore((state) => state.workspace);
   const issues = useWorkspaceStore((state) => state.issues);
   const statuses = useWorkspaceStore((state) => state.statuses);
@@ -38,6 +39,7 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
   );
 
   function onDragEnd(event: DragEndEvent) {
+    setActiveIssue(null);
     const issueId = String(event.active.id);
     const statusId = event.over ? String(event.over.id) : null;
 
@@ -68,7 +70,12 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
           />
         </div>
       ) : (
-        <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+        <DndContext
+          sensors={sensors}
+          onDragStart={({ active }) => setActiveIssue(teamIssues.find((issue) => issue.id === active.id) ?? null)}
+          onDragCancel={() => setActiveIssue(null)}
+          onDragEnd={onDragEnd}
+        >
           <div data-horizontal-scroll className="workspace-scroll min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 overflow-x-auto overflow-y-hidden px-4 pb-4 sm:snap-none sm:px-6 sm:pb-6">
             <div className="flex h-full w-max gap-3 sm:gap-4">
               {teamStatuses.map((status) => (
@@ -80,6 +87,13 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
               ))}
             </div>
           </div>
+          <DragOverlay dropAnimation={null}>
+            {activeIssue && (
+              <div data-testid="dragged-task" aria-hidden="true" className="w-full cursor-grabbing rounded-xl border border-primary/50 bg-card p-3 text-left shadow-(--overlay-shadow)">
+                <KanbanCardContent issue={activeIssue} />
+              </div>
+            )}
+          </DragOverlay>
         </DndContext>
       )}
     </section>
@@ -136,29 +150,34 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
 
 function KanbanCard({ issue }: { issue: Issue }) {
   const selectIssue = useWorkspaceStore((state) => state.selectIssue);
-  const users = useWorkspaceStore((state) => state.users);
-  const labels = useWorkspaceStore((state) => state.labels);
-  const { attributes, isDragging, listeners, setNodeRef, transform } = useDraggable({ id: issue.id });
-  const assignee = users.find((user) => user.id === issue.assigneeId);
-  const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
-  const style = {
-    transform: CSS.Translate.toString(transform),
-  };
+  const { attributes, isDragging, listeners, setNodeRef } = useDraggable({ id: issue.id });
 
   return (
     <button
       ref={setNodeRef}
-      style={style}
       type="button"
       aria-haspopup="dialog"
       className={cn(
         "block w-full rounded-xl border border-border bg-card p-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow,background-color] duration-150 outline-none hover:border-muted-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40",
-        isDragging && "relative z-50 cursor-grabbing border-primary/50 shadow-(--overlay-shadow)",
+        isDragging && "opacity-0",
       )}
       onClick={() => selectIssue(issue.id)}
       {...listeners}
       {...attributes}
     >
+      <KanbanCardContent issue={issue} />
+    </button>
+  );
+}
+
+function KanbanCardContent({ issue }: { issue: Issue }) {
+  const users = useWorkspaceStore((state) => state.users);
+  const labels = useWorkspaceStore((state) => state.labels);
+  const assignee = users.find((user) => user.id === issue.assigneeId);
+  const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
+
+  return (
+    <>
       <span className="flex items-center gap-2">
         <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
         <UserAvatar user={assignee} size="sm" label={assignee ? `Assigned to ${assignee.name}` : "Unassigned"} className="ml-auto" />
@@ -182,7 +201,7 @@ function KanbanCard({ issue }: { issue: Issue }) {
           </span>
         ))}
       </span>
-    </button>
+    </>
   );
 }
 

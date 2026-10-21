@@ -163,6 +163,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       status: project.status,
       leadId: project.leadId,
       targetDate: project.targetDate,
+      plannedStart: project.plannedStart,
     })),
     issues: workspaceIssues.map((issue) => ({
       id: issue.id,
@@ -177,6 +178,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       assigneeIds: issue.assigneeIds ?? [],
       parentId: issue.parentId,
       dueDate: issue.dueDate,
+      plannedStart: issue.plannedStart,
       labelIds: issue.labelIds,
       createdBy: issue.createdBy,
       createdAt: issue.createdAt.toISOString(),

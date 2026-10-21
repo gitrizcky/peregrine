@@ -68,6 +68,7 @@ type CreateIssueInput = {
   assigneeIds?: string[];
   projectId?: string | null;
   dueDate?: string | null;
+  plannedStart?: string | null;
   labelIds?: string[];
   parentId?: string | null;
 };
@@ -124,12 +125,13 @@ type WorkspaceState = WorkspaceSeed & {
     description: string;
     status: ProjectStatus;
     leadId: string;
-    targetDate: string;
-  }) => void;
-  updateProject: (projectId: string, patch: Partial<Omit<Project, "id" | "teamId">>) => void;
+    targetDate: string | null;
+    plannedStart?: string | null;
+  }) => Promise<void>;
+  updateProject: (projectId: string, patch: Partial<Omit<Project, "id" | "teamId">>) => Promise<void>;
   deleteProject: (projectId: string) => void;
-  createCycle: (input: { teamId: string; name: string; startsAt: string; endsAt: string }) => void;
-  updateCycle: (cycleId: string, patch: Partial<Omit<Cycle, "id" | "teamId">>) => void;
+  createCycle: (input: { teamId: string; name: string; startsAt: string; endsAt: string }) => Promise<void>;
+  updateCycle: (cycleId: string, patch: Partial<Omit<Cycle, "id" | "teamId">>) => Promise<void>;
   deleteCycle: (cycleId: string) => void;
   addIssueToCycle: (cycleId: string, issueId: string) => void;
   removeIssueFromCycle: (cycleId: string, issueId: string) => void;
@@ -231,6 +233,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       assigneeIds: resolvedAssigneeIds,
       parentId: input.parentId ?? null,
       dueDate: input.dueDate ?? null,
+      plannedStart: input.plannedStart ?? null,
       labelIds: input.labelIds ?? [],
       createdBy: state.currentUserId,
       createdAt: new Date().toISOString(),
@@ -285,6 +288,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       assigneeIds: input.issue.assigneeId ? [input.issue.assigneeId] : [],
       parentId: null,
       dueDate: input.issue.dueDate ?? null,
+      plannedStart: input.issue.plannedStart ?? null,
       labelIds: input.issue.labelIds ?? [],
       createdBy: state.currentUserId,
       createdAt: new Date().toISOString(),
@@ -801,34 +805,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
     deleteLabelAction(labelId).catch(() => undefined);
   },
-  createProject: (input) => {
-    const project: Project = { id: `project-${crypto.randomUUID()}`, ...input };
-    set((state) => ({ projects: [project, ...state.projects] }));
-    createProjectAction(input)
-      .then((created) => {
-        set((state) => ({
-          projects: state.projects.map((candidate) =>
-            candidate.id === project.id
-              ? {
-                  id: created.id,
-                  teamId: created.teamId,
-                  name: created.name,
-                  description: created.description,
-                  status: created.status,
-                  leadId: created.leadId,
-                  targetDate: created.targetDate,
-                }
-              : candidate,
-          ),
-        }));
-      })
-      .catch(() => set((state) => ({ projects: state.projects.filter((candidate) => candidate.id !== project.id) })));
+  createProject: async (input) => {
+    const created = await createProjectAction(input);
+    set(state => ({ projects: [created, ...state.projects] }));
   },
-  updateProject: (projectId, patch) => {
-    set((state) => ({
-      projects: state.projects.map((project) => (project.id === projectId ? { ...project, ...patch } : project)),
-    }));
-    updateProjectAction(projectId, patch).catch(() => undefined);
+  updateProject: async (projectId, patch) => {
+    const updated = await updateProjectAction(projectId, patch);
+    set(state => ({ projects: state.projects.map(p => p.id === projectId ? updated : p) }));
   },
   deleteProject: (projectId) => {
     set((state) => ({
@@ -837,32 +820,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
     deleteProjectAction(projectId).catch(() => undefined);
   },
-  createCycle: (input) => {
-    const cycle: Cycle = { id: `cycle-${crypto.randomUUID()}`, ...input };
-    set((state) => ({ cycles: [cycle, ...state.cycles] }));
-    createCycleAction(input)
-      .then((created) => {
-        set((state) => ({
-          cycles: state.cycles.map((candidate) =>
-            candidate.id === cycle.id
-              ? {
-                  id: created.id,
-                  teamId: created.teamId,
-                  name: created.name,
-                  startsAt: created.startsAt,
-                  endsAt: created.endsAt,
-                }
-              : candidate,
-          ),
-        }));
-      })
-      .catch(() => set((state) => ({ cycles: state.cycles.filter((candidate) => candidate.id !== cycle.id) })));
+  createCycle: async (input) => {
+    const created = await createCycleAction(input);
+    set(state => ({ cycles: [created, ...state.cycles] }));
   },
-  updateCycle: (cycleId, patch) => {
-    set((state) => ({
-      cycles: state.cycles.map((cycle) => (cycle.id === cycleId ? { ...cycle, ...patch } : cycle)),
-    }));
-    updateCycleAction(cycleId, patch).catch(() => undefined);
+  updateCycle: async (cycleId, patch) => {
+    const updated = await updateCycleAction(cycleId, patch);
+    set(state => ({ cycles: state.cycles.map(c => c.id === cycleId ? updated : c) }));
   },
   deleteCycle: (cycleId) => {
     set((state) => ({

@@ -71,8 +71,8 @@ export function CycleView({ teamId }: { teamId: string }) {
           title="Create cycle"
           description="Plan a time-boxed cycle for this team."
           teamId={teamId}
-          onSubmit={(cycle) => {
-            createCycle(cycle);
+          onSubmit={async (cycle) => {
+            await createCycle(cycle);
             setSelection({ id: "", name: cycle.name, startsAt: cycle.startsAt });
             setCreateOpen(false);
           }}
@@ -242,7 +242,7 @@ function CycleEditButton({
   onSubmit,
 }: {
   cycle: Cycle;
-  onSubmit: (patch: Partial<Omit<Cycle, "id" | "teamId">>) => void;
+  onSubmit: (patch: Partial<Omit<Cycle, "id" | "teamId">>) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -258,8 +258,8 @@ function CycleEditButton({
         description="Update cycle name and dates."
         cycle={cycle}
         teamId={cycle.teamId}
-        onSubmit={(patch) => {
-          onSubmit(patch);
+        onSubmit={async (patch) => {
+          await onSubmit(patch);
           setOpen(false);
         }}
       />}
@@ -276,7 +276,7 @@ function CycleDialogContent({
 }: {
   cycle?: Cycle;
   description: string;
-  onSubmit: (cycle: Omit<Cycle, "id">) => void;
+  onSubmit: (cycle: Omit<Cycle, "id">) => Promise<void>;
   teamId: string;
   title: string;
 }) {
@@ -284,12 +284,17 @@ function CycleDialogContent({
   const [startsAt, setStartsAt] = useState(cycle?.startsAt ?? new Date().toISOString().slice(0, 10));
   const [endsAt, setEndsAt] = useState(cycle?.endsAt ?? defaultEndDate());
 
-  function submit() {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  async function submit() {
     if (!name.trim() || !startsAt || !endsAt) {
       return;
     }
 
-    onSubmit({ teamId, name: name.trim(), startsAt, endsAt });
+    if (pending) return;
+    if (startsAt > endsAt) { setError("Start date must be on or before the end date."); return; }
+    setPending(true); setError("");
+    try { await onSubmit({ teamId, name: name.trim(), startsAt, endsAt }); } catch { setError("Unable to save cycle. Check the dates and try again."); } finally { setPending(false); }
   }
 
   return (
@@ -316,13 +321,14 @@ function CycleDialogContent({
             <Input id="cycle-ends" type="date" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
           </Field>
         </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="ghost">
               Cancel
             </Button>
           </DialogClose>
-          <Button type="submit" disabled={!name.trim()}>
+          <Button type="submit" disabled={pending || !name.trim()}>
             Save cycle
           </Button>
         </DialogFooter>

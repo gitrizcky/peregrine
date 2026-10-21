@@ -80,8 +80,8 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                 description="Create a project for this team."
                 teamId={teamId}
                 leadId={users[0]?.id ?? ""}
-                onSubmit={(project) => {
-                  createProject(project);
+                onSubmit={async (project) => {
+                  await createProject(project);
                   setCreateOpen(false);
                 }}
               />
@@ -140,7 +140,7 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                   <dt className="text-muted-foreground">Target</dt>
                   <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium">
                     <CalendarDays className="size-3.5 text-muted-foreground" />
-                    {relativeDate(project.targetDate)}
+                    {project.targetDate ? relativeDate(project.targetDate) : "No target date"}
                   </dd>
                 </div>
                 <div>
@@ -226,7 +226,7 @@ function ProjectActions({
 }: {
   onArchive: () => void;
   onDelete: () => void;
-  onUpdate: (patch: Partial<Omit<Project, "id" | "teamId">>) => void;
+  onUpdate: (patch: Partial<Omit<Project, "id" | "teamId">>) => Promise<void>;
   project: Project;
 }) {
   const [open, setOpen] = useState(false);
@@ -246,13 +246,14 @@ function ProjectActions({
             project={project}
             teamId={project.teamId}
             leadId={project.leadId}
-            onSubmit={(patch) => {
-              onUpdate({
+            onSubmit={async (patch) => {
+              await onUpdate({
                 name: patch.name,
                 description: patch.description,
                 status: patch.status,
                 leadId: patch.leadId,
                 targetDate: patch.targetDate,
+                plannedStart: patch.plannedStart,
               });
               setOpen(false);
             }}
@@ -291,7 +292,7 @@ function ProjectDialogContent({
 }: {
   description: string;
   leadId: string;
-  onSubmit: (project: ProjectFormValues) => void;
+  onSubmit: (project: ProjectFormValues) => Promise<void>;
   project?: Project;
   teamId: string;
   title: string;
@@ -301,25 +302,33 @@ function ProjectDialogContent({
   const [projectDescription, setProjectDescription] = useState(project?.description ?? "");
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "Planned");
   const [selectedLeadId, setSelectedLeadId] = useState(project?.leadId ?? leadId);
-  const [targetDate, setTargetDate] = useState(project?.targetDate ?? new Date().toISOString().slice(0, 10));
+  const [targetDate, setTargetDate] = useState(project ? project.targetDate ?? "" : new Date().toISOString().slice(0, 10));
 
-  function submit() {
-    if (!name.trim() || !selectedLeadId || !targetDate) {
+  const [plannedStart, setPlannedStart] = useState(project?.plannedStart ?? "");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function submit() {
+    if (!name.trim() || !selectedLeadId) {
       return;
     }
 
-    onSubmit({
+    if (pending) return;
+    if (plannedStart && targetDate && plannedStart > targetDate) { setError("Start date must be on or before the target date."); return; }
+    setPending(true); setError("");
+    try { await onSubmit({
+      plannedStart: plannedStart || null,
       teamId,
       name: name.trim(),
       description: projectDescription.trim(),
       status,
       leadId: selectedLeadId,
-      targetDate,
-    });
+      targetDate: targetDate || null,
+    }); } catch { setError("Unable to save project. Check the dates and try again."); } finally { setPending(false); }
   }
 
   return (
-    <DialogContent className="sm:max-w-lg">
+    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -365,13 +374,15 @@ function ProjectDialogContent({
             <Input id="project-target" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
           </Field>
         </div>
+        <Field label="Planned start" htmlFor="project-start"><Input id="project-start" type="date" value={plannedStart} onChange={e => setPlannedStart(e.target.value)} /></Field>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="ghost">
               Cancel
             </Button>
           </DialogClose>
-          <Button type="submit" disabled={!name.trim()}>
+          <Button type="submit" disabled={pending || !name.trim()}>
             Save project
           </Button>
         </DialogFooter>

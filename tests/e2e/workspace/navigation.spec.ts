@@ -58,6 +58,8 @@ test.describe("workspace shell", () => {
 
   test("command search finds and opens a task", async ({ page }) => {
     await openView(page, "My Tasks");
+    const opener = page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Board", exact: true });
+    await opener.focus();
     await page.keyboard.press("Control+K");
     const search = page.getByPlaceholder("Search tasks, projects, teams, or actions");
     await expect(search).toBeFocused();
@@ -66,8 +68,10 @@ test.describe("workspace shell", () => {
 
     const details = page.getByRole("dialog", { name: "Support invite links from the iOS share sheet" });
     await expect(details).toBeVisible();
+    await expect.poll(() => details.evaluate((node) => node.contains(document.activeElement))).toBe(true);
     await details.getByRole("button", { name: "Close task details" }).click();
     await expect(details).toBeHidden();
+    await expect(opener).toBeFocused();
   });
 
   test("command search returns focus to where it was opened", async ({ page }) => {

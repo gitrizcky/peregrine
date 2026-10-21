@@ -1,0 +1,1 @@
+ALTER TABLE "peregrine"."projects" ALTER COLUMN "target_date" DROP NOT NULL;

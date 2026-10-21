@@ -50,6 +50,20 @@
       "when": 1792414212751,
       "tag": "0006_loud_lady_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792519605961,
+      "tag": "0007_charming_green_goblin",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792520605560,
+      "tag": "0008_narrow_shocker",
+      "breakpoints": true
     }
   ]
 }

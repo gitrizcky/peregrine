@@ -1,5 +1,6 @@
 import {
   boolean,
+  bigserial,
   customType,
   date,
   index,
@@ -78,6 +79,8 @@ export const workspaces = peregrineSchema.table("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
+  reportingTimezone: text("reporting_timezone").notNull().default("Asia/Jakarta"),
+  trackingStartedAt: timestamp("tracking_started_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by").notNull().references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -162,7 +165,8 @@ export const projects = peregrineSchema.table("projects", {
   linearId: text("linear_id").unique(),
   status: projectStatusEnum("status").notNull().default("Planned"),
   leadId: uuid("lead_id").notNull().references(() => users.id),
-  targetDate: date("target_date").notNull(),
+  targetDate: date("target_date"),
+  plannedStart: date("planned_start"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   searchVectorIdx: index("projects_search_vector_idx").using("gin", table.searchVector),
@@ -189,6 +193,7 @@ export const issues = peregrineSchema.table(
     assigneeIds: jsonb("assignee_ids").$type<string[]>().notNull().default([]),
     parentId: uuid("parent_id"),
     dueDate: date("due_date"),
+    plannedStart: date("planned_start"),
     labelIds: jsonb("label_ids").$type<string[]>().notNull().default([]),
     createdBy: uuid("created_by").notNull().references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -287,4 +292,18 @@ export const attachments = peregrineSchema.table("attachments", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   issueIdx: index("attachments_issue_id_idx").on(table.issueId),
+}));
+
+// Immutable snapshots deliberately retain entity identifiers after deletion.
+export const reportingEvents = peregrineSchema.table("reporting_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  workspaceId: uuid("workspace_id").notNull(),
+  entityId: uuid("entity_id").notNull(),
+  entityType: text("entity_type").notNull(),
+  kind: text("kind").notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  data: jsonb("data").notNull().$type<Record<string, unknown>>(),
+}, (table) => ({
+  workspaceTime: index("reporting_workspace_time_idx").on(table.workspaceId, table.occurredAt),
+  entityTime: index("reporting_entity_time_idx").on(table.entityId, table.occurredAt, table.id),
 }));

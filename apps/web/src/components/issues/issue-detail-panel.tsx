@@ -1,10 +1,11 @@
 "use client";
 
+import { ScheduleFields } from "@/components/planning/schedule-fields";
 import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
 
 const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
-import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, File, Flag, FolderOpen, GitBranch, Link2, MessageSquare, Paperclip, Plus, Tag, Trash2, Users, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, File, Flag, FolderOpen, GitBranch, Link2, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useRestoreFocus } from "@/hooks/use-restore-focus";
@@ -33,6 +34,10 @@ export function IssueDetailPanel() {
   const users = useWorkspaceStore((state) => state.users);
   const teamMembers = useWorkspaceStore((state) => state.teamMembers);
   const projects = useWorkspaceStore((state) => state.projects);
+  const cycles = useWorkspaceStore((state) => state.cycles);
+  const cycleIssues = useWorkspaceStore((state) => state.cycleIssues);
+  const addIssueToCycle = useWorkspaceStore((state) => state.addIssueToCycle);
+  const removeIssueFromCycle = useWorkspaceStore((state) => state.removeIssueFromCycle);
   const comments = useWorkspaceStore((state) => state.comments);
   const issueRelations = useWorkspaceStore((state) => state.issueRelations);
   const createIssue = useWorkspaceStore((state) => state.createIssue);
@@ -62,7 +67,10 @@ export function IssueDetailPanel() {
 
   const issue = issues.find((c) => c.id === selectedIssueId);
   const status = issue ? statuses.find((c) => c.id === issue.statusId) : null;
-  const teamStatuses = issue ? statuses.filter((c) => c.teamId === issue.teamId) : [];
+  const linkedCycleIds = new Set(cycleIssues.filter((link) => link.issueId === issue?.id).map((link) => link.cycleId));
+  const linkedCycles = cycles.filter((cycle) => linkedCycleIds.has(cycle.id));
+  const availableCycles = cycles.filter((cycle) => cycle.teamId === issue?.teamId && !linkedCycleIds.has(cycle.id));
+  const teamStatuses = issue ? statuses.filter((c) => c.teamId === issue.teamId).sort((a, b) => a.position - b.position) : [];
   const teamUserIds = new Set(
     issue ? teamMembers.filter((m) => m.teamId === issue.teamId).map((m) => m.userId) : [],
   );
@@ -98,7 +106,7 @@ export function IssueDetailPanel() {
         ) : (
           <>
             {/* Header stays pinned so the close control is always reachable, including full-screen on phones. */}
-            <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card pr-2 pl-4 sm:pl-6">
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card pr-2 pl-4 sm:pl-6">
               <span className="font-mono text-xs font-medium text-muted-foreground">{issue.identifier}</span>
               {status && <StatusChip status={status} />}
               <DialogClose asChild>
@@ -110,7 +118,7 @@ export function IssueDetailPanel() {
 
             <div className="workspace-scroll min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:overflow-hidden">
               <div className="lg:workspace-scroll lg:min-h-0 lg:overflow-y-auto">
-                <div className="space-y-8 px-4 py-5 sm:px-6 sm:py-6">
+                <div className="space-y-5 px-4 py-4 sm:px-5">
                   <div>
                     {parentIssue && (
                       <button
@@ -125,14 +133,14 @@ export function IssueDetailPanel() {
                     )}
                     <div className="flex items-start gap-3">
                       <PriorityIcon priority={issue.priority} className="mt-1.5" />
-                      <DialogTitle className="text-xl leading-8 font-semibold tracking-tight break-words">{issue.title}</DialogTitle>
+                      <DialogTitle className="text-xl leading-7 font-semibold tracking-tight break-words">{issue.title}</DialogTitle>
                     </div>
                     <DialogDescription className="sr-only">
                       Edit properties, description, sub-tasks, relations, checklist, attachments, and comments.
                     </DialogDescription>
                   </div>
 
-                  <section aria-label="Properties" className="grid overflow-hidden rounded-xl border border-border md:grid-cols-2">
+                  <section aria-label="Properties" className="grid overflow-hidden rounded-xl border border-border md:grid-cols-2 md:[&_select]:h-8 md:[&_input]:h-8 md:[&_button]:h-8">
                     <PropCell icon={<Circle className="size-4" />} label="Status" htmlFor="detail-status">
                       <Select id="detail-status" value={issue.statusId} onChange={(e) => updateIssue(issue.id, { statusId: e.target.value })}>
                         {teamStatuses.map((s) => (
@@ -217,21 +225,45 @@ export function IssueDetailPanel() {
                           ))}
                       </Select>
                     </PropCell>
-                    <PropCell icon={<Calendar className="size-4" />} label="Due date" htmlFor="detail-due">
-                      <div className="flex items-center gap-2">
-                        <Input
-                          id="detail-due"
-                          type="date"
-                          value={issue.dueDate ?? ""}
-                          onChange={(e) => updateIssue(issue.id, { dueDate: e.target.value || null })}
-                          aria-label="Task due date"
-                        />
-                        {issue.dueDate && (
-                          <Button type="button" variant="ghost" size="sm" onClick={() => updateIssue(issue.id, { dueDate: null })}>
-                            Clear
-                          </Button>
+                    <PropCell icon={<Repeat className="size-4" />} label="Cycle" htmlFor="detail-cycle">
+                      <div className="min-w-0 space-y-2">
+                        {linkedCycles.length ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {linkedCycles.map((cycle) => (
+                              <span key={cycle.id} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-card pl-2 text-xs">
+                                <span className="truncate">{cycle.name}</span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`Remove from ${cycle.name}`}
+                                  onClick={() => removeIssueFromCycle(cycle.id, issue.id)}
+                                >
+                                  <X className="size-3.5" />
+                                </Button>
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">No cycle</p>
                         )}
+                        <Select
+                          id="detail-cycle"
+                          value=""
+                          disabled={!availableCycles.length}
+                          onChange={(event) => {
+                            if (event.target.value) addIssueToCycle(event.target.value, issue.id);
+                          }}
+                        >
+                          <option value="" disabled>{availableCycles.length ? "Link a cycle…" : "No available cycles"}</option>
+                          {availableCycles.map((cycle) => (
+                            <option key={cycle.id} value={cycle.id}>{cycle.name}</option>
+                          ))}
+                        </Select>
                       </div>
+                    </PropCell>
+                    <PropCell icon={<Calendar className="size-4" />} label="Schedule">
+                      <ScheduleFields key={issue.id} kind="task" id={issue.id} start={issue.plannedStart} end={issue.dueDate} />
                     </PropCell>
                     <PropCell icon={<Tag className="size-4" />} label="Labels">
                       {issueLabels.length > 0 ? (
@@ -617,7 +649,7 @@ export function IssueDetailPanel() {
                               <span className="font-medium text-foreground">{author?.name ?? "Unknown"}</span>
                               <span>· {relativeDate(item.createdAt)}</span>
                             </div>
-                            <p className="text-sm leading-6 break-words whitespace-pre-wrap">{item.body}</p>
+                            <p className="text-sm leading-5 break-words whitespace-pre-wrap">{item.body}</p>
                           </li>
                         );
                       })}
@@ -656,7 +688,7 @@ export function IssueDetailPanel() {
 
 function SectionTitle({ id, icon, meta, children }: { id: string; icon: ReactNode; meta?: string; children: ReactNode }) {
   return (
-    <h3 id={id} className="mb-3 flex items-center gap-2 text-base font-semibold tracking-tight">
+    <h3 id={id} className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-tight">
       <span className="text-muted-foreground">{icon}</span>
       {children}
       {meta && <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{meta}</span>}
@@ -673,8 +705,8 @@ function PropCell({ icon, label, htmlFor, children }: {
   const LabelTag = htmlFor ? "label" : "span";
 
   return (
-    <div className="flex min-h-14 flex-col gap-1.5 border-b border-border px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 md:[&:nth-last-child(-n+2)]:border-b-0 md:odd:border-r">
-      <LabelTag htmlFor={htmlFor} className="flex w-28 shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+    <div className="flex min-h-12 min-w-0 items-center gap-2 border-b border-border px-3 py-1 md:min-h-10 md:[&:nth-last-child(-n+2)]:border-b-0 md:odd:border-r">
+      <LabelTag htmlFor={htmlFor} className="flex w-20 shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
         {icon}
         {label}
       </LabelTag>
