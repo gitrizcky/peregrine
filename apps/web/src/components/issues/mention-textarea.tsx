@@ -9,12 +9,13 @@ interface Props {
   id?: string;
   value: string;
   onChange: (value: string) => void;
+  onMention?: (user: User) => void;
   placeholder?: string;
   className?: string;
   users: User[];
 }
 
-export function MentionTextarea({ id, value, onChange, placeholder, className, users }: Props) {
+export function MentionTextarea({ id, value, onChange, onMention, placeholder, className, users }: Props) {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionStart, setMentionStart] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -46,6 +47,7 @@ export function MentionTextarea({ id, value, onChange, placeholder, className, u
     const after = value.slice(textareaRef.current?.selectionStart ?? mentionStart + (mentionQuery?.length ?? 0) + 1);
     const next = `${before}@${user.name} ${after}`;
     onChange(next);
+    onMention?.(user);
     setMentionQuery(null);
     // Restore focus after React re-render
     setTimeout(() => {

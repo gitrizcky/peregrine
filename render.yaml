@@ -17,3 +17,18 @@ services:
         sync: false
       - key: BETTER_AUTH_SECRET
         sync: false
+  - type: worker
+    name: peregrine-notifications
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build -w @peregrine/notification-worker
+    startCommand: npm run start -w @peregrine/notification-worker
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: PUSH_ENABLED
+        value: "false"
+      - key: EXPO_ACCESS_TOKEN
+        sync: false

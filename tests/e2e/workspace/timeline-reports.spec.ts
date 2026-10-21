@@ -83,20 +83,21 @@ test("unknown workspace and foreign filters do not expose planning data", async 
 test('administrators can change the shared reporting timezone and invalid values stay editable', async ({page}) => {
   await page.goto('/acme/settings');
   const timezone=page.getByLabel('Reporting timezone',{exact:true});
+  const feedback = page.locator('form').filter({ has: timezone }).getByRole('status');
   await expect(timezone).toBeEnabled();
   await timezone.fill('Not/A_Timezone');
   await page.getByRole('button',{name:'Save timezone'}).click();
-  await expect(page.getByRole('status')).toContainText(/time zone|timezone/i);
+  await expect(feedback).toContainText(/time zone|timezone/i);
   await expect(timezone).toHaveValue('Not/A_Timezone');
   await timezone.fill('America/New_York');
   await page.getByRole('button',{name:'Save timezone'}).click();
-  await expect(page.getByRole('status')).toContainText('Reporting timezone saved');
+  await expect(feedback).toContainText('Reporting timezone saved');
   await page.goto('/acme/reports');
   await expect(page.getByText(/America\/New_York · Calendar days/)).toBeVisible();
   await page.goto('/acme/settings');
   await page.getByLabel('Reporting timezone',{exact:true}).fill('Asia/Jakarta');
   await page.getByRole('button',{name:'Save timezone'}).click();
-  await expect(page.getByRole('status')).toContainText('Reporting timezone saved');
+  await expect(feedback).toContainText('Reporting timezone saved');
 });
 
 

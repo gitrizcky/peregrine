@@ -263,3 +263,9 @@ Summary:
 2. Run migrations against the production database.
 3. Deploy the Next.js app.
 4. Smoke check login, tasks, board, projects, cycles, settings, and search.
+
+## Android companion
+
+The Expo/React Native companion is in `apps/mobile`, with versioned API endpoints in the existing web server and an independent notification worker. See [Android setup, API contract, and release runbook](docs/ANDROID.md) for migration, development, credential, offline-cache, and verification instructions. A physical-device push check and signed EAS build are required before pilot distribution.
+
+See the [Android implementation checklist and agent handoff](docs/ANDROID_IMPLEMENTATION_CHECKLIST.md) for verified work and outstanding device/deployment gates.

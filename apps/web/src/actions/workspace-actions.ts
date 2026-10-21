@@ -23,6 +23,7 @@ import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
+import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
 import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
 
 type CreateIssueInput = {
@@ -40,67 +41,10 @@ type CreateIssueInput = {
 };
 
 export async function createIssueAction(input: CreateIssueInput) {
-  validateDates(input.plannedStart, input.dueDate);
-  const user = await requireTeamAccess(input.teamId);
-  const db = getDb();
-
-  const issue = await db.transaction(async (tx) => {
-    const [team] = await tx
-      .select({ id: teams.id, identifier: teams.identifier, nextIssueNumber: teams.nextIssueNumber })
-      .from(teams)
-      .where(eq(teams.id, input.teamId))
-      .for("update")
-      .limit(1);
-
-    if (!team) {
-      throw new Error("Team not found.");
-    }
-
-    if (input.parentId) {
-      const [parent] = await tx
-        .select({ id: issues.id, teamId: issues.teamId, parentId: issues.parentId })
-        .from(issues)
-        .where(eq(issues.id, input.parentId))
-        .limit(1);
-
-      if (!parent || parent.teamId !== input.teamId || parent.parentId) {
-        throw new Error("Sub-tasks can only be one level deep and must belong to the same team.");
-      }
-    }
-
-    const sequenceNumber = team.nextIssueNumber;
-    const identifier = `${team.identifier}-${sequenceNumber}`;
-
-    await tx
-      .update(teams)
-      .set({ nextIssueNumber: sequenceNumber + 1 })
-      .where(eq(teams.id, team.id));
-
-    const [createdIssue] = await tx
-      .insert(issues)
-      .values({
-        teamId: input.teamId,
-        projectId: input.projectId ?? null,
-        identifier,
-        sequenceNumber,
-        title: input.title,
-        description: input.description ?? "",
-        statusId: input.statusId,
-        priority: input.priority,
-        assigneeId: input.assigneeId ?? null,
-        parentId: input.parentId ?? null,
-        dueDate: input.dueDate ?? null,
-        plannedStart: input.plannedStart ?? null,
-        labelIds: input.labelIds ?? [],
-        createdBy: user.id,
-      })
-      .returning();
-
-    return createdIssue;
-  });
-
+  const user = await requireUser();
+  const issue = await getDb().transaction((tx) => createTaskTx(tx, user.id, input));
   revalidatePath("/", "layout");
-  return serializeIssue(issue);
+  return issue;
 }
 
 export async function createIssueWithSubIssueAction(input: {
@@ -108,111 +52,25 @@ export async function createIssueWithSubIssueAction(input: {
   subIssue: Omit<CreateIssueInput, "teamId" | "parentId">;
 }) {
   const user = await requireUser();
-  const db = getDb();
-
-  await requireTeamAccess(input.issue.teamId);
-  validateDates(input.issue.plannedStart, input.issue.dueDate);
-  validateDates(input.subIssue.plannedStart, input.subIssue.dueDate);
-  const createdIssues = await db.transaction(async (tx) => {
-    const [team] = await tx
-      .select({ id: teams.id, identifier: teams.identifier, nextIssueNumber: teams.nextIssueNumber })
-      .from(teams)
-      .where(eq(teams.id, input.issue.teamId))
-      .for("update")
-      .limit(1);
-
-    if (!team) {
-      throw new Error("Team not found.");
-    }
-
-    const parentSequenceNumber = team.nextIssueNumber;
-    const childSequenceNumber = parentSequenceNumber + 1;
-
-    await tx
-      .update(teams)
-      .set({ nextIssueNumber: childSequenceNumber + 1 })
-      .where(eq(teams.id, team.id));
-
-    const [createdIssue] = await tx
-      .insert(issues)
-      .values({
-        teamId: input.issue.teamId,
-        projectId: input.issue.projectId ?? null,
-        identifier: `${team.identifier}-${parentSequenceNumber}`,
-        sequenceNumber: parentSequenceNumber,
-        title: input.issue.title,
-        description: input.issue.description ?? "",
-        statusId: input.issue.statusId,
-        priority: input.issue.priority,
-        assigneeId: input.issue.assigneeId ?? null,
-        parentId: null,
-        dueDate: input.issue.dueDate ?? null,
-        plannedStart: input.issue.plannedStart ?? null,
-        labelIds: input.issue.labelIds ?? [],
-        createdBy: user.id,
-      })
-      .returning();
-
-    const [createdSubIssue] = await tx
-      .insert(issues)
-      .values({
-        teamId: input.issue.teamId,
-        projectId: input.subIssue.projectId ?? null,
-        identifier: `${team.identifier}-${childSequenceNumber}`,
-        sequenceNumber: childSequenceNumber,
-        title: input.subIssue.title,
-        description: input.subIssue.description ?? "",
-        statusId: input.subIssue.statusId,
-        priority: input.subIssue.priority,
-        assigneeId: input.subIssue.assigneeId ?? null,
-        parentId: createdIssue.id,
-        dueDate: input.subIssue.dueDate ?? null,
-        plannedStart: input.subIssue.plannedStart ?? null,
-        labelIds: input.subIssue.labelIds ?? [],
-        createdBy: user.id,
-      })
-      .returning();
-
-    return [createdIssue, createdSubIssue];
+  const result = await getDb().transaction(async (tx) => {
+    const parent = await createTaskTx(tx, user.id, input.issue);
+    const child = await createTaskTx(tx, user.id, { ...input.subIssue, teamId: input.issue.teamId, parentId: parent.id });
+    return [parent, child];
   });
-
   revalidatePath("/", "layout");
-  return createdIssues.map(serializeIssue);
+  return result;
 }
 
-export async function updateIssueAction(
-  issueId: string,
-  patch: Partial<{
-    title: string;
-    description: string;
-    statusId: string;
-    priority: IssuePriority;
-    assigneeId: string | null;
-    assigneeIds: string[];
-    projectId: string | null;
-    dueDate: string | null;
-    plannedStart: string | null;
-    labelIds: string[];
-    parentId: string | null;
-  }>,
-) {
-  const [current] = await getDb().select().from(issues).where(eq(issues.id, issueId));
-  if (!current) throw new Error("Task not found.");
-  await requireTeamAccess(current.teamId);
-  validateDates(patch.plannedStart === undefined ? current.plannedStart : patch.plannedStart, patch.dueDate === undefined ? current.dueDate : patch.dueDate);
-
-  const [issue] = await getDb()
-    .update(issues)
-    .set(patch)
-    .where(eq(issues.id, issueId))
-    .returning();
-
+export async function updateIssueAction(issueId: string, patch: import("@peregrine/types/mobile").TaskPatch) {
+  const user = await requireUser();
+  const issue = await getDb().transaction((tx) => updateTaskTx(tx, user.id, issueId, patch));
   revalidatePath("/", "layout");
-  return issue ? serializeIssue(issue) : null;
+  return issue;
 }
 
 export async function deleteIssueAction(issueId: string) {
-  await requireUser();
+  const user = await requireUser();
+  await taskAccess(user.id, issueId);
   await getDb().transaction(async (tx) => {
     await tx.delete(comments).where(eq(comments.issueId, issueId));
     await tx.delete(cycleIssues).where(eq(cycleIssues.issueId, issueId));
@@ -225,36 +83,20 @@ export async function deleteIssueAction(issueId: string) {
   revalidatePath("/", "layout");
 }
 
-export async function addCommentAction(issueId: string, body: string) {
+export async function addCommentAction(issueId: string, body: string, mentionUserIds: string[] = []) {
   const user = await requireUser();
-  const trimmed = body.trim();
-
-  if (!trimmed) {
-    return null;
-  }
-
-  const [comment] = await getDb()
-    .insert(comments)
-    .values({
-      issueId,
-      userId: user.id,
-      body: trimmed,
-    })
-    .returning();
-
+  if (!body.trim()) return null;
+  const comment = await getDb().transaction((tx) => commentTx(tx, user.id, issueId, { body, mentionUserIds }));
   revalidatePath("/", "layout");
-
-  return {
-    id: comment.id,
-    issueId: comment.issueId,
-    userId: comment.userId,
-    body: comment.body,
-    createdAt: comment.createdAt.toISOString(),
-  };
+  return comment;
 }
 
 export async function deleteCommentAction(commentId: string) {
-  await requireUser();
+  const user = await requireUser();
+  const [comment] = await getDb().select().from(comments).where(eq(comments.id, commentId));
+  if (!comment) return;
+  await taskAccess(user.id, comment.issueId);
+  if (comment.userId !== user.id) throw new Error("Only the author can delete this comment.");
   await getDb().delete(comments).where(eq(comments.id, commentId));
   revalidatePath("/", "layout");
 }
@@ -664,13 +506,19 @@ export async function bulkUpdateIssuesAction(
     return [];
   }
 
-  const updatedIssues = await getDb().update(issues).set(patch).where(inArray(issues.id, issueIds)).returning();
+  const user = await requireUser();
+  const updatedIssues = await getDb().transaction(async (tx) => {
+    const result = [];
+    for (const id of [...new Set(issueIds)].sort()) result.push(await updateTaskTx(tx, user.id, id, patch));
+    return result;
+  });
   revalidatePath("/", "layout");
-  return updatedIssues.map(serializeIssue);
+  return updatedIssues;
 }
 
 export async function bulkDeleteIssuesAction(issueIds: string[]) {
-  await requireUser();
+  const user = await requireUser();
+  for (const id of issueIds) await taskAccess(user.id, id);
 
   if (!issueIds.length) {
     return;
@@ -736,27 +584,6 @@ export async function updateDisplayPreferenceAction(input: {
       | "priority"
       | "comments"
     )[],
-  };
-}
-
-function serializeIssue(issue: typeof issues.$inferSelect) {
-  return {
-    id: issue.id,
-    teamId: issue.teamId,
-    projectId: issue.projectId,
-    identifier: issue.identifier,
-    title: issue.title,
-    description: issue.description,
-    statusId: issue.statusId,
-    priority: issue.priority,
-    assigneeId: issue.assigneeId,
-    assigneeIds: issue.assigneeIds ?? [],
-    parentId: issue.parentId,
-    dueDate: issue.dueDate,
-    plannedStart: issue.plannedStart,
-    labelIds: issue.labelIds,
-    createdBy: issue.createdBy,
-    createdAt: issue.createdAt.toISOString(),
   };
 }
 

@@ -4,13 +4,23 @@
 import { execSync, spawn } from "node:child_process";
 
 const port = Number(process.env.E2E_PORT ?? 3200);
-const env = { ...process.env, NEXT_DIST_DIR: ".next-e2e", NEXT_TELEMETRY_DISABLED: "1" };
+const env = {
+  ...process.env,
+  NEXT_DIST_DIR: ".next-e2e",
+  NEXT_TELEMETRY_DISABLED: "1",
+};
 
-execSync("npm run build -w @peregrine/web", { env, stdio: "inherit" });
+execSync(
+  `npm run build -w @peregrine/web${process.env.E2E_WEBPACK === "1" ? " -- --webpack" : ""}`,
+  { env, stdio: "inherit" },
+);
 
 const servers = [
   { port, databaseUrl: env.DATABASE_URL },
-  { port: port + 1, databaseUrl: "postgres://unreachable:unreachable@127.0.0.1:1/unreachable" },
+  {
+    port: port + 1,
+    databaseUrl: "postgres://unreachable:unreachable@127.0.0.1:1/unreachable",
+  },
 ].map(({ port: serverPort, databaseUrl }) =>
   spawn("npx", ["next", "start", "-p", String(serverPort)], {
     cwd: "apps/web",

@@ -307,3 +307,61 @@ export const reportingEvents = peregrineSchema.table("reporting_events", {
   workspaceTime: index("reporting_workspace_time_idx").on(table.workspaceId, table.occurredAt),
   entityTime: index("reporting_entity_time_idx").on(table.entityId, table.occurredAt, table.id),
 }));
+
+// Mobile clients use independent sessions; browser cookies remain unchanged.
+export const mobileSessions = peregrineSchema.table("mobile_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const mobileDevices = peregrineSchema.table("mobile_devices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  sessionId: uuid("session_id").notNull().references(() => mobileSessions.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  enabled: boolean("enabled").notNull().default(true),
+});
+export const notificationPreferences = peregrineSchema.table("notification_preferences", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  assignments: boolean("assignments").notNull().default(true),
+  mentions: boolean("mentions").notNull().default(true),
+});
+export const commentMentions = peregrineSchema.table("comment_mentions", {
+  commentId: uuid("comment_id").notNull().references(() => comments.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+}, (t) => ({ pk: primaryKey({ columns: [t.commentId, t.userId] }) }));
+export const notificationOutbox = peregrineSchema.table("notification_outbox", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventKey: text("event_key").notNull().unique(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["assignment", "mention"] }).notNull(),
+  state: text("state").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  availableAt: timestamp("available_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastError: text("last_error"),
+}, (t) => ({ pendingIdx: index("notification_outbox_pending_idx").on(t.state, t.availableAt) }));
+export const pushDeliveries = peregrineSchema.table("push_deliveries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => notificationOutbox.id, { onDelete: "cascade" }),
+  deviceId: uuid("device_id").notNull().references(() => mobileDevices.id, { onDelete: "cascade" }),
+  ticketId: text("ticket_id"),
+  state: text("state").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  availableAt: timestamp("available_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ eventDevice: unique().on(t.eventId, t.deviceId) }));
+export const apiIdempotency = peregrineSchema.table("api_idempotency", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  requestHash: text("request_hash").notNull(),
+  response: jsonb("response").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ pk: primaryKey({ columns: [t.userId, t.key] }) }));
+export const loginLimits = peregrineSchema.table("login_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
+});

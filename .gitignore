@@ -13,3 +13,13 @@ npm-debug.log*
 .next-e2e
 test-results/playwright
 tests/e2e/.auth
+
+# Mobile generated native projects, credentials and bundles
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/google-services.json
+*.jks
+*.keystore
+.maestro/tests/
+!apps/mobile/.env.example

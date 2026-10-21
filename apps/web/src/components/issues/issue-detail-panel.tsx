@@ -54,6 +54,7 @@ export function IssueDetailPanel() {
   const addOneDriveAttachment = useWorkspaceStore((state) => state.addOneDriveAttachment);
   const deleteAttachment = useWorkspaceStore((state) => state.deleteAttachment);
   const [comment, setComment] = useState("");
+  const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
   const [oneDriveFormOpen, setOneDriveFormOpen] = useState(false);
   const [oneDriveUrl, setOneDriveUrl] = useState("");
   const [oneDriveName, setOneDriveName] = useState("");
@@ -660,7 +661,8 @@ export function IssueDetailPanel() {
                   className="shrink-0 border-t border-border bg-card p-4"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    addComment(issue.id, comment);
+                    addComment(issue.id, comment, mentionUserIds.filter((id) => users.some((u) => u.id === id && comment.includes(`@${u.name}`))));
+                    setMentionUserIds([]);
                     setComment("");
                   }}
                 >
@@ -669,6 +671,7 @@ export function IssueDetailPanel() {
                     id="detail-comment"
                     value={comment}
                     onChange={setComment}
+                    onMention={(user) => setMentionUserIds((ids) => [...new Set([...ids, user.id])])}
                     placeholder="Write a comment… type @ to mention"
                     className="mb-3 min-h-20 text-sm"
                     users={teamUsers}

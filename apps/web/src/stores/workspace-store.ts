@@ -107,7 +107,7 @@ type WorkspaceState = WorkspaceSeed & {
     patch: Partial<Pick<Issue, "statusId" | "priority" | "assigneeId" | "projectId" | "dueDate">>,
   ) => void;
   bulkDeleteIssues: (issueIds: string[]) => void;
-  addComment: (issueId: string, body: string) => void;
+  addComment: (issueId: string, body: string, mentionUserIds?: string[]) => void;
   saveFilter: (teamId: string, name: string, filters: IssueFilters) => void;
   createTeam: (input: { workspaceId: string; name: string; identifier: string }) => void;
   inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => void;
@@ -405,7 +405,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
     bulkDeleteIssuesAction(issueIds).catch(() => undefined);
   },
-  addComment: (issueId, body) => {
+  addComment: (issueId, body, mentionUserIds = []) => {
     const trimmed = body.trim();
 
     if (!trimmed) {
@@ -429,9 +429,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const issue = state.issues.find((i) => i.id === issueId);
     const commenter = state.users.find((u) => u.id === state.currentUserId);
     if (issue && commenter) {
-      const mentions = [...trimmed.matchAll(/@([\w\s]+?)(?=\s@|\s*$|[^a-zA-Z\s])/g)].map((m) => m[1].trim().toLowerCase());
-      for (const mention of mentions) {
-        const mentioned = state.users.find((u) => u.name.toLowerCase() === mention);
+      for (const userId of mentionUserIds) {
+        const mentioned = state.users.find((u) => u.id === userId);
         if (mentioned && mentioned.id !== state.currentUserId) {
           get().addNotification({
             issueId,
@@ -443,7 +442,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       }
     }
 
-    addCommentAction(issueId, trimmed)
+    addCommentAction(issueId, trimmed, mentionUserIds)
       .then((createdComment) => {
         if (!createdComment) {
           return;
