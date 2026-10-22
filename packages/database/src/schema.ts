@@ -220,6 +220,23 @@ export const issues = peregrineSchema.table(
   }),
 );
 
+export const clickupImportTasks = peregrineSchema.table("clickup_import_tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  externalId: text("external_id").notNull(),
+  issueId: uuid("issue_id").references(() => issues.id, { onDelete: "set null" }),
+  sourceUrl: text("source_url"),
+  importedBy: uuid("imported_by").notNull().references(() => users.id),
+  importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ sourceUnique: unique().on(table.teamId, table.externalId) }));
+
+export const checklistItems = peregrineSchema.table("checklist_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  checked: boolean("checked").notNull().default(false),
+}, (table) => ({ issueIdx: index("checklist_items_issue_id_idx").on(table.issueId) }));
+
 export const issueRelations = peregrineSchema.table("issue_relations", {
   id: uuid("id").primaryKey().defaultRandom(),
   issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),

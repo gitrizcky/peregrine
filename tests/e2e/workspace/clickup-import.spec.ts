@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+import { E2E_DATABASE_URL, MAYA } from "../env";
+import { openView, taskRow, uniqueName } from "./helpers";
+function sourceCsv(suffix: string) {
+  const headers=['Task ID','Task Name','Parent ID','Task Content','Status','Priority','Due Date','Due Date Text','Start Date Text','Date Created Text','Assignees','Tags','List Name','Checklists','Comments','Attachments'];
+  const make=(id:string,title:string,parent:string,content='')=>[id,title,parent,content,`import-preprod-${suffix}`,'2','1.77819E+12','5/8/2026, 4:00:00 AM GMT+7','5/1/2026, 4:00:00 AM GMT+7','4/21/2026, 2:05:28 PM GMT+7','[Maya Chen]','[Imported]',`Imported board ${suffix}`,'{}','[]','[]'];
+  const root=make(`root-${suffix}`,`Import root ${suffix}`,'null','Specification https://example.sharepoint.com/spec');
+  root[13]=JSON.stringify({Review:['Check implementation','Check acceptance']});
+  root[14]=JSON.stringify([{text:'Original source comment',date:'4/21/2026, 2:05:28 PM GMT+7'}]);
+  root[15]=JSON.stringify([{title:'Specification',url:'https://example.sharepoint.com/spec'},{title:'Image',url:'https://example.clickup-attachments.com/image.png'}]);
+  return [headers,make(`grand-${suffix}`,`Import grandchild ${suffix}`,`child-${suffix}`),make(`child-${suffix}`,`Import child ${suffix}`,`root-${suffix}`),root,make(`orphan-${suffix}`,`Import orphan ${suffix}`,'missing-parent')].map(row=>row.map(value=>'"'+value.replace(/"/g,'""')+'"').join(';')).join('\n');
+}
+test('ClickUp import flattens tasks, preserves dates and document links, persists checklists, and skips retries',async({page,browser,baseURL})=>{
+  const suffix=uniqueName('csv').replace(/\s/g,'-'); const csv=sourceCsv(suffix);
+  await openView(page,'Settings');await page.getByRole('navigation',{name:'Settings sections'}).getByRole('link',{name:'Import',exact:true}).click();
+  const panel=page.getByRole('region',{name:'ClickUp import'});
+  await panel.getByLabel('ClickUp CSV file').setInputFiles({name:'synthetic-clickup.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await expect(panel.getByText(/Nested task flattened under/)).toBeVisible();
+  await expect(panel.getByText(/Parent missing-parent is not in this export/)).toBeVisible();
+  const requestPromise=page.waitForRequest(req=>req.method()==='POST'&&!!req.headers()['next-action']);
+  await panel.getByRole('button',{name:'Validate preview',exact:true}).click();
+  const validationRequest=await requestPromise;
+  await expect(panel.getByRole('status')).toContainText('Ready: 4 new tasks');
+  const commitPromise=page.waitForRequest(req=>req.method()==='POST'&&!!req.headers()['next-action']);
+  await panel.getByRole('button',{name:'Import 4 tasks',exact:true}).click();
+  const commitRequest=await commitPromise;
+  await expect(panel.getByRole('status')).toContainText('Import complete: 4 tasks imported');
+  await expect(panel.getByRole('status')).toContainText('2 checklist items, 1 comments, 1 document links');
+  // Repeated confirmations of the same batch are safe, including concurrently arriving requests.
+  const replay=()=>page.request.post(commitRequest.url(),{headers:{'Next-Action':commitRequest.headers()['next-action'],'Content-Type':commitRequest.headers()['content-type']},data:commitRequest.postData()!});
+  const repeats=await Promise.all([replay(),replay()]);for(const response of repeats)expect(response.status()).toBe(200);
+  const sql=postgres(E2E_DATABASE_URL,{max:1});
+  let teamId='';
+  try{
+    const imported=await sql`select i.*,s.external_id from peregrine.clickup_import_tasks s join peregrine.issues i on i.id=s.issue_id where s.external_id like ${'%'+suffix}`;
+    expect(imported).toHaveLength(4);const root=imported.find(row=>row.external_id===`root-${suffix}`)!;teamId=root.team_id;
+    expect(imported.find(row=>row.external_id===`child-${suffix}`)!.parent_id).toBe(root.id);
+    expect(imported.find(row=>row.external_id===`grand-${suffix}`)!.parent_id).toBe(root.id);
+    expect(imported.find(row=>row.external_id===`orphan-${suffix}`)!.parent_id).toBeNull();
+    expect(root.priority).toBe('High');expect(root.assignee_ids).toHaveLength(1);
+    expect(new Date(root.due_date).toISOString().slice(0,10)).toBe('2026-05-08');expect(new Date(root.planned_start).toISOString().slice(0,10)).toBe('2026-05-01');
+    expect(new Date(root.created_at).toISOString()).toBe('2026-04-21T07:05:28.000Z');
+    const docs=await sql`select * from peregrine.attachments where issue_id=${root.id}`;expect(docs).toHaveLength(1);expect(docs[0].type).toBe('onedrive');
+    const notices=await sql`select * from peregrine.notification_outbox where issue_id=${root.id}`;expect(notices).toHaveLength(0);
+    const comments=await sql`select * from peregrine.comments where issue_id=${root.id}`;expect(comments[0].body).toContain('original author unavailable');
+  }finally{await sql.end();}
+  await panel.getByRole('button',{name:'Validate preview',exact:true}).click();await expect(panel.getByRole('status')).toContainText('0 new tasks; 4 duplicates skipped');
+  await page.goto(`/acme/team/${teamId}/issues`);await taskRow(page,`Import root ${suffix}`).click();
+  const detail=page.getByRole('dialog',{name:`Import root ${suffix}`});
+  await expect(detail.getByRole('link',{name:'Specification',exact:true})).toHaveAttribute('href','https://example.sharepoint.com/spec');
+  const check=detail.getByRole('checkbox',{name:'Review: Check implementation',exact:true});await check.click();
+  await expect(check).toBeChecked();await page.waitForLoadState('networkidle');await page.reload();await taskRow(page,`Import root ${suffix}`).click();await expect(check).toBeChecked();
+  await expect(detail.getByText('Original source comment',{exact:false})).toBeVisible();
+  // A regular team member cannot replay an administrator's import action.
+  const memberEmail=`import-member-${suffix}@example.com`;const db=postgres(E2E_DATABASE_URL,{max:1});
+  try{
+    const [member]=await db`insert into peregrine.users(email,name,password_hash) select ${memberEmail},'Import Member',password_hash from peregrine.users where email=${MAYA.email} returning id`;
+    const [team]=await db`select workspace_id from peregrine.teams where id=${teamId}`;
+    await db`insert into peregrine.workspace_members(workspace_id,user_id,role) values(${team.workspace_id},${member.id},'Member')`;
+    await db`insert into peregrine.team_members(team_id,user_id,role) values(${teamId},${member.id},'Member')`;
+  }finally{await db.end();}
+  const context=await browser.newContext({baseURL,storageState:{cookies:[],origins:[]}});
+  try{
+    const memberPage=await context.newPage();await memberPage.goto('/login');await memberPage.getByLabel('Email',{exact:true}).fill(memberEmail);await memberPage.getByLabel('Password',{exact:true}).fill(MAYA.password);await memberPage.getByRole('button',{name:'Log in',exact:true}).click();await memberPage.waitForURL(/\/team\/.+\/issues/);
+    const response=await context.request.post(validationRequest.url(),{headers:{'Next-Action':validationRequest.headers()['next-action'],'Content-Type':validationRequest.headers()['content-type']},data:validationRequest.postData()!});
+    expect(await response.text()).toContain('Only administrators');
+  }finally{await context.close();}
+});
+test('invalid dates block preview until omission is explicitly chosen',async({page})=>{
+  await openView(page,'Settings');const panel=page.getByRole('region',{name:'ClickUp import'});
+  await panel.getByLabel('ClickUp CSV file').setInputFiles({name:'bad-date.csv',mimeType:'text/csv',buffer:Buffer.from('Task ID;Task Name;Due Date\na;Bad date;1.77819E+12')});
+  await expect(panel.getByRole('button',{name:'Validate preview',exact:true})).toBeDisabled();
+  await expect(panel.getByText('Due Date: invalid or ambiguous date.',{exact:true})).toBeVisible();
+  await panel.getByRole('checkbox',{name:/Omit invalid dates/}).check();
+  await expect(panel.getByRole('button',{name:'Validate preview',exact:true})).toBeEnabled();
+});

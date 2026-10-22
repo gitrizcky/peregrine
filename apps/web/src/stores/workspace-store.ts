@@ -1,4 +1,5 @@
 "use client";
+import { addChecklistItemAction, changeChecklistItemAction } from "@/actions/checklist-actions";
 import type {
   Attachment,
   ChecklistItem,
@@ -192,6 +193,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   hydrateWorkspace: (data, currentUserId) =>
     set((state) => ({
       ...data,
+      checklistItems: data.checklistItems ?? [],
       currentUserId,
       // Keep in-memory file attachments; replace persisted ones from server
       attachments: [
@@ -476,18 +478,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   addChecklistItem: (issueId, text) => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const item: ChecklistItem = { id: `chk-${crypto.randomUUID()}`, issueId, text: trimmed, checked: false };
-    set((state) => ({ checklistItems: [...state.checklistItems, item] }));
+    addChecklistItemAction(issueId, trimmed).then(item => {
+      set(state => ({ checklistItems: [...state.checklistItems.filter(candidate => candidate.id !== item.id), item] }));
+    }).catch(() => undefined);
   },
   toggleChecklistItem: (itemId) => {
-    set((state) => ({
-      checklistItems: state.checklistItems.map((item) =>
-        item.id === itemId ? { ...item, checked: !item.checked } : item,
-      ),
-    }));
+    const item = get().checklistItems.find(candidate => candidate.id === itemId);
+    if (!item) return;
+    set(state => ({ checklistItems: state.checklistItems.map(candidate => candidate.id === itemId ? { ...candidate, checked: !item.checked } : candidate) }));
+    changeChecklistItemAction(itemId, !item.checked).catch(() => {
+      set(state => ({ checklistItems: state.checklistItems.map(candidate => candidate.id === itemId ? item : candidate) }));
+    });
   },
   deleteChecklistItem: (itemId) => {
-    set((state) => ({ checklistItems: state.checklistItems.filter((item) => item.id !== itemId) }));
+    const item = get().checklistItems.find(candidate => candidate.id === itemId);
+    if (!item) return;
+    set(state => ({ checklistItems: state.checklistItems.filter(candidate => candidate.id !== itemId) }));
+    changeChecklistItemAction(itemId, null).catch(() => {
+      set(state => ({ checklistItems: [...state.checklistItems.filter(candidate => candidate.id !== itemId), item] }));
+    });
   },
   addAttachment: (issueId, file) => {
     const attachment: Attachment = {

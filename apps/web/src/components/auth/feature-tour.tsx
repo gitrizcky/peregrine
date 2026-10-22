@@ -94,14 +94,15 @@ function hasKeyboardFocus() {
 
 const getServerFalse = () => false;
 
-export function FeatureTour({ className }: { className?: string }) {
+export function FeatureTour({ className, variant = "auth" }: { className?: string; variant?: "auth" | "homepage" }) {
+  const expanded = variant === "homepage";
   const baseId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const timing = useRef({ generation: 0, remaining: ROTATE_MS });
 
   const [{ active, leaving, generation }, dispatch] = useReducer(tourReducer, { active: 0, leaving: null, generation: 0 });
-  const [playback, setPlayback] = useState<"auto" | "playing" | "paused">("auto");
+  const [playback, setPlayback] = useState<"auto" | "playing" | "paused" | "finished">("auto");
   const [hovered, setHovered] = useState(false);
   const [inView, setInView] = useState(true);
 
@@ -113,7 +114,7 @@ export function FeatureTour({ className }: { className?: string }) {
   const pageHidden = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "hidden", getServerFalse);
   const focusInPage = useSyncExternalStore(subscribeFocus, hasKeyboardFocus, getServerFalse);
 
-  const wantsPlay = !reducedMotion && playback !== "paused";
+  const wantsPlay = !reducedMotion && (playback === "auto" || playback === "playing");
   const running = wantsPlay && !hovered && !focusInPage && !pageHidden && inView;
 
   useEffect(() => {
@@ -137,7 +138,11 @@ export function FeatureTour({ className }: { className?: string }) {
     let fired = false;
     const timeout = window.setTimeout(() => {
       fired = true;
-      dispatch({ type: "show", index: (active + 1) % features.length, animate: !reducedMotion });
+      if (active === features.length - 1) {
+        setPlayback("finished");
+        return;
+      }
+      dispatch({ type: "show", index: active + 1, animate: !reducedMotion });
     }, timing.current.remaining);
 
     return () => {
@@ -187,24 +192,26 @@ export function FeatureTour({ className }: { className?: string }) {
     <section
       ref={sectionRef}
       aria-labelledby={`${baseId}-heading`}
+      lang="en"
+      data-tour-variant={variant}
       data-tour-running={running}
       data-tour-static={!wantsPlay}
-      className={cn("auth-showcase relative flex min-w-0 flex-col rounded-2xl border p-3 min-[360px]:p-4 sm:p-6 lg:p-8", className)}
+      className={cn("auth-showcase relative flex min-w-0 flex-col rounded-2xl border p-3 min-[360px]:p-4 sm:p-6 lg:p-8", expanded && "dark homepage-tour", className)}
       onPointerEnter={(event) => onPointerHover(event, true)}
       onPointerLeave={(event) => onPointerHover(event, false)}
     >
-      <p className="flex items-center gap-2 text-xs font-medium text-primary">
+      {!expanded && <p className="flex items-center gap-2 text-xs font-medium text-primary">
         <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-        Peregrine workspace
-      </p>
-      <h2 id={`${baseId}-heading`} className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">
-        Your team’s work, moving forward.
+        PMFlow workspace
+      </p>}
+      <h2 id={`${baseId}-heading`} className={expanded ? "sr-only" : "mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]"}>
+        {expanded ? "PMFlow interactive feature preview" : "Your team’s work, moving forward."}
       </h2>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
+      {!expanded && <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
         Plan sprints, track projects, and move tasks from idea to done in one fast, keyboard-friendly workspace your team owns.
-      </p>
+      </p>}
 
-      <div className="mt-6 flex items-center gap-2 lg:mt-8">
+      <div className={cn("flex items-center gap-2", !expanded && "mt-6 lg:mt-8")}>
         <div
           role="tablist"
           aria-label="Product features"
@@ -255,17 +262,17 @@ export function FeatureTour({ className }: { className?: string }) {
         </div>
         <button
           type="button"
-          aria-label={wantsPlay ? "Pause feature tour" : "Play feature tour"}
+          aria-label={wantsPlay ? "Pause feature tour" : playback === "finished" ? "Replay feature tour" : "Play feature tour"}
           disabled={reducedMotion}
           title={reducedMotion ? "Automatic playback is off because reduced motion is enabled" : undefined}
           onClick={() => {
-            if (!wantsPlay) dispatch({ type: "show", index: active, animate: false });
+            if (!wantsPlay) dispatch({ type: "show", index: playback === "finished" ? 0 : active, animate: false });
             setPlayback(wantsPlay ? "paused" : "playing");
           }}
           className="flex h-12 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-background/60 sm:w-auto sm:px-3.5 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-60"
         >
           {wantsPlay ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-          <span className="hidden sm:inline">{wantsPlay ? "Pause" : "Play"}</span>
+          <span className="hidden sm:inline">{wantsPlay ? "Pause" : playback === "finished" ? "Replay" : "Play"}</span>
         </button>
       </div>
 
@@ -278,7 +285,7 @@ export function FeatureTour({ className }: { className?: string }) {
             <span className="ml-2 truncate text-[11px] text-muted-foreground">Atlas · {feature.label}</span>
           </div>
           {/* Preview only: inert so nothing inside can take focus, submit, or navigate. */}
-          <div aria-hidden inert className="grid h-[18.5rem] grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[20rem]">
+          <div aria-hidden inert className={cn("tour-canvas grid grid-cols-[minmax(0,1fr)] overflow-hidden", !expanded && "h-[18.5rem] lg:h-[20rem]")}>
             {leaving !== null && (
               <div
                 key={generation - 1}

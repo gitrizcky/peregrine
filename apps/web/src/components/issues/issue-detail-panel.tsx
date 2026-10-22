@@ -570,7 +570,7 @@ export function IssueDetailPanel() {
                               {att.name}
                             </a>
                             {att.type === "onedrive" ? (
-                              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">OneDrive</span>
+                              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Document link</span>
                             ) : att.size !== null ? (
                               <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(att.size)}</span>
                             ) : null}
@@ -605,7 +605,7 @@ export function IssueDetailPanel() {
                         onClick={() => setOneDriveFormOpen((v) => !v)}
                       >
                         <Cloud className="size-4" />
-                        Link OneDrive
+                        Link document
                       </Button>
                     </div>
                     {oneDriveFormOpen && (
@@ -621,8 +621,8 @@ export function IssueDetailPanel() {
                         }}
                       >
                         <Input
-                          placeholder="OneDrive share URL"
-                          aria-label="OneDrive share URL"
+                          placeholder="SharePoint, OneDrive, or document URL"
+                          aria-label="SharePoint, OneDrive, or document URL"
                           value={oneDriveUrl}
                           onChange={(e) => setOneDriveUrl(e.target.value)}
                         />

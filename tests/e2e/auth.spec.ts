@@ -6,6 +6,7 @@ const ROTATE_MS = 6000;
 async function openTour(page: Page, path = "/login") {
   await page.clock.install({ time: new Date("2026-01-05T09:00:00Z") });
   await page.goto(path);
+  if (path === "/") await page.locator(".homepage-tour").scrollIntoViewIfNeeded();
   await page.clock.pauseAt(new Date("2026-01-05T10:00:00Z"));
 
   const play = page.getByRole("button", { name: "Play feature tour" });
@@ -26,18 +27,56 @@ function tab(page: Page, name: string) {
 }
 
 test.describe("feature tour", () => {
-  test("starts on Tasks and rotates through every feature every six seconds", async ({ page }) => {
+  test("homepage preview fills the screenshot area, plays once, and fits phones", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await openTour(page, "/");
+    const tour = page.locator(".homepage-tour");
+    const canvas = tour.locator(".tour-canvas");
+    const desktop = (await canvas.boundingBox())!;
+    expect(desktop.width).toBeGreaterThan(900);
+    expect(desktop.height).toBeGreaterThan(500);
+    for (const name of ["Board", "Projects", "Sprints"]) {
+      await page.clock.runFor(ROTATE_MS + 100);
+      await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
+    }
+    await page.clock.runFor(ROTATE_MS * 3);
+    await expect(tour.getByRole("button", { name: "Replay feature tour" })).toBeVisible();
+    await expect(tab(page, "Sprints")).toHaveAttribute("aria-selected", "true");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await tour.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect((await canvas.boundingBox())!.width).toBeLessThan(375);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(tour.getByRole("button", { name: "Replay feature tour" })).toBeDisabled();
+    expect(await tour.locator(".tour-scene").evaluate(node => [...node.querySelectorAll("*")].filter(el => getComputedStyle(el).animationName !== "none").length)).toBe(0);
+  });
+
+  test("plays each feature once, stops on Sprints, and replays only when requested", async ({ page }) => {
     await openTour(page);
     await expect(tab(page, "Tasks")).toHaveAttribute("aria-selected", "true");
 
     await page.clock.runFor(ROTATE_MS - 100);
     await expect(tab(page, "Tasks")).toHaveAttribute("aria-selected", "true");
 
-    for (const name of ["Board", "Projects", "Sprints", "Tasks"]) {
+    for (const name of ["Board", "Projects", "Sprints"]) {
       await page.clock.runFor(name === "Board" ? 200 : ROTATE_MS);
       await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("tabpanel", { name })).toBeVisible();
     }
+
+    await page.clock.runFor(ROTATE_MS);
+    const replay = page.getByRole("button", { name: "Replay feature tour" });
+    await expect(replay).toBeVisible();
+    await expect(page.locator(".auth-showcase")).toHaveAttribute("data-tour-running", "false");
+    await page.clock.runFor(ROTATE_MS * 5);
+    await expect(tab(page, "Sprints")).toHaveAttribute("aria-selected", "true");
+
+    await replay.click();
+    await page.mouse.move(2, 2);
+    await page.getByRole("button", { name: "Pause feature tour" }).blur();
+    await expect(tab(page, "Tasks")).toHaveAttribute("aria-selected", "true");
+    await page.clock.runFor(ROTATE_MS + 100);
+    await expect(tab(page, "Board")).toHaveAttribute("aria-selected", "true");
   });
 
   test("manual selection pauses playback until Play is selected", async ({ page }) => {

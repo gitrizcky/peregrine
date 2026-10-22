@@ -1,6 +1,7 @@
 import { getDb } from "@peregrine/database";
 import {
   attachments,
+  checklistItems,
   comments,
   cycleIssues,
   cycles,
@@ -67,6 +68,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
     workspaceSavedFilters,
     workspacePreferences,
     workspaceAttachments,
+    workspaceChecklists,
   ] = await Promise.all([
     db
       .select({
@@ -116,9 +118,12 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .from(attachments)
       .innerJoin(issues, eq(issues.id, attachments.issueId))
       .where(inArray(issues.teamId, teamIds)),
+    db.select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked })
+      .from(checklistItems).innerJoin(issues, eq(issues.id, checklistItems.issueId)).where(inArray(issues.teamId, teamIds)),
   ]);
 
   const data: WorkspaceSeed = {
+    checklistItems: workspaceChecklists,
     users: workspaceUsers.map((user) => ({
       ...user,
       avatarUrl: user.avatarUrl ?? initials(user.name),

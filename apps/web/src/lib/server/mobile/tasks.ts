@@ -207,6 +207,7 @@ export async function createTaskTx(
   tx: Transaction,
   actor: string,
   input: TaskCreate,
+  options: { notifyAssignees?: boolean } = {},
 ) {
   const data = taskCreateSchema.parse(input);
   await validateReferences(tx, actor, data.teamId, data);
@@ -229,7 +230,7 @@ export async function createTaskTx(
       createdBy: actor,
     })
     .returning();
-  await enqueueAssignments(tx, actor, issue);
+  if (options.notifyAssignees !== false) await enqueueAssignments(tx, actor, issue);
   return serializeTask(issue);
 }
 export async function updateTaskTx(

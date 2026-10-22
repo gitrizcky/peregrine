@@ -19,6 +19,7 @@ import {
 import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } from "@peregrine/types";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { safeDocumentUrl } from "@/lib/import/clickup";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
@@ -519,7 +520,9 @@ export async function updateDisplayPreferenceAction(input: {
 }
 
 export async function addOneDriveAttachmentAction(issueId: string, url: string, name: string) {
-  await requireUser();
+  const actor = await requireUser();
+  await taskAccess(actor.id, issueId);
+  if (!safeDocumentUrl(url.trim()) || !name.trim() || name.trim().length > 300) throw new Error("Enter a valid HTTPS document link and name.");
 
   const [attachment] = await getDb()
     .insert(attachments)
@@ -541,7 +544,10 @@ export async function addOneDriveAttachmentAction(issueId: string, url: string, 
 }
 
 export async function deleteAttachmentAction(attachmentId: string) {
-  await requireUser();
+  const actor = await requireUser();
+  const [attachment] = await getDb().select().from(attachments).where(eq(attachments.id, attachmentId));
+  if (!attachment) return;
+  await taskAccess(actor.id, attachment.issueId);
   await getDb().delete(attachments).where(eq(attachments.id, attachmentId));
   revalidatePath("/", "layout");
 }

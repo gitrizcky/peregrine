@@ -157,6 +157,7 @@ export const attachmentSchema = z.object({
 });
 
 export const workspaceSeedSchema = z.object({
+  checklistItems: z.array(z.object({ id: z.string(), issueId: z.string(), text: z.string(), checked: z.boolean() })).optional(),
   users: z.array(userSchema),
   workspace: workspaceSchema,
   teams: z.array(teamSchema),

@@ -3,6 +3,7 @@
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
 import { Archive, Building2, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
 import { StatusOrder } from "./status-order";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const sections = [
   { id: "workspace", label: "Workspace", icon: Building2 },
   { id: "members", label: "Members", icon: ShieldCheck },
   { id: "teams", label: "Teams", icon: Users },
+  { id: "import", label: "Import", icon: Archive },
 ] as const;
 
 export function SettingsPanel({ reportingSettings }: { reportingSettings?: React.ReactNode }) {
@@ -184,6 +186,10 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
                 />
               ))}
             </div>
+          </section>
+          <section id="import" aria-labelledby="import-heading" className="scroll-mt-20 lg:scroll-mt-6">
+            <SectionHeading id="import-heading" title="Import" description="Move task data from ClickUp into a team." />
+            <ClickUpImportPanel />
           </section>
         </div>
       </div>

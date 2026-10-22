@@ -435,3 +435,7 @@ npx drizzle-kit generate
 ### Public site, SEO, and analytics
 
 The public homepage and Indonesian resource pages are included in the web deployment. The existing workspace routes remain authenticated and have `noindex` metadata. There is no SEO database migration. Optional Render variables: `GOOGLE_SITE_VERIFICATION` for Search Console HTML verification and `NEXT_PUBLIC_GA_MEASUREMENT_ID` for consent-based GA4. Rebuild after changing either value. Disable GA4 Enhanced Measurement before enabling the measurement ID. See [SEO operations](seo/OPERATIONS.md) for owner-account setup, measurement limits, and the six-month editorial/research schedule.
+
+### ClickUp task import
+
+Before deploying the importer, apply migration `0011_clickup_import_and_checklists` using the service's existing Pre-Deploy Command. It adds source-ID duplicate protection and persistent checklist items. The feature is under **Settings → Import**; see [ClickUp import](CLICKUP_IMPORT.md) for mappings, date formats, flattening rules, and document-link behavior. The supplied sample CSV is not imported automatically or included in public assets.

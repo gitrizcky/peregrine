@@ -78,6 +78,13 @@
       "when": 1792682413910,
       "tag": "0010_team_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792688861572,
+      "tag": "0011_clickup_import_and_checklists",
+      "breakpoints": true
     }
   ]
 }
