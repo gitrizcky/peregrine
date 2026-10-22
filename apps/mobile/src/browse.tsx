@@ -52,7 +52,7 @@ export function Browse({ kind }: { kind: "projects" | "cycles" }) {
             )}
           </Card>
         ))}
-        {!items.length && <Label>No {kind} yet.</Label>}
+        {!items.length && <Label>No {kind === "cycles" ? "sprints" : kind} yet.</Label>}
         {query.hasNextPage && (
           <Button
             title="Load more"

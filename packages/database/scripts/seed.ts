@@ -171,7 +171,7 @@ async function ensureCycle(teamId: string) {
     .insert(cycles)
     .values({
       teamId,
-      name: "Cycle 1",
+      name: "Sprint 1",
       startsAt: now.toISOString().slice(0, 10),
       endsAt: endsAt.toISOString().slice(0, 10),
     })

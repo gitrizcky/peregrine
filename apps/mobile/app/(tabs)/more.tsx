@@ -41,7 +41,7 @@ export default function More() {
         ]}
         onChange={data.selectTeam}
       />
-      <Button title="Browse cycles" onPress={() => router.push("/cycles")} />
+      <Button title="Browse sprints" onPress={() => router.push("/cycles")} />
       <Label heading>Notifications</Label>
       <Button
         title="Enable notifications on this device"

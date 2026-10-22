@@ -1,0 +1,3 @@
+Masalah,Hasil yang diharapkan,Prioritas,Alasan,Bukti yang perlu dikumpulkan,Pemilik klarifikasi,Ketergantungan,Kriteria penerimaan
+Tautan kedaluwarsa membingungkan penerima,Pesan dengan langkah berikutnya,High,Menghambat pengguna bergabung,Reproduksi dengan akun demo,Product owner,Perilaku expiry,Penerima dapat meminta undangan baru
+Tugas tidak memiliki kriteria selesai,Checklist yang dapat diuji,Medium,Review berulang,Contoh tugas yang sering dibuka ulang,Tech lead,Kesepakatan tim,Reviewer dapat memeriksa semua hasil

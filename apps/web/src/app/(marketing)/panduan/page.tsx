@@ -1,0 +1,5 @@
+import Link from "next/link";
+import { getGuides } from "@/lib/marketing/guides";
+import { pageMetadata } from "@/lib/marketing/site";
+export const metadata = pageMetadata("Panduan kerja tim software", "Panduan praktis PMFlow: sprint planning, Kanban, backlog, dan tugas yang jelas untuk tim software kecil.", "/panduan");
+export default function Page() { return <section className="mk-wrap"><p className="mk-eyebrow">Catatan untuk kerja bersama</p><h1>Proses sederhana.<br />Pekerjaan lebih jelas.</h1><p className="mk-lead">Panduan berbahasa Indonesia dengan contoh fiktif yang dapat Anda sesuaikan. Mulai dari proses yang paling dibutuhkan tim.</p><div className="mk-grid" style={{marginTop:40}}>{getGuides().map((g,i)=><article className="mk-card" key={g.slug}><span className="mk-number">0{i+1} / PANDUAN</span><h2 style={{fontSize:24}}><Link href={`/panduan/${g.slug}`}>{g.title}</Link></h2><p>{g.description}</p><Link href={`/panduan/${g.slug}`}>Baca panduan →</Link></article>)}</div></section>; }

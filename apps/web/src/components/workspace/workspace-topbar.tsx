@@ -21,7 +21,7 @@ import { useWorkspaceStore } from "@/stores/workspace-store";
 const viewOptions = [
   { value: "list", label: "List" },
   { value: "board", label: "Board" },
-  { value: "cycle", label: "Cycle" },
+  { value: "cycle", label: "Sprint" },
 ] as const;
 const groupingOptions = [
   { value: "status", label: "Status" },

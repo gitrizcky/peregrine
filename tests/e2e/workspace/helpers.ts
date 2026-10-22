@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export const VIEWS = ["My Tasks", "Tasks", "Board", "Cycles", "Projects", "Settings"] as const;
+export const VIEWS = ["My Tasks", "Tasks", "Board", "Sprints", "Projects", "Settings"] as const;
 export type ViewName = (typeof VIEWS)[number];
 
 /** Opens a workspace view through the sidebar, the same way a person would. */

@@ -26,8 +26,8 @@ function Navigation() {
           <Stack.Screen name="tasks/new" options={{ title: "New task" }} />
           <Stack.Screen name="tasks/[id]" options={{ title: "Task" }} />
           <Stack.Screen name="projects/[id]" options={{ title: "Project" }} />
-          <Stack.Screen name="cycles/index" options={{ title: "Cycles" }} />
-          <Stack.Screen name="cycles/[id]" options={{ title: "Cycle" }} />
+          <Stack.Screen name="cycles/index" options={{ title: "Sprints" }} />
+          <Stack.Screen name="cycles/[id]" options={{ title: "Sprint" }} />
           <Stack.Screen name="search" options={{ title: "Search" }} />
         </Stack.Protected>
       </Stack>

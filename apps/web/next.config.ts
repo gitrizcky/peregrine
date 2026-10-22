@@ -7,6 +7,7 @@ const workspaceRoot = path.resolve(__dirname, "../..");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingIncludes: { "/*": ["./content/guides/**/*.md"] },
   outputFileTracingRoot: workspaceRoot,
   turbopack: { root: workspaceRoot },
   // E2E builds use their own directory so they never disturb a running `next dev`.

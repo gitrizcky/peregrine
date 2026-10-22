@@ -32,7 +32,7 @@ export async function saveSchedule(
     await requireTeamAccess(item.teamId);
     if (kind === "cycle" && !end) throw new Error("An end date is required.");
     if (kind === "cycle" && !start)
-      throw new Error("A cycle start date is required.");
+      throw new Error("A sprint start date is required.");
     if (kind === "task")
       await db
         .update(issues)

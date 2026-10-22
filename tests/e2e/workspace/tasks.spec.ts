@@ -26,7 +26,9 @@ test.describe("task lists", () => {
 
     await page.setViewportSize({ width: 375, height: 812 });
     await details.getByRole("button", { name: "Edit labels" }).click();
+    const removedBug = page.waitForResponse(response => response.request().method() === "POST" && response.url() === page.url());
     await page.getByRole("menuitemcheckbox", { name: "Bug", exact: true }).click();
+    await removedBug;
     await page.keyboard.press("Escape");
     await expectNoHorizontalOverflow(page);
     await page.waitForLoadState("networkidle");
@@ -35,7 +37,9 @@ test.describe("task lists", () => {
     await expect(properties.getByText("Bug", { exact: true })).toHaveCount(0);
     await expect(properties.getByText("Platform", { exact: true })).toBeVisible();
     await details.getByRole("button", { name: "Edit labels" }).click();
+    const removedPlatform = page.waitForResponse(response => response.request().method() === "POST" && response.url() === page.url());
     await page.getByRole("menuitemcheckbox", { name: "Platform", exact: true }).click();
+    await removedPlatform;
     await page.keyboard.press("Escape");
     await expect(properties.getByText("No labels", { exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle");

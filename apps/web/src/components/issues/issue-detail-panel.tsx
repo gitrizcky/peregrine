@@ -227,7 +227,7 @@ export function IssueDetailPanel() {
                           ))}
                       </Select>
                     </PropCell>
-                    <PropCell icon={<Repeat className="size-4" />} label="Cycle" htmlFor="detail-cycle">
+                    <PropCell icon={<Repeat className="size-4" />} label="Sprint" htmlFor="detail-cycle">
                       <div className="min-w-0 space-y-2">
                         {linkedCycles.length ? (
                           <div className="flex flex-wrap gap-1.5">
@@ -247,7 +247,7 @@ export function IssueDetailPanel() {
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm text-muted-foreground">No cycle</p>
+                          <p className="text-sm text-muted-foreground">No sprint</p>
                         )}
                         <Select
                           id="detail-cycle"
@@ -257,7 +257,7 @@ export function IssueDetailPanel() {
                             if (event.target.value) addIssueToCycle(event.target.value, issue.id);
                           }}
                         >
-                          <option value="" disabled>{availableCycles.length ? "Link a cycle…" : "No available cycles"}</option>
+                          <option value="" disabled>{availableCycles.length ? "Link a sprint…" : "No available sprints"}</option>
                           {availableCycles.map((cycle) => (
                             <option key={cycle.id} value={cycle.id}>{cycle.name}</option>
                           ))}

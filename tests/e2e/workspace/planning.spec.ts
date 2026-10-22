@@ -64,25 +64,25 @@ test.describe("projects", () => {
 });
 
 test.describe("cycles", () => {
-  test("task details link and unlink cycles with persisted membership", async ({ page }) => {
-    await openView(page, "Cycles");
-    const names = [uniqueName("Detail cycle"), uniqueName("Second cycle")];
+  test("task details link and unlink sprints with persisted membership", async ({ page }) => {
+    await openView(page, "Sprints");
+    const names = [uniqueName("Detail sprint"), uniqueName("Second sprint")];
     for (const name of names) {
-      await page.getByRole("button", { name: "New cycle" }).first().click();
-      const dialog = page.getByRole("dialog", { name: "Create cycle" });
+      await page.getByRole("button", { name: "New sprint" }).first().click();
+      const dialog = page.getByRole("dialog", { name: "Create sprint" });
       await dialog.getByLabel("Name").fill(name);
-      await dialog.getByRole("button", { name: "Save cycle" }).click();
+      await dialog.getByRole("button", { name: "Save sprint" }).click();
       await expect(dialog).toBeHidden();
       await page.waitForLoadState("networkidle");
     }
     await openView(page, "Tasks");
-    const title = uniqueName("Cycle linkage");
+    const title = uniqueName("Sprint linkage");
     await createTask(page, title);
     await taskRow(page, title).click();
     const details = page.getByRole("dialog", { name: title });
-    await expect(details.getByText("No cycle", { exact: true })).toBeVisible();
+    await expect(details.getByText("No sprint", { exact: true })).toBeVisible();
     for (const name of names) {
-      await details.getByRole("combobox", { name: "Cycle", exact: true }).selectOption({ label: name });
+      await details.getByRole("combobox", { name: "Sprint", exact: true }).selectOption({ label: name });
       await expect(details.getByRole("button", { name: `Remove from ${name}`, exact: true })).toBeVisible();
     }
     await page.waitForLoadState("networkidle");
@@ -103,37 +103,37 @@ test.describe("cycles", () => {
     await expect(details.getByRole("button", { name: `Remove from ${names[1]}`, exact: true })).toBeVisible();
     await details.getByRole("button", { name: "Close task details" }).click();
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openView(page, "Cycles");
-    const selected = page.getByRole("combobox", { name: "Selected cycle" });
+    await openView(page, "Sprints");
+    const selected = page.getByRole("combobox", { name: "Selected sprint" });
     await selected.selectOption({ label: names[1] });
-    await expect(page.getByRole("region", { name: "In Cycle", exact: true }).getByRole("button", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "In Sprint", exact: true }).getByRole("button", { name: title, exact: true })).toBeVisible();
     await selected.selectOption({ label: names[0] });
-    await expect(page.getByRole("region", { name: "Outside Cycle", exact: true }).getByRole("button", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Outside Sprint", exact: true }).getByRole("button", { name: title, exact: true })).toBeVisible();
   });
 
-  test("summary shows dates and counts, and tasks move in and out of a cycle", async ({ page }) => {
-    await openView(page, "Cycles");
-    const name = uniqueName("Cycle QA");
-    await page.getByRole("button", { name: "New cycle" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Create cycle" });
+  test("summary shows dates and counts, and tasks move in and out of a sprint", async ({ page }) => {
+    await openView(page, "Sprints");
+    const name = uniqueName("Sprint QA");
+    await page.getByRole("button", { name: "New sprint" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Create sprint" });
     await dialog.getByLabel("Name").fill(name);
-    await dialog.getByRole("button", { name: "Save cycle" }).click();
+    await dialog.getByRole("button", { name: "Save sprint" }).click();
     await expect(dialog).toBeHidden();
 
     // A newly created cycle is selected automatically and stays selected once it is saved.
-    await expect(page.getByRole("combobox", { name: "Selected cycle" })).toHaveValue(/.+/);
-    await expect(page.getByRole("combobox", { name: "Selected cycle" }).locator("option:checked")).toHaveText(name);
+    await expect(page.getByRole("combobox", { name: "Selected sprint" })).toHaveValue(/.+/);
+    await expect(page.getByRole("combobox", { name: "Selected sprint" }).locator("option:checked")).toHaveText(name);
     await page.waitForLoadState("networkidle");
-    await expect(page.getByRole("combobox", { name: "Selected cycle" }).locator("option:checked")).toHaveText(name);
-    const inCycle = page.getByRole("region", { name: "In Cycle" });
-    const outside = page.getByRole("region", { name: "Outside Cycle" });
-    await expect(inCycle).toContainText("No tasks in this cycle");
+    await expect(page.getByRole("combobox", { name: "Selected sprint" }).locator("option:checked")).toHaveText(name);
+    const inCycle = page.getByRole("region", { name: "In Sprint" });
+    const outside = page.getByRole("region", { name: "Outside Sprint" });
+    await expect(inCycle).toContainText("No tasks in this sprint");
 
-    await outside.getByRole("button", { name: "Add ENG-36 to cycle" }).click();
+    await outside.getByRole("button", { name: "Add ENG-36 to sprint" }).click();
     await expect(inCycle.getByRole("button", { name: "Tidy empty states across settings" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Selected cycle" })).toContainText("1 in cycle");
+    await expect(page.getByRole("region", { name: "Selected sprint" })).toContainText("1 in sprint");
 
-    await inCycle.getByRole("button", { name: "Remove ENG-36 from cycle" }).click();
+    await inCycle.getByRole("button", { name: "Remove ENG-36 from sprint" }).click();
     await expect(outside.getByRole("button", { name: "Tidy empty states across settings" })).toBeVisible();
   });
 });

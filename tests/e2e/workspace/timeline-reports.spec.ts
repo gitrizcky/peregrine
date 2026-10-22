@@ -47,9 +47,9 @@ test("reports expose shared filters, metrics, accessible burnup, and paginated d
   await expect(
     page.getByRole("heading", { name: /contributing tasks/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Cycles", exact: true }).last().click();
-  await expect(page.getByText(/Cycle figures are non-additive/)).toBeVisible();
-  await expect(page.getByRole("img", { name: /Cycle burnup/ })).toBeVisible();
+  await page.getByRole("link", { name: "Sprints", exact: true }).last().click();
+  await expect(page.getByText(/Sprint figures are non-additive/)).toBeVisible();
+  await expect(page.getByRole("img", { name: /Sprint burnup/ })).toBeVisible();
   await page.getByRole("link", { name: "Flow", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Flow time", exact: true }),
@@ -101,7 +101,7 @@ test('administrators can change the shared reporting timezone and invalid values
 });
 
 
-test('deleted cycles remain available for historical reports', async ({ page }) => {
+test('deleted sprints remain available for historical reports', async ({ page }) => {
   const db=postgres(E2E_DATABASE_URL,{max:1});
   let id='';
   try {

@@ -1,0 +1,4 @@
+Tujuan sprint,Periode,Tugas,Pemilik,Perkiraan hari fokus,Ketergantungan,Kriteria selesai
+Alur undangan dapat digunakan,Isi tanggal tim,Pengiriman email undangan,Developer A,1,Domain email terverifikasi,Email diterima akun uji
+Alur undangan dapat digunakan,Isi tanggal tim,Halaman penerimaan undangan,Developer B,1.5,Format tautan disepakati,Pengguna baru bisa menetapkan password
+Alur undangan dapat digunakan,Isi tanggal tim,Pengujian tautan kedaluwarsa,Penguji,0.5,Halaman penerimaan,Pesan menjelaskan cara meminta undangan baru

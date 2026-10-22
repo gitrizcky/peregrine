@@ -31,7 +31,7 @@ export function PlanningFilters({
         [
           ["team", "Team", teams],
           ["project", "Project", projects],
-          ["cycle", "Cycle", cycles],
+          ["cycle", "Sprint", cycles],
           ["assignee", "Assignee", users],
         ] as const
       ).map(([key, label, options]) => (

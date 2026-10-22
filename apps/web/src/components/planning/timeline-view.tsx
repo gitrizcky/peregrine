@@ -222,7 +222,7 @@ export function TimelineView({
                   return (
                     <details key={kind} open className="border-b border-border">
                       <summary className="sticky left-0 w-36 cursor-pointer bg-muted px-3 py-2 text-xs font-semibold capitalize sm:w-64">
-                        {team.name} · {kind}s ({group.length})
+                        {team.name} · {kind === "cycle" ? "sprint" : kind}s ({group.length})
                       </summary>
                       {group
                         .filter(

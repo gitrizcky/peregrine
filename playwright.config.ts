@@ -26,12 +26,13 @@ export default defineConfig({
       // Browser tests must never send real invitation emails.
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-PMFLOWTEST",
     },
   },
   projects: [
     {
       name: "public",
-      testMatch: /auth\.spec\.ts/,
+      testMatch: /(?:auth|seo)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

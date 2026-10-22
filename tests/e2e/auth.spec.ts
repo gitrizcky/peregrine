@@ -33,7 +33,7 @@ test.describe("feature tour", () => {
     await page.clock.runFor(ROTATE_MS - 100);
     await expect(tab(page, "Tasks")).toHaveAttribute("aria-selected", "true");
 
-    for (const name of ["Board", "Projects", "Cycles", "Tasks"]) {
+    for (const name of ["Board", "Projects", "Sprints", "Tasks"]) {
       await page.clock.runFor(name === "Board" ? 200 : ROTATE_MS);
       await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("tabpanel", { name })).toBeVisible();
@@ -43,7 +43,7 @@ test.describe("feature tour", () => {
   test("manual selection pauses playback until Play is selected", async ({ page }) => {
     await openTour(page);
 
-    for (const name of ["Board", "Projects", "Cycles", "Tasks"]) {
+    for (const name of ["Board", "Projects", "Sprints", "Tasks"]) {
       await tab(page, name).click();
       await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("tabpanel", { name })).toBeVisible();
@@ -57,11 +57,11 @@ test.describe("feature tour", () => {
     await page.getByRole("button", { name: "Play feature tour" }).click();
     await page.mouse.move(2, 2);
     await page.clock.runFor(ROTATE_MS + 100);
-    await expect(tab(page, "Cycles")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "Sprints")).toHaveAttribute("aria-selected", "true");
 
     await page.getByRole("button", { name: "Pause feature tour" }).click();
     await page.clock.runFor(ROTATE_MS * 2);
-    await expect(tab(page, "Cycles")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "Sprints")).toHaveAttribute("aria-selected", "true");
   });
 
   test("hovering the showcase pauses playback", async ({ page }) => {
@@ -133,7 +133,7 @@ test.describe("feature tour", () => {
 
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
-    await expect(tab(page, "Cycles")).toBeFocused();
+    await expect(tab(page, "Sprints")).toBeFocused();
     await expect(page.getByRole("button", { name: "Play feature tour" })).toBeVisible();
   });
 

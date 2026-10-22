@@ -81,7 +81,7 @@ export function SidebarContent({
     { href: `${base}/my-issues`, icon: Inbox, label: "My Tasks" },
     { href: `${teamBase}/issues`, icon: ListChecks, label: "Tasks" },
     { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
-    { href: `${teamBase}/cycles`, icon: CircleDot, label: "Cycles" },
+    { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
     { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
     { href: `${base}/timeline`, icon: CalendarRange, label: "Timeline" },
     { href: `${base}/reports`, icon: ChartNoAxesCombined, label: "Reports" },

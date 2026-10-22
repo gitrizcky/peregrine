@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { ActivationMetrics } from "@/components/marketing/activation-metrics";
 import type { ReactNode } from "react";
 import { WorkspaceFrame } from "@/components/workspace/workspace-frame";
 import { requireUser } from "@/lib/server/auth";
@@ -16,6 +18,7 @@ export default async function WorkspaceLayout({
 
   return (
     <WorkspaceFrame currentUserId={user.id} initialData={initialData}>
+      <ActivationMetrics userId={user.id} registeredAt={user.createdAt.toISOString()} signup={(await cookies()).get("pmflow_signup")?.value === user.id} />
       {children}
     </WorkspaceFrame>
   );

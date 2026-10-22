@@ -39,10 +39,10 @@ const features = [
     Scene: ProjectsScene,
   },
   {
-    label: "Cycles",
+    label: "Sprints",
     icon: CalendarRange,
-    title: "Cycles",
-    description: "Plan focused sprints and pull tasks into the current cycle.",
+    title: "Sprints",
+    description: "Plan focused sprints and pull tasks into the current sprint.",
     Scene: CyclesScene,
   },
 ];
@@ -201,7 +201,7 @@ export function FeatureTour({ className }: { className?: string }) {
         Your team’s work, moving forward.
       </h2>
       <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
-        Plan cycles, track projects, and move tasks from idea to done in one fast, keyboard-friendly workspace your team owns.
+        Plan sprints, track projects, and move tasks from idea to done in one fast, keyboard-friendly workspace your team owns.
       </p>
 
       <div className="mt-6 flex items-center gap-2 lg:mt-8">

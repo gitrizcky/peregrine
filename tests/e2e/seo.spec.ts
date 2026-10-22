@@ -1,0 +1,71 @@
+import { expect, test } from "@playwright/test";
+const paths = ["/", "/fitur", "/panduan", "/template", "/tentang", "/privasi", "/ketentuan", "/panduan/sprint-planning-tim-kecil"];
+test("public pages are crawlable, localized, canonical and usable without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage(); const titles = new Set<string>();
+  for (const path of paths) {
+    const response = await page.goto(path); expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("lang","id");
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pmflow.rizcky.com"+(path === "/" ? "" : path));
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
+    const title=await page.title();expect(titles.has(title)).toBe(false);titles.add(title);
+  }
+  await context.close();
+});
+test("sitemap contains only public pages and downloadable templates require no account", async ({ request }) => {
+  const sitemap=await request.get('/sitemap.xml');expect(sitemap.ok()).toBe(true);const xml=await sitemap.text();
+  expect(xml).toContain('/panduan/sprint-planning-tim-kecil');
+  for (const privatePath of ['/login','/register','/invite','/acme','/api/']) expect(xml).not.toContain(privatePath);
+  const robots=await request.get('/robots.txt');expect(await robots.text()).toContain('Sitemap: https://pmflow.rizcky.com/sitemap.xml');
+  for (const file of ['sprint-planning','backlog-produk']) {const response=await request.get(`/downloads/${file}.csv`);expect(response.status()).toBe(200);expect((await response.text()).split('\n').length).toBeGreaterThan(2);}
+});
+test("authentication and private workspace pages are excluded from indexing", async ({ page }) => {
+  for (const path of ['/login','/register','/invite','/acme/my-issues']) {
+    await page.goto(path);await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
+    await expect(page.locator('html')).toHaveAttribute('lang','en');
+  }
+  await expect(page).toHaveURL(/\/login$/);
+});
+test("public pages fit phone screens and structured data is valid JSON", async ({ page }) => {
+  await page.setViewportSize({width:375,height:812});
+  for (const path of ['/', '/template','/panduan/sprint-planning-tim-kecil']) {
+    await page.goto(path);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    for (const text of await page.locator('script[type="application/ld+json"]').allTextContents()) expect(JSON.parse(text)['@context']).toBe('https://schema.org');
+  }
+});
+test("analytics waits for consent and excludes query strings", async ({ page }) => {
+  const requests:string[]=[];
+  await page.route('https://www.googletagmanager.com/**',async route=>{requests.push(route.request().url());await route.fulfill({body:'',contentType:'application/javascript'});});
+  await page.goto('/?token=secret&email=person@example.com');
+  expect(requests).toHaveLength(0);
+  await page.getByRole('button',{name:'Tolak',exact:true}).click();await page.reload();expect(requests).toHaveLength(0);
+  await page.getByRole('button',{name:'Analytics / Analitik',exact:true}).click();await page.getByRole('button',{name:'Izinkan analitik',exact:true}).click();
+  await expect.poll(()=>requests.length).toBe(1);
+  const payload=await page.evaluate(()=>JSON.stringify((window as Window & {dataLayer?:unknown[]}).dataLayer));
+  expect(payload).toContain('page_view');expect(payload).not.toContain('secret');expect(payload).not.toContain('person@example.com');
+  await page.goto('/invite?token=secret');
+  const privatePayload=await page.evaluate(()=>JSON.stringify((window as Window & {dataLayer?:unknown[]}).dataLayer));
+  expect(privatePayload).not.toContain('secret');expect(privatePayload).not.toContain('/invite');
+  await page.evaluate(()=>{ localStorage.setItem('pmflow-analytics-consent','denied');window.dispatchEvent(new StorageEvent('storage')); });
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as Record<string,unknown>)['ga-disable-G-PMFLOWTEST'])).toBe(true);
+});
+test("consented signup and first persisted task emit private-safe milestones once", async ({ page }) => {
+  await page.route('https://www.googletagmanager.com/**',route=>route.fulfill({body:'',contentType:'application/javascript'}));
+  await page.goto('/');await page.getByRole('button',{name:'Izinkan analitik',exact:true}).click();
+  await page.goto('/register');
+  await page.getByLabel('Display name').fill('SEO Test');
+  await page.getByLabel('Email',{exact:true}).fill(`seo-${Date.now()}@example.com`);
+  await page.getByLabel('Password',{exact:true}).fill('seo-test-password');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();await page.waitForURL(/\/team\/.+\/issues/);
+  const events=()=>page.evaluate(()=>JSON.stringify((window as Window & {dataLayer?:unknown[]}).dataLayer));
+  await expect.poll(events).toContain('sign_up_completed');
+  await page.getByRole('button',{name:'Create task',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Create task'});
+  await dialog.getByLabel('Title').fill('Private task title must never reach analytics');
+  await dialog.getByRole('button',{name:/^Create .*task$/}).click();
+  await expect.poll(events).toContain('first_task_created');
+  const payload=await events();expect(payload).not.toContain('Private task title');expect(payload).not.toContain('@example.com');expect(payload).not.toContain('/team/');
+  await page.reload();await expect.poll(events).toContain('config');expect(await events()).not.toContain('sign_up_completed');expect(await events()).not.toContain('first_task_created');
+});

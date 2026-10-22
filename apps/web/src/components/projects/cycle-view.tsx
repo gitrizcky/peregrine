@@ -63,13 +63,13 @@ export function CycleView({ teamId }: { teamId: string }) {
       <DialogTrigger asChild>
         <Button className="gap-2">
           <Plus className="size-4" />
-          New cycle
+          New sprint
         </Button>
       </DialogTrigger>
       {createOpen && (
         <CycleDialogContent
-          title="Create cycle"
-          description="Plan a time-boxed cycle for this team."
+          title="Create sprint"
+          description="Plan a time-boxed sprint for this team."
           teamId={teamId}
           onSubmit={async (cycle) => {
             await createCycle(cycle);
@@ -84,7 +84,7 @@ export function CycleView({ teamId }: { teamId: string }) {
   return (
     <div className="workspace-scroll h-full overflow-y-auto">
       <PageHeader
-        title="Cycles"
+        title="Sprints"
         count={teamCycles.length}
         description="Plan focused work periods and choose which tasks belong in each one."
         actions={createDialog}
@@ -95,23 +95,23 @@ export function CycleView({ teamId }: { teamId: string }) {
           <Panel>
             <EmptyState
               icon={CircleDot}
-              title="No cycles yet"
-              description="Create a cycle to plan what the team will finish in the next few weeks."
+              title="No sprints yet"
+              description="Create a sprint to plan what the team will finish in the next few weeks."
               action={
                 <Button className="gap-2" onClick={() => setCreateOpen(true)}>
                   <Plus className="size-4" />
-                  New cycle
+                  New sprint
                 </Button>
               }
             />
           </Panel>
         ) : (
           <>
-            <Panel aria-label="Selected cycle" className="p-4 sm:p-5">
+            <Panel aria-label="Selected sprint" className="p-4 sm:p-5">
               <div className="flex flex-wrap items-start gap-4">
                 <div className="w-full sm:w-64">
                   <label htmlFor="cycle-select" className="mb-2 block text-xs font-medium text-muted-foreground">
-                    Selected cycle
+                    Selected sprint
                   </label>
                   <NativeSelect
                     id="cycle-select"
@@ -139,7 +139,7 @@ export function CycleView({ teamId }: { teamId: string }) {
                   <div>
                     <dt className="text-xs font-medium text-muted-foreground">Tasks</dt>
                     <dd className="mt-1.5 text-sm font-medium tabular-nums">
-                      {included.length} in cycle · {completedInCycle} done
+                      {included.length} in sprint · {completedInCycle} done
                     </dd>
                   </div>
                   <div className="col-span-2 sm:col-span-1">
@@ -148,7 +148,7 @@ export function CycleView({ teamId }: { teamId: string }) {
                       <span
                         className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
                         role="progressbar"
-                        aria-label="Cycle progress"
+                        aria-label="Sprint progress"
                         aria-valuenow={cycleProgress}
                         aria-valuemin={0}
                         aria-valuemax={100}
@@ -178,7 +178,7 @@ export function CycleView({ teamId }: { teamId: string }) {
             <Panel aria-labelledby="in-cycle-heading" className="overflow-clip">
               <PanelHeader
                 id="in-cycle-heading"
-                title="In Cycle"
+                title="In Sprint"
                 description={`${included.length} ${included.length === 1 ? "task" : "tasks"} planned for ${currentCycle.name}`}
               />
               {included.map((issue) => (
@@ -190,7 +190,7 @@ export function CycleView({ teamId }: { teamId: string }) {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Remove ${issue.identifier} from cycle`}
+                      aria-label={`Remove ${issue.identifier} from sprint`}
                       onClick={() => removeIssueFromCycle(currentCycle.id, issue.id)}
                     >
                       <Minus className="size-4" />
@@ -200,14 +200,14 @@ export function CycleView({ teamId }: { teamId: string }) {
                 />
               ))}
               {!included.length && (
-                <EmptyState className="py-10" title="No tasks in this cycle" description="Add tasks from the list below." />
+                <EmptyState className="py-10" title="No tasks in this sprint" description="Add tasks from the list below." />
               )}
             </Panel>
 
             <Panel aria-labelledby="outside-cycle-heading" className="overflow-clip">
               <PanelHeader
                 id="outside-cycle-heading"
-                title="Outside Cycle"
+                title="Outside Sprint"
                 description={`${outside.length} team ${outside.length === 1 ? "task" : "tasks"} not in ${currentCycle.name}`}
               />
               {outside.map((issue) => (
@@ -219,7 +219,7 @@ export function CycleView({ teamId }: { teamId: string }) {
                       type="button"
                       size="sm"
                       variant="outline"
-                      aria-label={`Add ${issue.identifier} to cycle`}
+                      aria-label={`Add ${issue.identifier} to sprint`}
                       onClick={() => addIssueToCycle(currentCycle.id, issue.id)}
                     >
                       <Plus className="size-4" />
@@ -228,7 +228,7 @@ export function CycleView({ teamId }: { teamId: string }) {
                   }
                 />
               ))}
-              {!outside.length && <EmptyState className="py-10" title="Every team task is in this cycle" />}
+              {!outside.length && <EmptyState className="py-10" title="Every team task is in this sprint" />}
             </Panel>
           </>
         )}
@@ -254,8 +254,8 @@ function CycleEditButton({
         </Button>
       </DialogTrigger>
       {open && <CycleDialogContent
-        title="Edit cycle"
-        description="Update cycle name and dates."
+        title="Edit sprint"
+        description="Update sprint name and dates."
         cycle={cycle}
         teamId={cycle.teamId}
         onSubmit={async (patch) => {
@@ -294,7 +294,7 @@ function CycleDialogContent({
     if (pending) return;
     if (startsAt > endsAt) { setError("Start date must be on or before the end date."); return; }
     setPending(true); setError("");
-    try { await onSubmit({ teamId, name: name.trim(), startsAt, endsAt }); } catch { setError("Unable to save cycle. Check the dates and try again."); } finally { setPending(false); }
+    try { await onSubmit({ teamId, name: name.trim(), startsAt, endsAt }); } catch { setError("Unable to save sprint. Check the dates and try again."); } finally { setPending(false); }
   }
 
   return (
@@ -311,7 +311,7 @@ function CycleDialogContent({
         }}
       >
         <Field label="Name" htmlFor="cycle-name">
-          <Input id="cycle-name" placeholder="Cycle 4" value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+          <Input id="cycle-name" placeholder="Sprint 4" value={name} onChange={(event) => setName(event.target.value)} autoFocus />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Starts" htmlFor="cycle-starts">
@@ -329,7 +329,7 @@ function CycleDialogContent({
             </Button>
           </DialogClose>
           <Button type="submit" disabled={pending || !name.trim()}>
-            Save cycle
+            Save sprint
           </Button>
         </DialogFooter>
       </form>

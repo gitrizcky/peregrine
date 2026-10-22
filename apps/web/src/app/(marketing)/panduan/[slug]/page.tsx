@@ -1,0 +1,15 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { getGuides } from "@/lib/marketing/guides";
+import { JsonLd, origin, pageMetadata } from "@/lib/marketing/site";
+import { Markdown } from "@/components/marketing/markdown";
+export const dynamicParams = false;
+export function generateStaticParams() { return getGuides().map(g=>({slug:g.slug})); }
+export async function generateMetadata({ params }: { params: Promise<{slug:string}> }) {
+  const {slug} = await params; const guide = getGuides().find(g=>g.slug===slug); if (!guide) notFound();
+  return pageMetadata(guide.title,guide.description,`/panduan/${slug}`);
+}
+export default async function Page({ params }: { params: Promise<{slug:string}> }) {
+  const {slug} = await params; const g = getGuides().find(g=>g.slug===slug); if (!g) notFound(); const url=origin+"/panduan/"+slug;
+  return <article className="mk-wrap mk-prose"><nav className="mk-breadcrumb" aria-label="Breadcrumb"><Link href="/">Beranda</Link><span>/</span><Link href="/panduan">Panduan</Link></nav><h1>{g.title}</h1><p className="mk-lead">{g.description}</p><div className="mk-meta">Oleh {g.author} · Terbit <time dateTime={g.published}>{g.published}</time> · Diperbarui <time dateTime={g.updated}>{g.updated}</time></div><Markdown source={g.body}/><JsonLd value={{"@context":"https://schema.org","@type":"Article",headline:g.title,description:g.description,datePublished:g.published,dateModified:g.updated,author:{"@type":"Organization",name:g.author,url:origin+"/tentang"},publisher:{"@id":origin+"/#organization"},mainEntityOfPage:url,inLanguage:"id",image:origin+"/screenshots/board.png"}}/><JsonLd value={{"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:"Beranda",item:origin},{"@type":"ListItem",position:2,name:"Panduan",item:origin+"/panduan"},{"@type":"ListItem",position:3,name:g.title,item:url}]}}/></article>;
+}

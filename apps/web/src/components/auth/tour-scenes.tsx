@@ -231,9 +231,9 @@ export function ProjectsScene() {
 }
 
 const cycles = [
-  { name: "Cycle 11", note: "Done", selected: false },
-  { name: "Cycle 12", note: "Jun 3 – 16", selected: true },
-  { name: "Cycle 13", note: "Upcoming", selected: false },
+  { name: "Sprint 11", note: "Done", selected: false },
+  { name: "Sprint 12", note: "Jun 3 – 16", selected: true },
+  { name: "Sprint 13", note: "Upcoming", selected: false },
 ];
 
 const SELECT_AT = 500;
@@ -260,8 +260,8 @@ export function CyclesScene() {
       </div>
       <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/70">
         <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 px-3 text-xs">
-          <span className="font-medium">In Cycle</span>
-          <span className="text-muted-foreground">Cycle 12</span>
+          <span className="font-medium">In Sprint</span>
+          <span className="text-muted-foreground">Sprint 12</span>
           <span className="ml-auto text-muted-foreground">
             <Swap from="0 tasks" to="4 tasks" at={ENTER_AT + 3 * 180} className="justify-items-end" />
           </span>

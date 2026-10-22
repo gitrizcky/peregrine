@@ -13,6 +13,7 @@ import {
 } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { clearSession, createSession, hashPassword, verifyPassword } from "@/lib/server/auth";
 import { defaultLabels, defaultStatuses, slugify } from "@/lib/server/defaults";
 
@@ -93,7 +94,7 @@ export async function signupAction(formData: FormData) {
       .insert(cycles)
       .values({
         teamId: team.id,
-        name: "Cycle 1",
+        name: "Sprint 1",
         startsAt: now.toISOString().slice(0, 10),
         endsAt: endsAt.toISOString().slice(0, 10),
       })
@@ -103,6 +104,7 @@ export async function signupAction(formData: FormData) {
   });
 
   await createSession(created.user.id);
+  if ((await cookies()).get("pmflow_analytics")?.value === "granted") (await cookies()).set("pmflow_signup", created.user.id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 7 * 86400 });
   redirect(`/${created.workspace.slug}/team/${created.team.id}/issues`);
 }
 

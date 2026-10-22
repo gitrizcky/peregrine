@@ -23,9 +23,9 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
           <div className="auth-panel mx-auto w-full max-w-[28rem] rounded-2xl border p-6 sm:p-8">
             <div className="flex items-center gap-3">
               <span className="grid size-9 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
-                PG
+                PF
               </span>
-              <span className="text-[15px] font-semibold tracking-tight">Peregrine</span>
+              <span className="text-[15px] font-semibold tracking-tight">PMFlow</span>
             </div>
 
             <h1 id="auth-title" className="mt-8 text-[1.75rem] font-semibold tracking-tight">
@@ -34,7 +34,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {isRegister
                 ? "Set up a private workspace for your team in under a minute."
-                : "Log in to pick up your tasks, projects, and cycles."}
+                : "Log in to pick up your tasks, projects, and sprints."}
             </p>
 
             {error && (
@@ -116,7 +116,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
             </form>
 
             <p className="mt-6 border-t border-border/70 pt-5 text-center text-sm text-muted-foreground">
-              {isRegister ? "Already have an account?" : "New to Peregrine?"}{" "}
+              {isRegister ? "Already have an account?" : "New to PMFlow?"}{" "}
               <Link
                 className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
                 href={isRegister ? "/login" : "/register"}

@@ -76,7 +76,7 @@ export default async function ReportsPage({
                 href={href({ tab: value, metric: undefined, page: undefined })}
                 aria-current={tab === value ? "page" : undefined}
               >
-                {value[0].toUpperCase() + value.slice(1)}
+                {value === "cycles" ? "Sprints" : value[0].toUpperCase() + value.slice(1)}
               </Link>
             </Button>
           ))}
@@ -237,7 +237,7 @@ export default async function ReportsPage({
         {tab === "cycles" && (
           <>
             <p className="text-sm text-muted-foreground">
-              A task linked to overlapping cycles may count in both. Cycle
+              A task linked to overlapping sprints may count in both. Sprint
               figures are non-additive. Workspace totals deduplicate tasks.
             </p>
             {r.cycleReports.map((row) => (
@@ -278,22 +278,22 @@ export default async function ReportsPage({
             ))}
             {!r.cycleReports.length && (
               <p className="rounded-xl border border-dashed border-border p-6 text-center text-muted-foreground">
-                No cycles overlap this range.
+                No sprints overlap this range.
               </p>
             )}
             {r.burnupCycle && (
               <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="font-semibold">
-                  Cycle burnup · {r.burnupCycle.name}
+                  Sprint burnup · {r.burnupCycle.name}
                 </h2>
                 <p className="mb-3 text-xs text-muted-foreground">
-                  Scope and completed work by day. Select a cycle above to
+                  Scope and completed work by day. Select a sprint above to
                   change the chart.
                 </p>
                 <svg
                   viewBox="0 0 800 200"
                   role="img"
-                  aria-label="Cycle burnup: daily counts are provided in the table below"
+                  aria-label="Sprint burnup: daily counts are provided in the table below"
                   className="h-44 w-full"
                 >
                   <line

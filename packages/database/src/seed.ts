@@ -84,7 +84,7 @@ export const seedWorkspace: WorkspaceSeed = {
       id: "prj-views",
       teamId: "eng",
       name: "Flexible Views",
-      description: "List, board, cycle, and saved filters for day-to-day task work.",
+      description: "List, board, sprint, and saved filters for day-to-day task work.",
       status: "Planned",
       leadId: "u-2",
       targetDate: "2026-06-03",
@@ -218,7 +218,7 @@ export const seedWorkspace: WorkspaceSeed = {
     {
       id: "cy-18",
       teamId: "eng",
-      name: "Cycle 18",
+      name: "Sprint 18",
       startsAt: "2026-05-04",
       endsAt: "2026-05-17",
     },

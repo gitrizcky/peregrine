@@ -73,7 +73,7 @@ async function main() {
     .returning();
 
   const [cycle] = await db.select().from(cycles).where(eq(cycles.teamId, team.id)).limit(1);
-  await db.insert(cycles).values({ teamId: team.id, name: "Cycle 2", startsAt: "2026-11-03", endsAt: "2026-11-17" });
+  await db.insert(cycles).values({ teamId: team.id, name: "Sprint 2", startsAt: "2026-11-03", endsAt: "2026-11-17" });
   await db.insert(cycleIssues).values(
     created.filter((issue) => [31, 32, 35, 37].includes(issue.sequenceNumber)).map((issue) => ({ cycleId: cycle.id, issueId: issue.id })),
   );

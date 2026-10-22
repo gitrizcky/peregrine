@@ -87,6 +87,8 @@ Use Render for the web service and Neon for a free PostgreSQL database.
 
    On Render, run migrations from the prepared web workspace: `cd .deploy/web && npm run db:migrate`. Use this same command if configuring Render's Pre-Deploy Command; the worker does not own migrations. The prepared workspace reads Render's `DATABASE_URL`; local environment files are not copied. Root-level migration commands elsewhere in this guide apply to a normal local checkout with dependencies installed.
 
+   **Existing services using the original root build:** If your Build Command starts with `npm ci --include=dev && npm run build -w @peregrine/web`, use Pre-Deploy Command `npm run db:migrate` and Start Command `node apps/web/.next/standalone/apps/web/server.js`. That build does not create `.deploy/web`. Keep its existing static/public asset copy commands. When switching to the isolated build above, update all three commands (Build, Pre-Deploy, and Start) together.
+
    See [monorepo boundaries and isolated pipelines](MONOREPO.md) for CI, mobile builds, and build isolation details.
 
 4. **Do not deploy yet** — set environment variables first.
@@ -371,7 +373,7 @@ After deployment, verify these in order:
 
 The Resend sending domain is `send.rizcky.com`; the application is hosted at `https://pmflow.rizcky.com`. These serve different purposes and do not need to match. Use the sender `PMFlow <invites@send.rizcky.com>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
 
-In Render, select **pmflow-web → Environment**, add `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` from the table above, and save. Keep the API key in Render's environment settings; do not commit it. For a service created manually, set **Settings → Pre-Deploy Command** to `cd .deploy/web && npm run db:migrate`. The blueprint includes this command. Deploy the updated code to apply migration `0010_team_invitations` and enable the invitation page.
+In Render, select **pmflow-web → Environment**, add `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` from the table above, and save. Keep the API key in Render's environment settings; do not commit it. Set **Settings → Pre-Deploy Command** to match the build layout: `cd .deploy/web && npm run db:migrate` for the isolated build (as in the blueprint), or `npm run db:migrate` for the original root build. Deploy the updated code to apply migration `0010_team_invitations` and enable the invitation page.
 
 Only team or workspace administrators can send invitations. Click **Invite** in the team's settings and wait for the sent confirmation. Invitees appear in the members list after accepting. Links expire after seven days and can be accepted once. New users create a password; existing users enter their current password. Accounts created by the previous invite implementation without a password can set one through a new invitation. Existing membership roles and passwords are preserved. Re-enter the person's details and invite them again to resend; this creates a new link.
 
@@ -429,3 +431,7 @@ npm run e2e
 npx drizzle-kit generate
 ```
 
+
+### Public site, SEO, and analytics
+
+The public homepage and Indonesian resource pages are included in the web deployment. The existing workspace routes remain authenticated and have `noindex` metadata. There is no SEO database migration. Optional Render variables: `GOOGLE_SITE_VERIFICATION` for Search Console HTML verification and `NEXT_PUBLIC_GA_MEASUREMENT_ID` for consent-based GA4. Rebuild after changing either value. Disable GA4 Enhanced Measurement before enabling the measurement ID. See [SEO operations](seo/OPERATIONS.md) for owner-account setup, measurement limits, and the six-month editorial/research schedule.

@@ -140,7 +140,7 @@ export default async function TimelinePage({
     <div className="workspace-scroll h-full overflow-y-auto">
       <PageHeader
         title="Timeline"
-        description="Projects, cycles, and tasks on one schedule."
+        description="Projects, sprints, and tasks on one schedule."
       />
       <div className="space-y-4 px-4 pb-6 sm:px-6">
         <PlanningFilters
