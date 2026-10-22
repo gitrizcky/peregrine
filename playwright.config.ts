@@ -23,6 +23,9 @@ export default defineConfig({
     env: {
       DATABASE_URL: E2E_DATABASE_URL,
       E2E_PORT: String(E2E_PORT),
+      // Browser tests must never send real invitation emails.
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
     },
   },
   projects: [

@@ -3,6 +3,47 @@ import { LONG_TITLE } from "../env";
 import { createTask, expectNoHorizontalOverflow, openView, rowFor, taskRow, uniqueName } from "./helpers";
 
 test.describe("task lists", () => {
+  test("task labels can be added and removed on desktop and phone and survive reload", async ({ page }) => {
+    await openView(page, "Tasks");
+    const title = uniqueName("Editable labels");
+    await createTask(page, title);
+    await taskRow(page, title).click();
+    const details = page.getByRole("dialog", { name: title });
+    const properties = details.getByRole("region", { name: "Properties" });
+    await expect(properties.getByText("No labels", { exact: true })).toBeVisible();
+    await details.getByRole("button", { name: "Edit labels" }).click();
+    for (const name of ["Bug", "Platform"]) {
+      const item = page.getByRole("menuitemcheckbox", { name, exact: true });
+      await item.click();
+      await expect(item).toBeChecked();
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await taskRow(page, title).click();
+    await expect(properties.getByText("Bug", { exact: true })).toBeVisible();
+    await expect(properties.getByText("Platform", { exact: true })).toBeVisible();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await details.getByRole("button", { name: "Edit labels" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Bug", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expectNoHorizontalOverflow(page);
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await taskRow(page, title).click();
+    await expect(properties.getByText("Bug", { exact: true })).toHaveCount(0);
+    await expect(properties.getByText("Platform", { exact: true })).toBeVisible();
+    await details.getByRole("button", { name: "Edit labels" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Platform", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(properties.getByText("No labels", { exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await taskRow(page, title).click();
+    await expect(properties.getByText("No labels", { exact: true })).toBeVisible();
+  });
+
   test("creating a task adds it to the list and the heading count", async ({ page }) => {
     await openView(page, "Tasks");
     const heading = page.getByRole("heading", { level: 1 });

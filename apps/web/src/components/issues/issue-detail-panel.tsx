@@ -12,7 +12,7 @@ import { useRestoreFocus } from "@/hooks/use-restore-focus";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { EmptyState } from "@/components/ui/page";
@@ -78,6 +78,7 @@ export function IssueDetailPanel() {
   const assignableUsers = users.filter((u) => teamUserIds.has(u.id));
   const teamUsers = assignableUsers.length ? assignableUsers : users;
   const issueLabels = issue ? labels.filter((l) => issue.labelIds.includes(l.id)) : [];
+  const teamLabels = issue ? labels.filter((label) => label.teamId === issue.teamId) : [];
   const issueComments = comments.filter((c) => c.issueId === issue?.id);
   const issueChecklists = checklistItems.filter((c) => c.issueId === issue?.id);
   const issueAttachments = attachments.filter((a) => a.issueId === issue?.id);
@@ -267,18 +268,45 @@ export function IssueDetailPanel() {
                       <ScheduleFields key={issue.id} kind="task" id={issue.id} start={issue.plannedStart} end={issue.dueDate} />
                     </PropCell>
                     <PropCell icon={<Tag className="size-4" />} label="Labels">
-                      {issueLabels.length > 0 ? (
-                        <div className="flex flex-wrap gap-1.5">
-                          {issueLabels.map((label) => (
-                            <span key={label.id} className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-xs">
-                              <span className="size-2 rounded-full" style={{ backgroundColor: label.color }} />
-                              {label.name}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">No labels</span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {issueLabels.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {issueLabels.map((label) => (
+                              <span key={label.id} className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-xs">
+                                <span className="size-2 rounded-full" style={{ backgroundColor: label.color }} />
+                                {label.name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">No labels</span>
+                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Edit labels">
+                              <Plus className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="w-60" aria-label="Task labels">
+                            {teamLabels.map((label) => (
+                              <DropdownMenuCheckboxItem
+                                key={label.id}
+                                checked={issue.labelIds.includes(label.id)}
+                                onCheckedChange={(checked) => updateIssue(issue.id, {
+                                  labelIds: checked
+                                    ? [...issue.labelIds, label.id]
+                                    : issue.labelIds.filter((id) => id !== label.id),
+                                })}
+                                onSelect={(event) => event.preventDefault()}
+                              >
+                                <span className="size-2 rounded-full" style={{ backgroundColor: label.color }} />
+                                {label.name}
+                              </DropdownMenuCheckboxItem>
+                            ))}
+                            {!teamLabels.length && <DropdownMenuItem disabled>No labels available for this team</DropdownMenuItem>}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </PropCell>
                   </section>
 

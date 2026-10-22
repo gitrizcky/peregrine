@@ -1,8 +1,7 @@
 import { expect, test as setup } from "@playwright/test";
 import { MAYA, MAYA_STORAGE_STATE } from "./env";
 
-// Doubles as the manual-login smoke test. Logging in clears the user's other sessions,
-// so this is the only place the shared demo user signs in.
+// Doubles as the manual-login smoke test and supplies a session for workspace tests.
 setup("manual login opens the persisted task workspace", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(MAYA.email);

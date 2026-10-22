@@ -4,7 +4,6 @@ import { getDb } from "@peregrine/database";
 import {
   cycles,
   labels,
-  sessions,
   statuses,
   teamMembers,
   teams,
@@ -117,7 +116,7 @@ export async function loginAction(formData: FormData) {
     redirect("/login?error=invalid");
   }
 
-  await db.delete(sessions).where(eq(sessions.userId, user.id));
+  // Each browser keeps its own session so signing in on another device stays independent.
   await createSession(user.id);
 
   const [workspace] = await db

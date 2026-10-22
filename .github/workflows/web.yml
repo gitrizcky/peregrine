@@ -1,0 +1,16 @@
+name: Web
+on:
+  pull_request:
+    paths: ["apps/web/**", "packages/database/**", "packages/types/**", "scripts/**", "tests/tooling/**", "package.json", "package-lock.json", "turbo.json", "drizzle.config.ts", "render.yaml", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/web/**", "packages/database/**", "packages/types/**", "scripts/**", "tests/tooling/**", "package.json", "package-lock.json", "turbo.json", "drizzle.config.ts", "render.yaml", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/web.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    uses: ./.github/workflows/app-checks.yml
+    with:
+      target: web
+      workspace: "@peregrine/web"

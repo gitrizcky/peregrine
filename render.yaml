@@ -3,8 +3,21 @@ services:
     name: pmflow-web
     runtime: node
     plan: starter
-    buildCommand: npm ci --include=dev && npm run build -w @peregrine/web
-    startCommand: node apps/web/.next/standalone/apps/web/server.js
+    buildCommand: node scripts/build-deployment.mjs web
+    preDeployCommand: cd .deploy/web && npm run db:migrate
+    startCommand: node .deploy/web/apps/web/.next/standalone/apps/web/server.js
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/database/**
+        - packages/types/**
+        - scripts/**
+        - package.json
+        - package-lock.json
+        - turbo.json
+        - drizzle.config.ts
+        - render.yaml
+        - .gitignore
     healthCheckPath: /login
     envVars:
       - key: NODE_ENV
@@ -17,12 +30,29 @@ services:
         sync: false
       - key: BETTER_AUTH_SECRET
         sync: false
+      - key: APP_URL
+        value: https://pmflow.rizcky.com
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: PMFlow <invites@send.rizcky.com>
   - type: worker
     name: peregrine-notifications
     runtime: node
     plan: starter
-    buildCommand: npm ci --include=dev && npm run build -w @peregrine/notification-worker
-    startCommand: npm run start -w @peregrine/notification-worker
+    buildCommand: node scripts/build-deployment.mjs worker
+    startCommand: cd .deploy/worker && npm run start -w @peregrine/notification-worker
+    buildFilter:
+      paths:
+        - apps/notification-worker/**
+        - packages/database/**
+        - packages/types/**
+        - scripts/**
+        - package.json
+        - package-lock.json
+        - turbo.json
+        - render.yaml
+        - .gitignore
     envVars:
       - key: NODE_ENV
         value: production

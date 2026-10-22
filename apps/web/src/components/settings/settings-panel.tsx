@@ -238,6 +238,9 @@ function TeamEditor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [invitePending, setInvitePending] = useState(false);
+  const [inviteError, setInviteError] = useState("");
+  const [inviteMessage, setInviteMessage] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("Member");
   const [statusName, setStatusName] = useState("");
   const [statusColor, setStatusColor] = useState(swatches[1].value);
@@ -264,20 +267,22 @@ function TeamEditor({
     setLabelName("");
   }
 
-  function submitInvite() {
-    if (!inviteName.trim() || !inviteEmail.trim()) {
-      return;
+  async function submitInvite() {
+    if (invitePending || !inviteName.trim() || !inviteEmail.trim()) return;
+    setInvitePending(true);
+    setInviteError("");
+    setInviteMessage("");
+    try {
+      await inviteTeamMember({ teamId: team.id, name: inviteName.trim(), email: inviteEmail.trim(), role: inviteRole });
+      setInviteMessage(`Invitation sent to ${inviteEmail.trim()}. They will appear as a member after accepting. To resend, invite the same email again.`);
+      setInviteName("");
+      setInviteEmail("");
+      setInviteRole("Member");
+    } catch (error) {
+      setInviteError(error instanceof Error ? error.message : "The invitation could not be sent. Please try again.");
+    } finally {
+      setInvitePending(false);
     }
-
-    inviteTeamMember({
-      teamId: team.id,
-      name: inviteName.trim(),
-      email: inviteEmail.trim(),
-      role: inviteRole,
-    });
-    setInviteName("");
-    setInviteEmail("");
-    setInviteRole("Member");
   }
 
   const teamUsers = teamMembers
@@ -372,17 +377,19 @@ function TeamEditor({
             submitInvite();
           }}
         >
-          <Input placeholder="Full name" aria-label="Invitee name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} />
-          <Input type="email" placeholder="name@company.com" aria-label="Invitee email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
-          <NativeSelect aria-label="Invitee role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Role)}>
+          <Input placeholder="Full name" required disabled={invitePending} aria-label="Invitee name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} />
+          <Input type="email" placeholder="name@company.com" required disabled={invitePending} aria-label="Invitee email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
+          <NativeSelect disabled={invitePending} aria-label="Invitee role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Role)}>
             <option value="Member">Member</option>
             <option value="Admin">Admin</option>
           </NativeSelect>
-          <Button type="submit" variant="outline" className="gap-2">
+          <Button type="submit" variant="outline" className="gap-2" disabled={invitePending}>
             <Mail className="size-4" />
-            Invite
+            {invitePending ? "Sending…" : "Invite"}
           </Button>
         </form>
+        {inviteError && <p role="alert" className="mt-2 text-sm text-destructive">{inviteError}</p>}
+        {inviteMessage && <p role="status" className="mt-2 text-sm text-muted-foreground">{inviteMessage}</p>}
       </TeamSubsection>
 
       <TeamSubsection title="Workflow statuses" icon={Workflow} meta={`${statuses.length} statuses`}>

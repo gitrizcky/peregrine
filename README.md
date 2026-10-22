@@ -76,6 +76,8 @@ The manual-auth implementation plan is now functionally complete for the MVP bou
 
 ## Project Structure
 
+See [monorepo boundaries and isolated pipelines](docs/MONOREPO.md) for import rules, separate web/mobile/worker builds, and Render commands.
+
 ```text
 .
 ├── apps/web

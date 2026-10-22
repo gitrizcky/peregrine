@@ -18,7 +18,6 @@ import type {
   StatusType,
   Team,
   TeamMember,
-  User,
   WorkflowStatus,
   WorkspaceSeed,
 } from "@peregrine/types";
@@ -110,7 +109,7 @@ type WorkspaceState = WorkspaceSeed & {
   addComment: (issueId: string, body: string, mentionUserIds?: string[]) => void;
   saveFilter: (teamId: string, name: string, filters: IssueFilters) => void;
   createTeam: (input: { workspaceId: string; name: string; identifier: string }) => void;
-  inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => void;
+  inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => Promise<void>;
   updateTeam: (teamId: string, patch: Partial<Pick<Team, "name" | "identifier" | "archived">>) => void;
   deleteTeam: (teamId: string) => void;
   createStatus: (input: { teamId: string; name: string; color: string; type: StatusType }) => void;
@@ -633,74 +632,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }));
       });
   },
-  inviteTeamMember: (input) => {
-    const email = input.email.trim().toLowerCase();
-    const name = input.name.trim();
-
-    if (!email || !name) {
-      return;
-    }
-
-    const existingUser = get().users.find((user) => user.email.toLowerCase() === email);
-    const user: User = existingUser ?? {
-      id: `user-${crypto.randomUUID()}`,
-      email,
-      name,
-      avatarUrl: initials(name),
-      timezone: "UTC",
-    };
-    const teamMember: TeamMember = {
-      teamId: input.teamId,
-      userId: user.id,
-      role: input.role ?? "Member",
-    };
-    const previousTeamMember = get().teamMembers.find(
-      (candidate) => candidate.teamId === input.teamId && candidate.userId === user.id,
-    );
-
-    set((state) => ({
-      users: existingUser ? state.users : [...state.users, user],
-      teamMembers: state.teamMembers.some(
-        (candidate) => candidate.teamId === input.teamId && candidate.userId === user.id,
-      )
-        ? state.teamMembers.map((candidate) =>
-            candidate.teamId === input.teamId && candidate.userId === user.id
-              ? { ...candidate, role: teamMember.role }
-              : candidate,
-          )
-        : [...state.teamMembers, teamMember],
-    }));
-
-    inviteTeamMemberAction({ ...input, email, name })
-      .then((created) => {
-        set((state) => ({
-          users: state.users.some((candidate) => candidate.id === created.user.id)
-            ? state.users.map((candidate) => (candidate.id === created.user.id ? created.user : candidate))
-            : state.users.map((candidate) => (candidate.id === user.id ? created.user : candidate)),
-          teamMembers: state.teamMembers.map((candidate) =>
-            candidate.teamId === teamMember.teamId && candidate.userId === teamMember.userId
-              ? created.teamMember
-              : candidate,
-          ),
-          issues: state.issues.map((issue) =>
-            issue.assigneeId === user.id ? { ...issue, assigneeId: created.user.id } : issue,
-          ),
-        }));
-      })
-      .catch(() => {
-        set((state) => ({
-          users: existingUser ? state.users : state.users.filter((candidate) => candidate.id !== user.id),
-          teamMembers: previousTeamMember
-            ? state.teamMembers.map((candidate) =>
-                candidate.teamId === previousTeamMember.teamId && candidate.userId === previousTeamMember.userId
-                  ? previousTeamMember
-                  : candidate,
-              )
-            : state.teamMembers.filter(
-                (candidate) => candidate.teamId !== teamMember.teamId || candidate.userId !== teamMember.userId,
-              ),
-        }));
-      });
+  inviteTeamMember: async (input) => {
+    const result = await inviteTeamMemberAction(input);
+    if (result.error) throw new Error(result.error);
   },
   updateTeam: (teamId, patch) => {
     set((state) => ({
@@ -921,12 +855,3 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       .catch(() => undefined);
   },
 }));
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}

@@ -18,9 +18,14 @@
     "e2e": "playwright test",
     "e2e:db": "docker compose -f docker-compose.e2e.yml up -d",
     "e2e:db:down": "docker compose -f docker-compose.e2e.yml down",
-    "lint": "turbo lint",
+    "lint": "npm run check:boundaries && turbo lint",
     "typecheck": "turbo typecheck",
-    "test": "turbo test"
+    "test": "turbo test",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "test:boundaries": "node --test tests/tooling/*.test.mjs",
+    "build:web": "node scripts/build-deployment.mjs web",
+    "build:mobile": "node scripts/build-deployment.mjs mobile",
+    "build:worker": "node scripts/build-deployment.mjs worker"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",
@@ -28,6 +33,7 @@
     "drizzle-kit": "^0.31.10",
     "tsx": "^4.21.0",
     "turbo": "^2.6.1",
-    "vitest": "^4.1.5"
+    "vitest": "^4.1.5",
+    "typescript": "^5"
   }
 }

@@ -1,0 +1,16 @@
+name: Mobile
+on:
+  pull_request:
+    paths: ["apps/mobile/**", "packages/api-client/**", "packages/types/**", "scripts/**", "tests/tooling/**", "package.json", "package-lock.json", "turbo.json", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "packages/api-client/**", "packages/types/**", "scripts/**", "tests/tooling/**", "package.json", "package-lock.json", "turbo.json", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    uses: ./.github/workflows/app-checks.yml
+    with:
+      target: mobile
+      workspace: "@peregrine/mobile"

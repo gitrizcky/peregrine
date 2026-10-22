@@ -70,10 +70,24 @@ Use Render for the web service and Neon for a free PostgreSQL database.
    |-------|-------|
    | **Name** | `pmflow-web` |
    | **Runtime** | Node |
-   | **Build Command** | `npm ci && npm run build -w @peregrine/web` |
-   | **Start Command** | `node apps/web/.next/standalone/apps/web/server.js` |
+   | **Build Command** | `node scripts/build-deployment.mjs web` |
+   | **Start Command** | `node .deploy/web/apps/web/.next/standalone/apps/web/server.js` |
    | **Health Check Path** | `/login` |
    | **Plan** | Hobby ($7/mo) |
+
+   Run this build command from the repository root (leave Render's Root Directory unset):
+
+   ```bash
+   node scripts/build-deployment.mjs web
+   ```
+
+   The script prunes the monorepo to the web app and its shared packages before installing dependencies. It checks import boundaries, builds Next.js, and copies `.next/static` and `public` beside the standalone server so CSS, JavaScript, fonts, and public assets are served correctly. The bootstrap uses the Turbo version pinned in the lockfile. If the service was configured manually, update **both Build Command and Start Command** in Render Settings before redeploying.
+
+   For the notification worker, use Build Command `node scripts/build-deployment.mjs worker` and Start Command `cd .deploy/worker && npm run start -w @peregrine/notification-worker`.
+
+   On Render, run migrations from the prepared web workspace: `cd .deploy/web && npm run db:migrate`. Use this same command if configuring Render's Pre-Deploy Command; the worker does not own migrations. The prepared workspace reads Render's `DATABASE_URL`; local environment files are not copied. Root-level migration commands elsewhere in this guide apply to a normal local checkout with dependencies installed.
+
+   See [monorepo boundaries and isolated pipelines](MONOREPO.md) for CI, mobile builds, and build isolation details.
 
 4. **Do not deploy yet** — set environment variables first.
 
@@ -348,7 +362,20 @@ After deployment, verify these in order:
 | `NEXT_PUBLIC_APP_URL` | ✅ Yes | Full public URL of the app. Used for redirects and auth callbacks. Example: `https://pmflow.rizcky.com` |
 | `BETTER_AUTH_URL` | ✅ Yes | Same as `NEXT_PUBLIC_APP_URL`. Must match the deployed URL exactly. |
 | `BETTER_AUTH_SECRET` | ✅ Yes | Random 32-byte secret for signing session tokens. Generate: `openssl rand -base64 32` |
+| `APP_URL` | For invitations | Public origin used in invitation links: `https://pmflow.rizcky.com`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
+| `RESEND_API_KEY` | For invitations | Server-only Resend API key with sending access to the verified sending domain. |
+| `EMAIL_FROM` | For invitations | Sender on the verified domain: `PMFlow <invites@send.rizcky.com>`. |
 | `NODE_ENV` | ⬜ Auto-set | Set to `production` by hosting platforms automatically. Affects DB pool size (20 in prod, 10 in dev). |
+
+### Team invitation email setup
+
+The Resend sending domain is `send.rizcky.com`; the application is hosted at `https://pmflow.rizcky.com`. These serve different purposes and do not need to match. Use the sender `PMFlow <invites@send.rizcky.com>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
+
+In Render, select **pmflow-web → Environment**, add `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` from the table above, and save. Keep the API key in Render's environment settings; do not commit it. For a service created manually, set **Settings → Pre-Deploy Command** to `cd .deploy/web && npm run db:migrate`. The blueprint includes this command. Deploy the updated code to apply migration `0010_team_invitations` and enable the invitation page.
+
+Only team or workspace administrators can send invitations. Click **Invite** in the team's settings and wait for the sent confirmation. Invitees appear in the members list after accepting. Links expire after seven days and can be accepted once. New users create a password; existing users enter their current password. Accounts created by the previous invite implementation without a password can set one through a new invitation. Existing membership roles and passwords are preserved. Re-enter the person's details and invite them again to resend; this creates a new link.
+
+If sending fails, the form shows the error and keeps the entered details. Check Resend's email logs for rejected, bounced, or delivered messages and confirm the API key can send from `send.rizcky.com`. A sent confirmation means Resend accepted the request, not that the recipient's inbox has received it. Browser tests disable real email sending; verify real delivery with a test address after deployment.
 
 ---
 

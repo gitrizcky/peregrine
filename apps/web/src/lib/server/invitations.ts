@@ -1,0 +1,101 @@
+import { randomBytes } from "node:crypto";
+import { getDb } from "@peregrine/database";
+import { teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
+import { and, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
+import { z } from "zod";
+import { hashPassword, hashSessionToken, requireUser, verifyPassword } from "./auth";
+import { invitationEmailConfig, sendInvitationEmail } from "./invitation-email";
+
+export class InvitationError extends Error {}
+
+const inviteSchema = z.object({
+  teamId: z.uuid(),
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+  role: z.enum(["Admin", "Member"]).default("Member"),
+});
+const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+function activeInvitation(token: string) {
+  return and(
+    eq(teamInvitations.tokenHash, hashSessionToken(token)),
+    gt(teamInvitations.expiresAt, new Date()),
+    isNull(teamInvitations.acceptedAt),
+    isNotNull(teamInvitations.sentAt),
+  );
+}
+
+export async function inviteToTeam(input: unknown) {
+  const actor = await requireUser();
+  const parsed = inviteSchema.safeParse(input);
+  if (!parsed.success) return { error: "Enter a valid name, email address, and role." };
+  const values = parsed.data;
+  const db = getDb();
+  const [team] = await db.select({ id: teams.id, name: teams.name })
+    .from(teams)
+    .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, teams.workspaceId), eq(workspaceMembers.userId, actor.id)))
+    .leftJoin(teamMembers, and(eq(teamMembers.teamId, teams.id), eq(teamMembers.userId, actor.id)))
+    .where(and(eq(teams.id, values.teamId), or(eq(workspaceMembers.role, "Admin"), eq(teamMembers.role, "Admin"))))
+    .limit(1);
+  if (!team) return { error: "Only team or workspace administrators can invite people." };
+
+  // Validate configuration before creating any invitation or account.
+  try { invitationEmailConfig(); } catch (error) {
+    return { error: error instanceof Error ? error.message : "Email invitations are not configured." };
+  }
+  const token = randomBytes(32).toString("base64url");
+  const [invitation] = await db.insert(teamInvitations).values({
+    ...values,
+    invitedBy: actor.id,
+    tokenHash: hashSessionToken(token),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  }).returning({ id: teamInvitations.id });
+  try {
+    await sendInvitationEmail({ ...values, teamName: team.name, inviterName: actor.name, token });
+  } catch (error) {
+    await db.delete(teamInvitations).where(eq(teamInvitations.id, invitation.id));
+    return { error: error instanceof Error ? error.message : "The invitation email could not be sent." };
+  }
+  await db.update(teamInvitations).set({ sentAt: new Date() }).where(eq(teamInvitations.id, invitation.id));
+  return { success: true as const };
+}
+
+export async function getInvitation(token: string) {
+  if (!tokenSchema.safeParse(token).success) return null;
+  const [invitation] = await getDb().select({
+    name: teamInvitations.name, email: teamInvitations.email, teamName: teams.name,
+  }).from(teamInvitations).innerJoin(teams, eq(teams.id, teamInvitations.teamId))
+    .where(activeInvitation(token)).limit(1);
+  return invitation ?? null;
+}
+
+export async function acceptInvitation(token: string, password: string) {
+  if (!tokenSchema.safeParse(token).success) throw new InvitationError("This invitation is invalid or has expired. Ask for a new invitation.");
+  if (password.length < 8 || password.length > 1024) throw new InvitationError("Use a password between 8 and 1024 characters.");
+  return getDb().transaction(async (tx) => {
+    // Lock the invitation so concurrent submissions cannot redeem it twice.
+    const [invitation] = await tx.select().from(teamInvitations).where(activeInvitation(token)).limit(1).for("update");
+    if (!invitation) throw new InvitationError("This invitation is invalid, has expired, or has already been accepted. Ask for a new invitation.");
+    const [team] = await tx.select({ id: teams.id, workspaceId: teams.workspaceId, slug: workspaces.slug })
+      .from(teams).innerJoin(workspaces, eq(workspaces.id, teams.workspaceId))
+      .where(eq(teams.id, invitation.teamId)).limit(1);
+    if (!team) throw new InvitationError("This team no longer exists.");
+
+    await tx.insert(users).values({ email: invitation.email, name: invitation.name })
+      .onConflictDoNothing({ target: users.email });
+    // Also lock the account: invitations to different teams may target the same email.
+    const [user] = await tx.select().from(users).where(eq(users.email, invitation.email)).limit(1).for("update");
+    if (user.passwordHash) {
+      if (!(await verifyPassword(password, user.passwordHash))) {
+        throw new InvitationError("This email already has an account. Enter its existing password to accept the invitation.");
+      }
+    } else {
+      await tx.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user.id));
+    }
+    await tx.insert(workspaceMembers).values({ workspaceId: team.workspaceId, userId: user.id, role: "Member" }).onConflictDoNothing();
+    // Inviting an existing member never changes their current role.
+    await tx.insert(teamMembers).values({ teamId: team.id, userId: user.id, role: invitation.role }).onConflictDoNothing();
+    await tx.update(teamInvitations).set({ acceptedAt: new Date() }).where(eq(teamInvitations.id, invitation.id));
+    return { userId: user.id, path: `/${team.slug}/team/${team.id}/issues` };
+  });
+}

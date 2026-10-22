@@ -15,8 +15,6 @@ import {
   statuses,
   teamMembers,
   teams,
-  users,
-  workspaceMembers,
 } from "@peregrine/database/schema";
 import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } from "@peregrine/types";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -24,6 +22,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
+import { inviteToTeam } from "@/lib/server/invitations";
 import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
 
 type CreateIssueInput = {
@@ -156,75 +155,7 @@ export async function inviteTeamMemberAction(input: {
   email: string;
   role?: Role;
 }) {
-  const currentUser = await requireUser();
-  const email = input.email.trim().toLowerCase();
-  const name = input.name.trim();
-  const role = input.role ?? "Member";
-
-  if (!email || !name) {
-    throw new Error("Name and email are required to invite a teammate.");
-  }
-
-  const db = getDb();
-  const [team] = await db
-    .select({ id: teams.id, workspaceId: teams.workspaceId })
-    .from(teams)
-    .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, teams.workspaceId))
-    .where(and(eq(teams.id, input.teamId), eq(workspaceMembers.userId, currentUser.id)))
-    .limit(1);
-
-  if (!team) {
-    throw new Error("Team not found.");
-  }
-
-  const result = await db.transaction(async (tx) => {
-    const [existingUser] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
-    const user =
-      existingUser ??
-      (
-        await tx
-          .insert(users)
-          .values({
-            email,
-            name,
-            avatarUrl: initials(name),
-            timezone: "UTC",
-          })
-          .returning()
-      )[0];
-
-    await tx
-      .insert(workspaceMembers)
-      .values({ workspaceId: team.workspaceId, userId: user.id, role })
-      .onConflictDoNothing();
-
-    const [teamMember] = await tx
-      .insert(teamMembers)
-      .values({ teamId: team.id, userId: user.id, role })
-      .onConflictDoUpdate({
-        target: [teamMembers.teamId, teamMembers.userId],
-        set: { role },
-      })
-      .returning();
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        avatarUrl: user.avatarUrl ?? initials(user.name),
-        timezone: user.timezone,
-      },
-      teamMember: {
-        teamId: teamMember.teamId,
-        userId: teamMember.userId,
-        role: teamMember.role,
-      },
-    };
-  });
-
-  revalidatePath("/", "layout");
-  return result;
+  return inviteToTeam(input);
 }
 
 export async function deleteTeamAction(teamId: string) {
@@ -613,13 +544,4 @@ export async function deleteAttachmentAction(attachmentId: string) {
   await requireUser();
   await getDb().delete(attachments).where(eq(attachments.id, attachmentId));
   revalidatePath("/", "layout");
-}
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }

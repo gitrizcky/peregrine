@@ -1,0 +1,52 @@
+name: Isolated app checks
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      workspace:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare only this app and its shared dependencies
+        run: node scripts/prepare-build.mjs "${{ inputs.target }}"
+      - name: Install isolated dependency tree
+        working-directory: .deploy/${{ inputs.target }}
+        run: npm ci --include=dev
+      - name: Enforce boundaries across the repository
+        run: node scripts/check-boundaries.mjs --tools ".deploy/${{ inputs.target }}"
+      - name: Test boundary enforcement
+        env:
+          BOUNDARY_TOOLS: ${{ github.workspace }}/.deploy/${{ inputs.target }}
+        run: node --test tests/tooling/*.test.mjs
+      - name: Lint, typecheck and test this app and its packages
+        working-directory: .deploy/${{ inputs.target }}
+        run: npm exec -- turbo run lint typecheck test --filter="${{ inputs.workspace }}..." --env-mode=loose
+      - name: Build deployment
+        run: node scripts/build-deployment.mjs "${{ inputs.target }}" --prepared
+      - name: Upload mobile JavaScript bundle for inspection
+        if: inputs.target == 'mobile'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android-export
+          path: .deploy/mobile/apps/mobile/dist
+          if-no-files-found: error
+          retention-days: 7
