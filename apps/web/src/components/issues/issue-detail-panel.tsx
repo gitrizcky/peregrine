@@ -313,6 +313,7 @@ export function IssueDetailPanel() {
                   <section aria-labelledby="detail-description">
                     <SectionTitle id="detail-description" icon={<AlignLeft className="size-4" />}>Description</SectionTitle>
                     <TiptapEditor
+                      key={issue.id}
                       value={issue?.description ?? ""}
                       onChange={(text) => issue && updateIssue(issue.id, { description: text })}
                     />

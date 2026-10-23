@@ -1,8 +1,9 @@
+import { normalizeClickUpText } from "./clickup-content";
 export const MAX_IMPORT_BYTES = 500_000;
 export const MAX_IMPORT_ROWS = 500;
 export type DateOptions = { dateOrder: "MDY" | "DMY"; timezone: string; omitInvalidDates: boolean };
 export type ImportedTask = {
-  externalId: string; sourceUrl: string | null; title: string; description: string; status: string;
+  externalId: string; sourceUrl: string | null; title: string; description: string; originalDescription: string; status: string;
   priority: "Urgent" | "High" | "Medium" | "Low" | "No Priority";
   assignees: string[]; tags: string[]; list: string; parent: string | null; flatParent: string | null;
   start: string | null; due: string | null; createdAt: string | null;
@@ -166,16 +167,17 @@ export function previewClickUp(text: string, options: DateOptions): ImportedTask
         addLinks(item.text);
       }
     } catch { errors.push("Invalid comments JSON; export the original ClickUp CSV again."); }
-    const description = normalize(r["Task Content"]);
+    const originalDescription = normalize(r["Task Content"]);
+    const description = normalizeClickUpText(originalDescription);
     addLinks(description);
-    if (description.length > 45000) errors.push("Description exceeds 45,000 characters.");
+    if (originalDescription.length > 45000 || description.length > 45000) errors.push("Description exceeds 45,000 characters.");
     if (checklists.length > 200 || comments.length > 200 || documents.size > 100) errors.push("Too many checklist items, comments, or document links in one task.");
     const sourceUrl = (() => { try { const u = new URL(r["Task Link"]); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } })();
     const priority = normalize(r.Priority).toLowerCase();
     const priorities: Record<string, ImportedTask["priority"]> = { "1": "Urgent", urgent: "Urgent", "2": "High", high: "High", "3": "Medium", normal: "Medium", medium: "Medium", "4": "Low", low: "Low" };
     if (priority && !priorities[priority]) warnings.push("Unknown priority; No Priority will be used.");
     if (!created?.instant && created) warnings.push("Created date has no explicit timezone/time; import time will be used for creation timestamp.");
-    return { externalId, sourceUrl, title, description, status: normalize(r.Status) || "Unspecified", priority: priorities[priority] ?? "No Priority", assignees: stringList(r.Assignees ?? ""), tags: stringList(r.Tags ?? ""), list: normalize(r["List Name"]), parent: normalize(r["Parent ID"]) || null, flatParent: null, start, due, createdAt: created?.instant ?? null, checklists, comments, documents: [...documents.values()], ignoredFiles, warnings, errors };
+    return { externalId, sourceUrl, title, description, originalDescription, status: normalize(r.Status) || "Unspecified", priority: priorities[priority] ?? "No Priority", assignees: stringList(r.Assignees ?? ""), tags: stringList(r.Tags ?? ""), list: normalize(r["List Name"]), parent: normalize(r["Parent ID"]) || null, flatParent: null, start, due, createdAt: created?.instant ?? null, checklists, comments, documents: [...documents.values()], ignoredFiles, warnings, errors };
   });
   const byId = new Map(result.map(r => [r.externalId, r]));
   for (const row of result) {

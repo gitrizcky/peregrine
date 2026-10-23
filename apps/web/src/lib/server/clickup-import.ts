@@ -4,9 +4,11 @@ import { attachments, checklistItems, clickupImportTasks, comments, cycleIssues,
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { previewClickUp, MAX_IMPORT_BYTES } from "@/lib/import/clickup";
+import { importedDescriptionHtml, legacyImportedDescriptionCandidates } from "@/lib/import/clickup-content";
 import { createTaskTx, type Transaction } from "./mobile/tasks";
 export class ImportError extends Error {}
 export const importRequest = z.object({
+  repairDescriptions: z.boolean().default(false),
   teamId: z.uuid(), csv: z.string().max(MAX_IMPORT_BYTES),
   dateOrder: z.enum(["MDY", "DMY"]).default("MDY"), timezone: z.string().max(100).default("Asia/Jakarta"), omitInvalidDates: z.boolean().default(false),
   projectId: z.union([z.uuid(), z.literal(""), z.literal("lists")]).default(""),
@@ -64,8 +66,30 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const [sprint] = await tx.select().from(cycles).where(and(eq(cycles.id, request.sprintId), eq(cycles.teamId, team.id)));
       if (!sprint) throw new ImportError("Selected sprint does not belong to this team.");
     }
-    const summary = { imported: pending.length, skipped: parsed.length - pending.length, checklists: pending.reduce((n,r)=>n+r.checklists.length,0), comments: pending.reduce((n,r)=>n+r.comments.length,0), documents: pending.reduce((n,r)=>n+r.documents.length,0), ignoredFiles: pending.reduce((n,r)=>n+r.ignoredFiles,0) };
-    if (dryRun) return { ...summary, rows: parsed.map(row => ({ ...row, duplicate: existingMap.has(row.externalId) })) };
+    const repairs: { id: string; before: string; after: string }[] = [];
+    if (request.repairDescriptions) {
+      const imported = await tx.select({ id: issues.id, description: issues.description }).from(issues).where(eq(issues.teamId, team.id));
+      const byId = new Map(imported.map(task => [task.id, task]));
+      for (const row of parsed) {
+        const id = existingMap.get(row.externalId);
+        const task = id ? byId.get(id) : undefined;
+        const before = task?.description ?? "";
+        const after = importedDescriptionHtml(row);
+        if (task && legacyImportedDescriptionCandidates(row).includes(before) && before !== after) {
+          if (after.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
+          repairs.push({ id: task.id, before, after });
+        }
+      }
+    }
+    const summary = { repaired: repairs.length, imported: pending.length, skipped: parsed.length - pending.length, checklists: pending.reduce((n,r)=>n+r.checklists.length,0), comments: pending.reduce((n,r)=>n+r.comments.length,0), documents: pending.reduce((n,r)=>n+r.documents.length,0), ignoredFiles: pending.reduce((n,r)=>n+r.ignoredFiles,0) };
+    if (dryRun) return { ...summary, rows: parsed.map(row => ({ ...row, duplicate: existingMap.has(row.externalId), repairable: repairs.some(repair => repair.id === existingMap.get(row.externalId)) })) };
+    let repaired = 0;
+    for (const repair of repairs) {
+      // Compare again in the UPDATE so concurrent manual edits are never overwritten.
+      const updated = await tx.update(issues).set({ description: repair.after }).where(and(eq(issues.id, repair.id), eq(issues.teamId, team.id), eq(issues.description, repair.before))).returning({ id: issues.id });
+      repaired += updated.length;
+    }
+    summary.repaired = repaired;
     if (!pending.length) return { ...summary, rows: [] };
     for (const [name, type] of plannedStatuses) {
       const [status] = await tx.insert(statuses).values({ teamId: team.id, name, type: type as "started" | "backlog" | "completed" | "cancelled", color: "#6e8ffb", position: statusRows.length + statusIds.size }).returning();
@@ -95,9 +119,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const parentId = row.flatParent ? created.get(row.flatParent) : null;
       if (row.flatParent && !parentId) throw new ImportError(`Parent ${row.flatParent} was imported previously and deleted. Restore it or remove the parent reference in the CSV.`);
       const assigneeIds = [...new Set(row.assignees.map(name=>request.assigneeMap[name]).filter((id): id is string => !!id))];
-      const notes = [`Imported from ClickUp: ${row.externalId}`, row.sourceUrl ? `Source: ${row.sourceUrl}` : "", row.parent ? `Original parent ID: ${row.parent}` : "", row.assignees.length ? `Original assignees: ${row.assignees.join(", ")}` : ""].filter(Boolean).join("\n");
-      // Imported content is plain text, escaped for the editor's HTML input.
-      const description = `${row.description}\n\n${notes}`.split("\n").map(line=>`<p>${line.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</p>`).join("");
+      const description = importedDescriptionHtml(row);
       if (description.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
       const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, statusId: statusIds.get(row.status)!, priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { notifyAssignees: false });
       created.set(row.externalId, task.id);
