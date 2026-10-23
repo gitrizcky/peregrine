@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
   // E2E builds use their own directory so they never disturb a running `next dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   transpilePackages: ["@peregrine/database", "@peregrine/types"],
+  // Guides renamed when the site moved from "tim software" to "tim kecil" (October 2026).
+  redirects() {
+    return [
+      ["memulai-tim-software", "memulai-project-management-tim-kecil"],
+      ["kanban-tim-software", "kanban-board-tim-kecil"],
+      ["menulis-tugas-yang-jelas", "menulis-task-yang-jelas"],
+      ["template-backlog-produk", "template-product-backlog"],
+    ].map(([from, to]) => ({ source: `/panduan/${from}`, destination: `/panduan/${to}`, permanent: true }));
+  },
 };
 
 export default nextConfig;

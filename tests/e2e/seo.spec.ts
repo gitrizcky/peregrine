@@ -69,3 +69,32 @@ test("consented signup and first persisted task emit private-safe milestones onc
   const payload=await events();expect(payload).not.toContain('Private task title');expect(payload).not.toContain('@example.com');expect(payload).not.toContain('/team/');
   await page.reload();await expect.poll(events).toContain('config');expect(await events()).not.toContain('sign_up_completed');expect(await events()).not.toContain('first_task_created');
 });
+test("homepage product explorer switches features by click and keyboard and fits phones", async ({ page }) => {
+  await page.goto('/');const explorer=page.locator('.mk-explorer');const tab=(name:string)=>explorer.getByRole('tab',{name});
+  await expect(explorer.getByRole('tablist')).toHaveAttribute('aria-orientation','vertical');
+  await expect(tab('Tasks')).toHaveAttribute('aria-selected','true');
+  await expect(async()=>{await tab('Board').click();await expect(tab('Board')).toHaveAttribute('aria-selected','true',{timeout:500});}).toPass();
+  await expect(explorer.getByRole('tabpanel')).toContainText('Lihat alur kerja dalam satu board');
+  await expect(explorer.getByRole('link',{name:'Kanban board untuk tim kecil'})).toHaveAttribute('href','/panduan/kanban-board-tim-kecil');
+  await page.keyboard.press('ArrowDown');await expect(tab('Projects')).toBeFocused();await expect(tab('Projects')).toHaveAttribute('aria-selected','true');
+  await page.keyboard.press('End');await expect(tab('Sprints')).toHaveAttribute('aria-selected','true');
+  await page.keyboard.press('ArrowDown');await expect(tab('Tasks')).toHaveAttribute('aria-selected','true');
+  await expect(explorer.locator('[inert] a, [inert] button')).toHaveCount(0);
+  await page.setViewportSize({width:375,height:812});await explorer.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test("homepage serves every explorer panel and a branded title in its HTML", async ({ request }) => {
+  const html=await (await request.get('/')).text();
+  expect(html).toContain('<title>PMFlow — Aplikasi project management untuk tim kecil</title>');
+  for (const text of ['Task dengan konteks lengkap','Lihat alur kerja dalam satu board','Pantau project menuju tanggal target','Rencanakan sprint yang fokus','/panduan/template-sprint-planning']) expect(html).toContain(text);
+});
+test("renamed guides redirect permanently and every guide is listed, linked, and dated", async ({ request }) => {
+  for (const [from,to] of [['memulai-tim-software','memulai-project-management-tim-kecil'],['kanban-tim-software','kanban-board-tim-kecil'],['menulis-tugas-yang-jelas','menulis-task-yang-jelas'],['template-backlog-produk','template-product-backlog']]) {
+    const response=await request.get(`/panduan/${from}`,{maxRedirects:0});expect(response.status()).toBe(308);expect(response.headers().location).toBe(`/panduan/${to}`);
+  }
+  const index=await (await request.get('/panduan')).text();const sitemap=await (await request.get('/sitemap.xml')).text();
+  const slugs=[...sitemap.matchAll(/\/panduan\/([a-z0-9-]+)</g)].map(match=>match[1]);
+  expect(slugs.length).toBeGreaterThanOrEqual(14);
+  for (const slug of slugs) {expect(index).toContain(`href="/panduan/${slug}"`);const page=await request.get(`/panduan/${slug}`);expect(page.status()).toBe(200);expect(await page.text()).toContain('Panduan terkait');}
+  expect(sitemap.match(/<lastmod>/g)?.length).toBe(slugs.length+7);
+});

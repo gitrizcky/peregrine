@@ -94,8 +94,7 @@ function hasKeyboardFocus() {
 
 const getServerFalse = () => false;
 
-export function FeatureTour({ className, variant = "auth" }: { className?: string; variant?: "auth" | "homepage" }) {
-  const expanded = variant === "homepage";
+export function FeatureTour({ className }: { className?: string }) {
   const baseId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -193,25 +192,24 @@ export function FeatureTour({ className, variant = "auth" }: { className?: strin
       ref={sectionRef}
       aria-labelledby={`${baseId}-heading`}
       lang="en"
-      data-tour-variant={variant}
       data-tour-running={running}
       data-tour-static={!wantsPlay}
-      className={cn("auth-showcase relative flex min-w-0 flex-col rounded-2xl border p-3 min-[360px]:p-4 sm:p-6 lg:p-8", expanded && "dark homepage-tour", className)}
+      className={cn("auth-showcase relative flex min-w-0 flex-col rounded-2xl border p-3 min-[360px]:p-4 sm:p-6 lg:p-8", className)}
       onPointerEnter={(event) => onPointerHover(event, true)}
       onPointerLeave={(event) => onPointerHover(event, false)}
     >
-      {!expanded && <p className="flex items-center gap-2 text-xs font-medium text-primary">
+      <p className="flex items-center gap-2 text-xs font-medium text-primary">
         <span className="size-1.5 rounded-full bg-primary" aria-hidden />
         PMFlow workspace
-      </p>}
-      <h2 id={`${baseId}-heading`} className={expanded ? "sr-only" : "mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]"}>
-        {expanded ? "PMFlow interactive feature preview" : "Your team’s work, moving forward."}
+      </p>
+      <h2 id={`${baseId}-heading`} className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">
+        Your team’s work, moving forward.
       </h2>
-      {!expanded && <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
+      <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
         Plan sprints, track projects, and move tasks from idea to done in one fast, keyboard-friendly workspace your team owns.
-      </p>}
+      </p>
 
-      <div className={cn("flex items-center gap-2", !expanded && "mt-6 lg:mt-8")}>
+      <div className="mt-6 flex items-center gap-2 lg:mt-8">
         <div
           role="tablist"
           aria-label="Product features"
@@ -285,7 +283,7 @@ export function FeatureTour({ className, variant = "auth" }: { className?: strin
             <span className="ml-2 truncate text-[11px] text-muted-foreground">Atlas · {feature.label}</span>
           </div>
           {/* Preview only: inert so nothing inside can take focus, submit, or navigate. */}
-          <div aria-hidden inert className={cn("tour-canvas grid grid-cols-[minmax(0,1fr)] overflow-hidden", !expanded && "h-[18.5rem] lg:h-[20rem]")}>
+          <div aria-hidden inert className="tour-canvas grid h-[18.5rem] grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[20rem]">
             {leaving !== null && (
               <div
                 key={generation - 1}

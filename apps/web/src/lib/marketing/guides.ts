@@ -12,3 +12,24 @@ export function getGuides(): Guide[] {
     return { ...metadata, slug: file.replace(/\.md$/, ""), body: match[2] };
   });
 }
+/** Reading order for /panduan. Every guide belongs to exactly one category, pillar page first. */
+export const guideCategories = [
+  { name: "Dasar project management", slugs: ["apa-itu-project-management", "memulai-project-management-tim-kecil", "menulis-task-yang-jelas"] },
+  { name: "Metodologi", slugs: ["metodologi-project-management", "metode-waterfall", "metode-agile", "metode-hybrid"] },
+  { name: "Scrum dan Kanban", slugs: ["apa-itu-scrum", "scrum-ceremonies", "sprint-planning-tim-kecil", "kanban-board-tim-kecil", "kanban-vs-scrum"] },
+  { name: "Template", slugs: ["template-sprint-planning", "template-product-backlog"] },
+];
+export function getGuideSections() {
+  const guides = getGuides();
+  const listed = guideCategories.flatMap(category => category.slugs);
+  const unlisted = guides.filter(guide => !listed.includes(guide.slug));
+  if (unlisted.length) throw new Error(`Guide without category: ${unlisted.map(guide => guide.slug).join(", ")}`);
+  return guideCategories.map(category => ({ name: category.name, guides: category.slugs.map(slug => {
+    const guide = guides.find(item => item.slug === slug);
+    if (!guide) throw new Error(`Unknown guide in category: ${slug}`);
+    return guide;
+  }) }));
+}
+export function readingMinutes(body: string) {
+  return Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200));
+}
