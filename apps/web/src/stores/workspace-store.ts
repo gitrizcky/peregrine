@@ -47,6 +47,7 @@ import {
   saveFilterAction,
   updateCycleAction,
   updateDisplayPreferenceAction,
+  reloadWorkspaceAction,
   updateIssueAction,
   updateLabelAction,
   updateProjectAction,
@@ -127,7 +128,7 @@ type WorkspaceState = WorkspaceSeed & {
     leadId: string;
     targetDate: string | null;
     plannedStart?: string | null;
-  }) => Promise<void>;
+  }) => Promise<Project>;
   updateProject: (projectId: string, patch: Partial<Omit<Project, "id" | "teamId">>) => Promise<void>;
   deleteProject: (projectId: string) => void;
   createCycle: (input: { teamId: string; name: string; startsAt: string; endsAt: string }) => Promise<void>;
@@ -145,6 +146,7 @@ type WorkspaceState = WorkspaceSeed & {
   addAttachment: (issueId: string, file: File) => void;
   addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
   deleteAttachment: (attachmentId: string) => void;
+  mutationError: string | null;
   notifications: AppNotification[];
   addNotification: (n: Omit<AppNotification, "id" | "read" | "createdAt">) => void;
   markAllNotificationsRead: () => void;
@@ -189,6 +191,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeFilters: {},
   checklistItems: [],
   attachments: [],
+  mutationError: null,
   notifications: [],
   hydrateWorkspace: (data, currentUserId) =>
     set((state) => ({
@@ -255,7 +258,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             current.selectedIssueId === issue.id ? createdIssue.id : current.selectedIssueId,
         }));
       })
-      .catch(() => {
+      .catch((error) => {
+        void recoverWorkspace(error);
         set((current) => ({
           issues: current.issues.filter((candidate) => candidate.id !== issue.id),
           selectedIssueId:
@@ -357,7 +361,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         issue.id === issueId ? { ...issue, ...patch, identifier: issue.identifier } : issue,
       ),
     }));
-    updateIssueAction(issueId, patch).catch(() => undefined);
+    updateIssueAction(issueId, patch).then(persisted=>set(state=>({issues:state.issues.map(task=>task.id===issueId?persisted:task)}))).catch(recoverWorkspace);
   },
   moveIssue: (issueId, statusId) => {
     get().updateIssue(issueId, { statusId });
@@ -377,7 +381,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         selectedIssueId: state.selectedIssueId === issueId ? null : state.selectedIssueId,
       };
     });
-    deleteIssueAction(issueId).catch(() => undefined);
+    deleteIssueAction(issueId).catch(recoverWorkspace);
   },
   bulkUpdateIssues: (issueIds, patch) => {
     if (!issueIds.length) {
@@ -387,7 +391,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((state) => ({
       issues: state.issues.map((issue) => (issueIds.includes(issue.id) ? { ...issue, ...patch } : issue)),
     }));
-    bulkUpdateIssuesAction(issueIds, patch).catch(() => undefined);
+    bulkUpdateIssuesAction(issueIds, patch).catch(recoverWorkspace);
   },
   bulkDeleteIssues: (issueIds) => {
     if (!issueIds.length) {
@@ -404,7 +408,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       ),
       selectedIssueId: state.selectedIssueId && issueIdSet.has(state.selectedIssueId) ? null : state.selectedIssueId,
     }));
-    bulkDeleteIssuesAction(issueIds).catch(() => undefined);
+    bulkDeleteIssuesAction(issueIds).catch(recoverWorkspace);
   },
   addComment: (issueId, body, mentionUserIds = []) => {
     const trimmed = body.trim();
@@ -750,6 +754,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   createProject: async (input) => {
     const created = await createProjectAction(input);
     set(state => ({ projects: [created, ...state.projects] }));
+    return created;
   },
   updateProject: async (projectId, patch) => {
     const updated = await updateProjectAction(projectId, patch);
@@ -760,7 +765,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       projects: state.projects.filter((project) => project.id !== projectId),
       issues: state.issues.map((issue) => (issue.projectId === projectId ? { ...issue, projectId: null } : issue)),
     }));
-    deleteProjectAction(projectId).catch(() => undefined);
+    deleteProjectAction(projectId).catch(recoverWorkspace);
   },
   createCycle: async (input) => {
     const created = await createCycleAction(input);
@@ -864,3 +869,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       .catch(() => undefined);
   },
 }));
+
+async function recoverWorkspace(error: unknown) {
+  const state=useWorkspaceStore.getState();
+  useWorkspaceStore.setState({mutationError:error instanceof Error?error.message:"Unable to save changes."});
+  try { const data=await reloadWorkspaceAction(state.workspace.slug); useWorkspaceStore.getState().hydrateWorkspace(data,state.currentUserId); }
+  catch { /* Keep the error visible if the server is unavailable. */ }
+}

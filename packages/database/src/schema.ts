@@ -1,5 +1,7 @@
 import {
   boolean,
+  check,
+  foreignKey,
   bigserial,
   customType,
   date,
@@ -14,6 +16,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+
+import type { SchedulePlan } from "@peregrine/types/scheduling";
 
 export const peregrineSchema = pgSchema("peregrine");
 
@@ -179,6 +183,8 @@ export const projects = peregrineSchema.table("projects", {
   linearId: text("linear_id").unique(),
   status: projectStatusEnum("status").notNull().default("Planned"),
   leadId: uuid("lead_id").notNull().references(() => users.id),
+  scheduleRevision: integer("schedule_revision").notNull().default(0),
+  scheduleCalendar: jsonb("schedule_calendar").$type<{ holidays: string[] }>(),
   targetDate: date("target_date"),
   plannedStart: date("planned_start"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -396,3 +402,32 @@ export const loginLimits = peregrineSchema.table("login_limits", {
   attempts: integer("attempts").notNull(),
   resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
 });
+
+export const taskSchedules = peregrineSchema.table('task_schedules', {
+  issueId: uuid('issue_id').primaryKey().references(() => issues.id, { onDelete: 'cascade' }),
+  projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(), durationMinutes: integer('duration_minutes').notNull(),
+  mode: text('mode').$type<'auto' | 'manual'>().notNull(),
+  manualStart: text('manual_start'), manualFinish: text('manual_finish'),
+}, table => [
+  unique('task_schedules_project_issue_unique').on(table.projectId, table.issueId),
+  index('task_schedules_project_idx').on(table.projectId),
+  check('schedule_duration_valid', sql`${table.durationMinutes} BETWEEN 0 AND 1752000`),
+  check('schedule_mode_valid', sql`${table.mode} IN ('auto','manual')`),
+]);
+export const scheduleDependencies = peregrineSchema.table('schedule_dependencies', {
+  projectId: uuid('project_id').notNull(), successorId: uuid('successor_id').notNull(), predecessorId: uuid('predecessor_id').notNull(),
+  type: text('type').$type<'FS'|'SS'|'FF'|'SF'>().notNull(), lagMinutes: integer('lag_minutes').notNull(),
+}, table => [
+  primaryKey({columns:[table.projectId,table.successorId,table.predecessorId]}),
+  foreignKey({columns:[table.projectId,table.successorId], foreignColumns:[taskSchedules.projectId,taskSchedules.issueId]}).onDelete('cascade'),
+  foreignKey({columns:[table.projectId,table.predecessorId], foreignColumns:[taskSchedules.projectId,taskSchedules.issueId]}).onDelete('cascade'),
+  check('schedule_link_valid', sql`${table.type} IN ('FS','SS','FF','SF') AND ${table.successorId} <> ${table.predecessorId}`),
+  check('schedule_lag_valid', sql`${table.lagMinutes} BETWEEN -1752000 AND 1752000`),
+]);
+export const scheduleDrafts = peregrineSchema.table('schedule_drafts', {
+  projectId: uuid('project_id').notNull().references(() => projects.id, {onDelete:'cascade'}),
+  userId: uuid('user_id').notNull().references(() => users.id, {onDelete:'cascade'}),
+  baseRevision: integer('base_revision').notNull(), draftRevision: integer('draft_revision').notNull().default(1),
+  plan: jsonb('plan').$type<SchedulePlan>().notNull(), updatedAt: timestamp('updated_at', {withTimezone:true}).notNull().defaultNow(),
+}, table => [primaryKey({columns:[table.projectId,table.userId]})]);

@@ -9,6 +9,7 @@ services:
     buildFilter:
       paths:
         - apps/web/**
+        - packages/scheduling/**
         - packages/database/**
         - packages/types/**
         - scripts/**

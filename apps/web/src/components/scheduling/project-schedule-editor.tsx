@@ -1,0 +1,1196 @@
+"use client";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  IndentIncrease,
+  IndentDecrease,
+  Plus,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import {
+  applyScheduleDraft,
+  discardScheduleDraft,
+  loadProjectSchedule,
+  saveScheduleDraft,
+} from "@/actions/scheduling-actions";
+import {
+  timelineWindow,
+  timelineLastDate,
+  type TimelineView,
+} from "@/lib/scheduling/timeline";
+import { Gantt } from "./project-schedule-gantt";
+import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
+import { PageSkeleton } from "@/components/ui/page";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  schedulePlan,
+  validatePlan,
+  outline,
+  descendants,
+  indentTask,
+  outdentTask,
+  moveSibling,
+  formatPredecessors,
+  parsePredecessors,
+  workingCalendar,
+  importSchedule,
+  type SchedulePlan,
+  type ScheduleTask,
+  type ScheduleSnapshot,
+  type PrivateScheduleDraft,
+} from "@peregrine/scheduling";
+
+function download(plan: SchedulePlan) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" }),
+  );
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "pmflow-schedule-v1.json";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function Cell({
+  value,
+  label,
+  onCommit,
+  type = "text",
+  disabled = false,
+}: {
+  value: string;
+  label: string;
+  onCommit: (value: string) => void;
+  type?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <input
+      key={value}
+      defaultValue={value}
+      type={type}
+      step={type === "datetime-local" ? 60 : "any"}
+      aria-label={label}
+      disabled={disabled}
+      className="h-10 w-full min-w-0 rounded border border-transparent bg-transparent px-2 text-xs outline-none hover:border-border focus:border-ring focus:bg-background disabled:opacity-60"
+      onBlur={(e) => {
+        if (e.currentTarget.value !== value) {
+          onCommit(e.currentTarget.value);
+          e.currentTarget.value = value;
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          e.currentTarget.value = value;
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+export function ProjectScheduleEditor({
+  initialSnapshot,
+  initialDraft,
+}: {
+  initialSnapshot: ScheduleSnapshot;
+  initialDraft: PrivateScheduleDraft | null;
+}) {
+  const router = useRouter();
+  const ready = useWorkspaceReady();
+  const [, startTransition] = useTransition();
+  const [snapshot, setSnapshot] = useState(initialSnapshot);
+  const [plan, setPlan] = useState(initialDraft?.plan ?? initialSnapshot.plan);
+  const [baseRevision, setBaseRevision] = useState(
+    initialDraft?.baseRevision ?? initialSnapshot.revision,
+  );
+  const [error, setError] = useState("");
+  const [saveStatus, setSaveStatus] = useState(
+    initialDraft ? "Private draft recovered" : "All changes applied",
+  );
+  const [busy, setBusy] = useState(false),
+    [critical, setCritical] = useState(false),
+    [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [confirmation, setConfirmation] = useState<"apply" | "discard" | null>(
+      null,
+    ),
+    [acknowledged, setAcknowledged] = useState(false);
+  const [imported, setImported] = useState<SchedulePlan | null>(null),
+    [template, setTemplate] = useState(false),
+    [importText, setImportText] = useState<unknown>(null);
+  const [comparison, setComparison] = useState<ScheduleSnapshot | null>(null);
+  const [historyCount, setHistoryCount] = useState(0),
+    [timelineView, setTimelineView] = useState<TimelineView>("days"),
+    [timelineOffset, setTimelineOffset] = useState(0);
+  const history = useRef<SchedulePlan[]>([]),
+    revision = useRef(initialDraft?.draftRevision ?? 0),
+    saved = useRef(
+      initialDraft
+        ? JSON.stringify(initialDraft.plan)
+        : JSON.stringify(initialSnapshot.plan),
+    );
+  const inFlight = useRef<Promise<boolean> | null>(null),
+    blocked = useRef(false),
+    planRef = useRef(plan),
+    baseRef = useRef(baseRevision);
+  planRef.current = plan;
+  baseRef.current = baseRevision;
+  const dirty = JSON.stringify(plan) !== JSON.stringify(snapshot.plan);
+  const stale =
+    baseRevision !== Math.max(snapshot.revision, initialSnapshot.revision);
+  const result = useMemo(() => {
+    try {
+      return { schedule: schedulePlan(plan), error: "" };
+    } catch (e) {
+      return {
+        schedule: null,
+        error: e instanceof Error ? e.message : "Invalid schedule.",
+      };
+    }
+  }, [plan]);
+  const rows = useMemo(() => {
+    try {
+      return outline(plan.tasks);
+    } catch {
+      return [];
+    }
+  }, [plan.tasks]);
+  const order = rows.map((r) => r.task);
+  const visible = rows.filter((row) => {
+    let parent = row.task.parentId;
+    const seen = new Set<string>();
+    while (parent && !seen.has(parent)) {
+      if (collapsed.has(parent)) return false;
+      seen.add(parent);
+      parent = plan.tasks.find((t) => t.id === parent)?.parentId ?? null;
+    }
+    return true;
+  });
+  const removed = snapshot.plan.tasks.filter(
+    (t) => !plan.tasks.some((n) => n.id === t.id),
+  );
+  const changed = plan.tasks.filter(
+    (t) =>
+      !t.isNew &&
+      JSON.stringify(t) !==
+        JSON.stringify(snapshot.plan.tasks.find((p) => p.id === t.id)),
+  ).length;
+  const warnings = result.schedule?.warnings ?? [];
+  const timeline = timelineWindow(
+    plan.start ?? "2000-01-03",
+    timelineView,
+    timelineOffset,
+  );
+  async function saveLatest(): Promise<boolean> {
+    if (inFlight.current) await inFlight.current;
+    if (blocked.current) return false;
+    const current = planRef.current,
+      serialized = JSON.stringify(current);
+    if (saved.current === serialized) return true;
+    setSaveStatus("Saving private draft…");
+    const pending = (async () => {
+      const response = await saveScheduleDraft(
+        current,
+        baseRef.current,
+        revision.current,
+      );
+      if (!response.ok) {
+        setError(response.error);
+        setSaveStatus("Private draft could not be saved");
+        blocked.current = true;
+        return false;
+      }
+      revision.current = response.data.draftRevision;
+      saved.current = serialized;
+      setSaveStatus("Private draft saved");
+      return true;
+    })();
+    inFlight.current = pending;
+    try {
+      return await pending;
+    } finally {
+      if (inFlight.current === pending) inFlight.current = null;
+    }
+  }
+  useEffect(() => {
+    if (snapshot.archived || blocked.current) return;
+    const timer = setTimeout(() => {
+      void saveLatest();
+    }, 700);
+    return () => clearTimeout(timer);
+    // The ref-backed queue serializes private draft versions across edits.
+  }, [plan, snapshot.archived]);
+  useEffect(() => {
+    const handler = (event: BeforeUnloadEvent) => {
+      if (dirty) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+  useEffect(() => {
+    const navigate = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const anchor = (event.target as Element).closest("a");
+      if (
+        !anchor ||
+        anchor.target ||
+        anchor.download ||
+        anchor.origin !== window.location.origin ||
+        anchor.href === window.location.href ||
+        saved.current === JSON.stringify(planRef.current)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      void saveLatest().then((ok) => {
+        if (ok) router.push(anchor.pathname + anchor.search + anchor.hash);
+      });
+    };
+    document.addEventListener("click", navigate, true);
+    return () => document.removeEventListener("click", navigate, true);
+  }, [router]);
+  function commit(next: SchedulePlan) {
+    if (busy || snapshot.archived) return;
+    try {
+      validatePlan(next);
+      if (next.start) schedulePlan(next);
+      history.current = [...history.current.slice(-29), plan];
+      setHistoryCount(history.current.length);
+      setError("");
+      setAcknowledged(false);
+      setPlan(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Invalid edit.");
+    }
+  }
+  function change(id: string, patch: Partial<ScheduleTask>) {
+    commit({
+      ...plan,
+      tasks: plan.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+    });
+  }
+  function attempt(fn: () => void) {
+    try {
+      fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Invalid edit.");
+    }
+  }
+  function newTask() {
+    commit({
+      ...plan,
+      tasks: [
+        ...plan.tasks,
+        {
+          id: crypto.randomUUID(),
+          name: "New task",
+          parentId: null,
+          order: plan.tasks.length
+            ? Math.max(...plan.tasks.map((t) => t.order)) + 1
+            : 0,
+          mode: "auto",
+          duration: 1,
+          manualStart: null,
+          manualFinish: null,
+          predecessors: [],
+          isNew: true,
+        },
+      ],
+    });
+  }
+  function move(task: ScheduleTask, direction: -1 | 1) {
+    attempt(() => commit(moveSibling(plan, task.id, direction)));
+  }
+  function indent(task: ScheduleTask) {
+    attempt(() => commit(indentTask(plan, task.id)));
+  }
+  function outdent(task: ScheduleTask) {
+    attempt(() => commit(outdentTask(plan, task.id)));
+  }
+  function remove(task: ScheduleTask) {
+    const ids = descendants(plan.tasks, task.id);
+    if (
+      !window.confirm(
+        `Remove ${ids.size} task(s) from this project when applied? Existing tasks and their comments will remain in PMFlow.`,
+      )
+    )
+      return;
+    commit({
+      ...plan,
+      tasks: plan.tasks
+        .filter((t) => !ids.has(t.id))
+        .map((t) => ({
+          ...t,
+          predecessors: t.predecessors.filter((d) => !ids.has(d.taskId)),
+        })),
+    });
+  }
+  function duration(task: ScheduleTask, value: string) {
+    const duration = value.trim() ? Number(value) : NaN;
+    const patch: Partial<ScheduleTask> = { duration };
+    if (
+      task.mode === "manual" &&
+      task.manualStart &&
+      Number.isFinite(duration) &&
+      duration >= 0
+    ) {
+      const cal = workingCalendar(
+        plan.start ?? task.manualStart.slice(0, 10),
+        plan.calendar.holidays,
+      );
+      patch.manualFinish =
+        duration === 0
+          ? task.manualStart
+          : cal.at(
+              cal.offset(task.manualStart) + Math.round(duration * 480),
+              true,
+            );
+    }
+    change(task.id, patch);
+  }
+  function manualDate(task: ScheduleTask, value: string, finish: boolean) {
+    const from = finish ? task.manualStart : value,
+      to = finish ? value : task.manualFinish;
+    if (!from || !to) return;
+    const cal = workingCalendar(
+      plan.start ?? from.slice(0, 10),
+      plan.calendar.holidays,
+    );
+    change(task.id, {
+      manualStart: from,
+      manualFinish: to,
+      duration:
+        from === to
+          ? 0
+          : Math.max(1 / 480, (cal.offset(to) - cal.offset(from)) / 480),
+    });
+  }
+  function acceptSnapshot(next: ScheduleSnapshot) {
+    setSnapshot(next);
+    setPlan(next.plan);
+    planRef.current = next.plan;
+    setBaseRevision(next.revision);
+    baseRef.current = next.revision;
+    revision.current = 0;
+    saved.current = JSON.stringify(next.plan);
+    history.current = [];
+    setHistoryCount(0);
+    setError("");
+    setComparison(null);
+    blocked.current = false;
+    setSaveStatus("All changes applied");
+  }
+  async function apply() {
+    setBusy(true);
+    try {
+      if (!(await saveLatest())) return;
+      const response = await applyScheduleDraft(
+        planRef.current,
+        baseRef.current,
+        revision.current,
+        acknowledged,
+      );
+      if (!response.ok) {
+        setError(response.error);
+        const latest = await loadProjectSchedule(planRef.current.projectId);
+        if (latest.ok) setSnapshot(latest.data.snapshot);
+        setConfirmation(null);
+        return;
+      }
+      acceptSnapshot(response.data);
+      setConfirmation(null);
+      startTransition(() => router.refresh());
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function discard() {
+    setBusy(true);
+    try {
+      if (inFlight.current) await inFlight.current;
+      const response = await discardScheduleDraft(
+        plan.projectId,
+        revision.current,
+      );
+      if (!response.ok) {
+        setError(response.error);
+        return;
+      }
+      const loaded = await loadProjectSchedule(plan.projectId);
+      if (!loaded.ok) {
+        setError(loaded.error);
+        return;
+      }
+      acceptSnapshot(loaded.data.snapshot);
+      setConfirmation(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function previewImport(raw: unknown, asTemplate: boolean) {
+    try {
+      setImported(
+        importSchedule(raw, plan, asTemplate, () => crypto.randomUUID()),
+      );
+    } catch (error) {
+      setImported(null);
+      setError(
+        error instanceof Error ? error.message : "Invalid schedule import.",
+      );
+    }
+  }
+  async function recoverSavedDraft() {
+    if (
+      !window.confirm(
+        "Reload your saved private draft? Export first if you want to keep local edits.",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      if (inFlight.current) await inFlight.current;
+      const loaded = await loadProjectSchedule(plan.projectId);
+      if (!loaded.ok) {
+        setError(loaded.error);
+        return;
+      }
+      acceptSnapshot(loaded.data.snapshot);
+      if (loaded.data.draft) {
+        const draft = loaded.data.draft;
+        setPlan(draft.plan);
+        planRef.current = draft.plan;
+        setBaseRevision(draft.baseRevision);
+        baseRef.current = draft.baseRevision;
+        revision.current = draft.draftRevision;
+        saved.current = JSON.stringify(draft.plan);
+        setSaveStatus("Private draft recovered");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  const readOnly = busy || snapshot.archived;
+  if (!ready) return <PageSkeleton variant="cards" />;
+  const scheduledById = new Map(result.schedule?.tasks.map((t) => [t.id, t]));
+  return (
+    <div
+      className="flex h-full min-w-0 flex-col overflow-hidden"
+      aria-label="Project schedule"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">Project / Schedule</p>
+          <h1 className="truncate text-xl font-semibold">
+            {snapshot.projectName}
+          </h1>
+          <p className="text-xs text-muted-foreground" role="status">
+            {saveStatus} · {plan.tasks.length} tasks
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={readOnly || !historyCount}
+            onClick={() => {
+              const previous = history.current.pop();
+              if (previous) {
+                setPlan(previous);
+                setHistoryCount(history.current.length);
+                setAcknowledged(false);
+              }
+            }}
+          >
+            <Undo2 className="size-4" />
+            Undo
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => download(plan)}>
+            <Download className="size-4" />
+            Export JSON
+          </Button>
+          <label className="inline-flex cursor-pointer items-center rounded-md border border-border px-3 text-xs">
+            Import JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              aria-label="Import schedule JSON"
+              disabled={readOnly}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                attempt(() => {
+                  if (file.size > 500000)
+                    throw new Error("Schedule JSON must be at most 500 KB.");
+                });
+                if (file.size > 500000) return;
+                try {
+                  const raw = JSON.parse(await file.text());
+                  setImportText(raw);
+                  const foreign =
+                    (raw as { projectId?: string }).projectId !==
+                    plan.projectId;
+                  setTemplate(foreign);
+                  previewImport(raw, foreign);
+                } catch {
+                  setError("Unable to read schedule JSON.");
+                }
+              }}
+            />
+          </label>
+          {error && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={readOnly}
+              onClick={() => void recoverSavedDraft()}
+            >
+              Reload saved draft
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={readOnly || !dirty}
+            onClick={() => setConfirmation("discard")}
+          >
+            Discard draft
+          </Button>
+          <Button
+            size="sm"
+            disabled={readOnly || !dirty || !result.schedule || stale}
+            onClick={() => setConfirmation("apply")}
+          >
+            Apply schedule
+          </Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs sm:px-6">
+        <label>
+          Project start
+          <Input
+            type="date"
+            aria-label="Project start"
+            className="mt-1 w-40"
+            value={plan.start ?? ""}
+            disabled={readOnly}
+            onChange={(e) => commit({ ...plan, start: e.target.value || null })}
+          />
+        </label>
+        <label className="min-w-40 flex-1">
+          Holidays (YYYY-MM-DD, comma separated)
+          <Cell
+            value={plan.calendar.holidays.join(", ")}
+            label="Project holidays"
+            disabled={readOnly}
+            onCommit={(value) =>
+              commit({
+                ...plan,
+                calendar: {
+                  holidays: value
+                    .split(",")
+                    .map((v) => v.trim())
+                    .filter(Boolean),
+                },
+              })
+            }
+          />
+        </label>
+        <p className="text-muted-foreground">
+          Mon–Fri · 8 hours/day
+          <br />
+          Target: {snapshot.targetDate ?? "Not set"} · Forecast:{" "}
+          {result.schedule?.finishDate?.slice(0, 10) ?? "—"}
+        </p>
+        <label className="flex items-center gap-2 pb-2">
+          <input
+            type="checkbox"
+            checked={critical}
+            disabled={!result.schedule?.cpmAvailable}
+            onChange={(e) => setCritical(e.target.checked)}
+          />
+          Critical path
+        </label>
+        <label>
+          Timeline scale
+          <NativeSelect
+            aria-label="Timeline scale"
+            value={timelineView}
+            onChange={(e) => {
+              setTimelineView(e.target.value as TimelineView);
+              setTimelineOffset(0);
+            }}
+          >
+            <option value="days">30 days</option>
+            <option value="weeks">12 weeks</option>
+            <option value="months">3 months</option>
+          </NativeSelect>
+        </label>
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label="Timeline navigation"
+        >
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label="Previous timeline window"
+            disabled={!plan.start}
+            onClick={() => setTimelineOffset((value) => value - 1)}
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label="Reset timeline to project start"
+            disabled={!plan.start || timelineOffset === 0}
+            onClick={() => setTimelineOffset(0)}
+          >
+            Project start
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label="Next timeline window"
+            disabled={!plan.start}
+            onClick={() => setTimelineOffset((value) => value + 1)}
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+          <p
+            className="px-2 text-muted-foreground"
+            aria-live="polite"
+            aria-label="Visible timeline range"
+          >
+            {plan.start
+              ? `${timeline.start} – ${timelineLastDate(timeline)}`
+              : "Choose a project start"}
+          </p>
+        </div>
+      </div>
+      {snapshot.archived && (
+        <p className="px-4 py-2 text-sm">
+          Archived team: schedule is read-only.
+        </p>
+      )}
+      {(error || result.error) && (
+        <p
+          role="alert"
+          className="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+        >
+          {error || result.error} Shared tasks have not been changed.
+        </p>
+      )}
+      {stale && (
+        <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm">
+          The project changed after this draft began. Export or compare before
+          discarding and reloading.
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              const response = await loadProjectSchedule(plan.projectId);
+              if (response.ok) setComparison(response.data.snapshot);
+              else setError(response.error);
+            }}
+          >
+            Compare current
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setConfirmation("discard")}
+          >
+            Discard and reload
+          </Button>
+        </div>
+      )}
+      {warnings.length > 0 && (
+        <details className="border-b border-border px-4 py-2 text-sm">
+          <summary>
+            {warnings.length} scheduling warning(s)
+            {!result.schedule?.cpmAvailable ? " · CPM unavailable" : ""}
+          </summary>
+          <ul className="list-disc space-y-1 pl-5">
+            {warnings.map((w, i) => (
+              <li key={i}>{w.message}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {snapshot.targetDate &&
+        result.schedule?.finishDate &&
+        result.schedule.finishDate.slice(0, 10) > snapshot.targetDate && (
+          <p className="border-b border-border px-4 py-2 text-sm text-amber-600 dark:text-amber-400">
+            Forecast exceeds the committed target. The target date is unchanged.
+          </p>
+        )}
+      <div
+        className="workspace-scroll min-h-0 min-w-0 flex-1 overflow-auto"
+        aria-label="Schedule grid and timeline"
+        data-horizontal-scroll
+        tabIndex={0}
+      >
+        <div className="flex min-w-full items-start">
+          <div className="w-[min(760px,65vw)] min-w-[360px] shrink-0 overflow-x-auto">
+            <table
+              className="w-[1120px] shrink-0 table-fixed border-collapse text-left text-xs"
+              aria-label="Schedule task grid"
+            >
+              <colgroup>
+                <col className="w-12" />
+                <col className="w-72" />
+                <col className="w-24" />
+                <col className="w-20" />
+                <col className="w-36" />
+                <col className="w-48" />
+                <col className="w-48" />
+                <col className="w-44" />
+              </colgroup>
+              <thead className="sticky top-0 z-10 h-12 bg-card">
+                <tr>
+                  {[
+                    "#",
+                    "WBS / Task name",
+                    "Mode",
+                    "Days",
+                    "Predecessors",
+                    "Start",
+                    "Finish",
+                    "Structure",
+                  ].map((label) => (
+                    <th
+                      key={label}
+                      className="border-b border-r border-border px-2 font-medium"
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((row) => {
+                  const task = row.task,
+                    calculated = scheduledById.get(task.id);
+                  return (
+                    <tr
+                      key={task.id}
+                      className="h-12 border-b border-border"
+                      data-task-id={task.id}
+                    >
+                      <td className="px-2 text-muted-foreground">{row.row}</td>
+                      <td>
+                        <div
+                          className="flex items-center"
+                          style={{ paddingLeft: Math.min(row.depth, 12) * 12 }}
+                        >
+                          {row.summary ? (
+                            <button
+                              aria-label={`${collapsed.has(task.id) ? "Expand" : "Collapse"} ${task.name}`}
+                              className="shrink-0 p-1"
+                              onClick={() =>
+                                setCollapsed((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(task.id)) next.delete(task.id);
+                                  else next.add(task.id);
+                                  return next;
+                                })
+                              }
+                            >
+                              {collapsed.has(task.id) ? (
+                                <ChevronRight className="size-3" />
+                              ) : (
+                                <ChevronDown className="size-3" />
+                              )}
+                            </button>
+                          ) : (
+                            <span className="w-5 shrink-0" />
+                          )}
+                          <span className="shrink-0 text-[10px] text-muted-foreground">
+                            {row.wbs}
+                          </span>
+                          <Cell
+                            label={`Task name ${row.row}`}
+                            value={task.name}
+                            disabled={readOnly}
+                            onCommit={(name) => change(task.id, { name })}
+                          />
+                        </div>
+                      </td>
+                      <td className="px-1">
+                        {row.summary ? (
+                          <span className="text-muted-foreground">Summary</span>
+                        ) : (
+                          <select
+                            aria-label={`Scheduling mode ${row.row}`}
+                            className="w-full rounded border border-border bg-background p-1"
+                            value={task.mode}
+                            disabled={readOnly}
+                            onChange={(e) =>
+                              attempt(() => {
+                                if (e.target.value === "manual") {
+                                  if (!calculated)
+                                    throw new Error(
+                                      "Choose a project start first.",
+                                    );
+                                  change(task.id, {
+                                    mode: "manual",
+                                    manualStart: calculated.startDate,
+                                    manualFinish: calculated.finishDate,
+                                  });
+                                } else
+                                  change(task.id, {
+                                    mode: "auto",
+                                    duration:
+                                      calculated?.duration ?? task.duration,
+                                  });
+                              })
+                            }
+                          >
+                            <option value="auto">Auto</option>
+                            <option value="manual">Manual</option>
+                          </select>
+                        )}
+                      </td>
+                      <td>
+                        {row.summary ? (
+                          <span className="px-2">
+                            {calculated?.duration ?? "—"}
+                          </span>
+                        ) : (
+                          <Cell
+                            label={`Duration ${row.row}`}
+                            value={String(
+                              task.mode === "manual"
+                                ? (calculated?.duration ?? task.duration)
+                                : task.duration,
+                            )}
+                            type="number"
+                            disabled={readOnly}
+                            onCommit={(v) => attempt(() => duration(task, v))}
+                          />
+                        )}
+                      </td>
+                      <td>
+                        <Cell
+                          label={`Predecessors ${row.row}`}
+                          value={formatPredecessors(task, order)}
+                          disabled={readOnly || row.summary}
+                          onCommit={(v) =>
+                            attempt(() =>
+                              change(task.id, {
+                                predecessors: parsePredecessors(v, order),
+                              }),
+                            )
+                          }
+                        />
+                      </td>
+                      <td>
+                        {!row.summary && task.mode === "manual" ? (
+                          <Cell
+                            type="datetime-local"
+                            label={`Start ${row.row}`}
+                            value={task.manualStart ?? ""}
+                            disabled={readOnly}
+                            onCommit={(v) =>
+                              attempt(() => manualDate(task, v, false))
+                            }
+                          />
+                        ) : (
+                          <span className="px-2">
+                            {calculated?.startDate.replace("T", " ") ?? "—"}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        {!row.summary && task.mode === "manual" ? (
+                          <Cell
+                            type="datetime-local"
+                            label={`Finish ${row.row}`}
+                            value={task.manualFinish ?? ""}
+                            disabled={readOnly}
+                            onCommit={(v) =>
+                              attempt(() => manualDate(task, v, true))
+                            }
+                          />
+                        ) : (
+                          <span className="px-2">
+                            {calculated?.finishDate.replace("T", " ") ?? "—"}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="flex">
+                          {[
+                            {
+                              label: "Indent",
+                              icon: IndentIncrease,
+                              action: () => indent(task),
+                            },
+                            {
+                              label: "Outdent",
+                              icon: IndentDecrease,
+                              action: () => outdent(task),
+                            },
+                            {
+                              label: "Move up",
+                              icon: ArrowUp,
+                              action: () => move(task, -1),
+                            },
+                            {
+                              label: "Move down",
+                              icon: ArrowDown,
+                              action: () => move(task, 1),
+                            },
+                            {
+                              label: "Remove",
+                              icon: Trash2,
+                              action: () => remove(task),
+                            },
+                          ].map(({ label, icon: Icon, action }) => (
+                            <button
+                              key={label}
+                              className="rounded p-1.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"
+                              title={label}
+                              aria-label={`${label} task ${row.row}`}
+                              disabled={readOnly}
+                              onClick={action}
+                            >
+                              <Icon className="size-3.5" />
+                            </button>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {result.schedule && (
+            <Gantt
+              schedule={result.schedule}
+              visible={visible.map((r) => r.task.id)}
+              critical={critical}
+              window={timeline}
+              plan={plan}
+            />
+          )}
+        </div>
+        {!plan.tasks.length && (
+          <p className="p-6 text-sm text-muted-foreground">
+            Draft your WBS by adding tasks, then indent them under phases.
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={readOnly || plan.tasks.length >= 1000}
+          onClick={newTask}
+        >
+          <Plus className="size-4" />
+          Add task
+        </Button>
+        <span className="text-muted-foreground">
+          Enter commits · Escape cancels · 2FS+1d · Duration 0 = milestone ·
+          Apply publishes to existing tasks
+        </span>
+      </div>
+      <Dialog
+        open={confirmation !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) setConfirmation(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {confirmation === "apply"
+                ? "Apply schedule to project?"
+                : "Discard your private draft?"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmation === "apply"
+                ? `${plan.tasks.filter((t) => t.isNew).length} new tasks, ${changed} updated tasks, ${removed.length} tasks unlinked. Existing task comments and execution status are preserved.`
+                : "Your unapplied edits will be removed and the latest shared project schedule loaded."}
+            </DialogDescription>
+          </DialogHeader>
+          {confirmation === "apply" && warnings.length > 0 && (
+            <label className="flex gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={acknowledged}
+                onChange={(e) => setAcknowledged(e.target.checked)}
+              />
+              I acknowledge the scheduling warnings and want to preserve fixed
+              dates.
+            </label>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirmation(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={
+                busy ||
+                (confirmation === "apply" &&
+                  warnings.length > 0 &&
+                  !acknowledged)
+              }
+              onClick={() =>
+                void (confirmation === "apply" ? apply() : discard())
+              }
+            >
+              {busy
+                ? "Saving…"
+                : confirmation === "apply"
+                  ? "Apply changes"
+                  : "Discard and reload"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={imported !== null}
+        onOpenChange={(open) => {
+          if (!open) setImported(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Preview schedule import</DialogTitle>
+            <DialogDescription>
+              Review this import before replacing draft data. Shared tasks
+              change only after Apply.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={template}
+              onChange={(e) => {
+                setTemplate(e.target.checked);
+                previewImport(importText, e.target.checked);
+              }}
+            />
+            Import as template (create new tasks)
+          </label>
+          <p className="text-sm">
+            Result: {imported?.tasks.length} tasks.{" "}
+            {template
+              ? "Adds new tasks with remapped links."
+              : "Updates matching IDs and retains additional current tasks."}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImported(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={readOnly}
+              onClick={() => {
+                if (imported) commit(imported);
+                setImported(null);
+              }}
+            >
+              Replace draft with preview
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={comparison !== null}
+        onOpenChange={(open) => {
+          if (!open) setComparison(null);
+        }}
+      >
+        <DialogContent className="max-h-[80dvh] overflow-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Compare with current project</DialogTitle>
+            <DialogDescription>
+              Your draft remains available. Export it before discarding.
+            </DialogDescription>
+          </DialogHeader>
+          <table className="text-left text-xs">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Your draft</th>
+                <th>Current project</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ...new Set(
+                  [...plan.tasks, ...(comparison?.plan.tasks ?? [])].map(
+                    (t) => t.id,
+                  ),
+                ),
+              ].map((id) => {
+                const a = plan.tasks.find((t) => t.id === id),
+                  b = comparison?.plan.tasks.find((t) => t.id === id);
+                return (
+                  <tr key={id} className="border-t border-border">
+                    <td className="p-2">{a?.name ?? b?.name}</td>
+                    <td className="p-2">
+                      {a
+                        ? `${a.duration}d · ${a.mode} · ${a.manualStart ?? "Calculated"}`
+                        : "Removed"}
+                    </td>
+                    <td className="p-2">
+                      {b
+                        ? `${b.duration}d · ${b.mode} · ${b.manualStart ?? "Calculated"}`
+                        : "Missing"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <Button onClick={() => download(plan)}>Export my draft</Button>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

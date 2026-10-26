@@ -108,6 +108,8 @@ export async function planningContext(
           targetDate: "",
           plannedStart: null,
           createdAt: new Date(0),
+          scheduleRevision: 0,
+          scheduleCalendar: null,
           linearId: null,
           searchVector: "",
         });

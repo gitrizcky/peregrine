@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Project, ProjectStatus } from "@peregrine/types";
 import { Archive, CalendarDays, FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -45,6 +47,8 @@ const statusTone: Record<ProjectStatus, string> = {
 
 export function ProjectOverview({ teamId }: { teamId: string }) {
   const ready = useWorkspaceReady();
+  const router=useRouter();
+  const workspaceSlug=useWorkspaceStore(state=>state.workspace.slug);
   const projects = useWorkspaceStore((state) => state.projects);
   const issues = useWorkspaceStore((state) => state.issues);
   const statuses = useWorkspaceStore((state) => state.statuses);
@@ -80,9 +84,10 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                 description="Create a project for this team."
                 teamId={teamId}
                 leadId={users[0]?.id ?? ""}
-                onSubmit={async (project) => {
-                  await createProject(project);
+                onSubmit={async (project, openSchedule) => {
+                  const created=await createProject(project);
                   setCreateOpen(false);
+                  if(openSchedule) router.push(`/${workspaceSlug}/team/${teamId}/projects/${created.id}/schedule`);
                 }}
               />
             )}
@@ -127,6 +132,8 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
                   onUpdate={(patch) => updateProject(project.id, patch)}
                 />
               </div>
+
+              <Button asChild variant="outline" size="sm" className="mt-4 self-start"><Link href={`/${workspaceSlug}/team/${teamId}/projects/${project.id}/schedule`}>Schedule</Link></Button>
 
               <dl className="mt-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
                 <div className="min-w-0">
@@ -292,7 +299,7 @@ function ProjectDialogContent({
 }: {
   description: string;
   leadId: string;
-  onSubmit: (project: ProjectFormValues) => Promise<void>;
+  onSubmit: (project: ProjectFormValues, openSchedule?: boolean) => Promise<void>;
   project?: Project;
   teamId: string;
   title: string;
@@ -308,7 +315,7 @@ function ProjectDialogContent({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  async function submit() {
+  async function submit(openSchedule=false) {
     if (!name.trim() || !selectedLeadId) {
       return;
     }
@@ -324,7 +331,7 @@ function ProjectDialogContent({
       status,
       leadId: selectedLeadId,
       targetDate: targetDate || null,
-    }); } catch { setError("Unable to save project. Check the dates and try again."); } finally { setPending(false); }
+    }, openSchedule); } catch { setError("Unable to save project. Check the dates and try again."); } finally { setPending(false); }
   }
 
   return (
@@ -382,6 +389,7 @@ function ProjectDialogContent({
               Cancel
             </Button>
           </DialogClose>
+          {!project && <Button type="button" variant="outline" disabled={pending || !name.trim()} onClick={()=>void submit(true)}>Create and draft WBS</Button>}
           <Button type="submit" disabled={pending || !name.trim()}>
             Save project
           </Button>

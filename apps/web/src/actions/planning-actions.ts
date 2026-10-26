@@ -9,6 +9,7 @@ import {
 } from "@peregrine/database/schema";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { updateIssueAction, updateProjectAction } from "./workspace-actions";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 export async function saveSchedule(
@@ -33,23 +34,27 @@ export async function saveSchedule(
     if (kind === "cycle" && !end) throw new Error("An end date is required.");
     if (kind === "cycle" && !start)
       throw new Error("A sprint start date is required.");
-    if (kind === "task")
-      await db
-        .update(issues)
-        .set({ plannedStart: start, dueDate: end })
-        .where(eq(issues.id, id));
-    else if (kind === "project")
-      await db
-        .update(projects)
-        .set({ plannedStart: start, targetDate: end })
-        .where(eq(projects.id, id));
-    else
+    let dates = { start, end };
+    if (kind === "task") {
+      const task = await updateIssueAction(id, {
+        plannedStart: start,
+        dueDate: end,
+      });
+      dates = { start: task.plannedStart ?? null, end: task.dueDate };
+    } else if (kind === "project") {
+      const project = await updateProjectAction(id, {
+        plannedStart: start,
+        targetDate: end,
+      });
+      dates = { start: project.plannedStart, end: project.targetDate };
+    } else {
       await db
         .update(cycles)
         .set({ startsAt: start!, endsAt: end! })
         .where(eq(cycles.id, id));
+    }
     revalidatePath("/", "layout");
-    return { ok: true as const };
+    return { ok: true as const, ...dates };
   } catch (error) {
     return {
       ok: false as const,

@@ -11,6 +11,7 @@ import {
   commentMentions,
   notificationOutbox,
   apiIdempotency,
+  taskSchedules,
 } from "@peregrine/database/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
@@ -22,6 +23,7 @@ import {
   type TaskPatch,
 } from "@peregrine/types/mobile";
 import { ServiceError } from "./errors";
+import { lockScheduleTeam, recalculateProjects, seedScheduleTask } from "../scheduling";
 type Db = ReturnType<typeof getDb>;
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Connection = Db | Transaction;
@@ -148,21 +150,19 @@ async function validateReferences(
       .select()
       .from(issues)
       .where(eq(issues.id, patch.parentId));
-    if (
-      !parent ||
-      parent.teamId !== teamId ||
-      parent.parentId ||
-      parent.id === current?.id
-    )
+    if (!parent || parent.teamId !== teamId || parent.id === current?.id)
       invalid();
-    if (current) {
-      const [child] = await tx
-        .select({ id: issues.id })
-        .from(issues)
-        .where(eq(issues.parentId, current.id))
-        .limit(1);
-      if (child) invalid();
+    const ancestors = new Set(current ? [current.id] : []);
+    let ancestor: typeof parent | undefined = parent;
+    while (ancestor) {
+      if (ancestors.has(ancestor.id)) invalid();
+      ancestors.add(ancestor.id);
+      if (!ancestor.parentId) break;
+      const [next] = await tx.select().from(issues).where(eq(issues.id, ancestor.parentId));
+      ancestor = next;
     }
+    if (parent.projectId !== (patch.projectId === undefined ? current?.projectId ?? null : patch.projectId))
+      throw new ServiceError(400, "INVALID_PARENT", "Parent and child must belong to the same project. Detach the parent before moving this task.");
   }
   const start =
     patch.plannedStart === undefined
@@ -207,9 +207,11 @@ export async function createTaskTx(
   tx: Transaction,
   actor: string,
   input: TaskCreate,
-  options: { notifyAssignees?: boolean } = {},
+  options: { notifyAssignees?: boolean; recalculate?: boolean } = {},
 ) {
   const data = taskCreateSchema.parse(input);
+  await teamAccess(actor, data.teamId, tx);
+  await lockScheduleTeam(tx, data.teamId);
   await validateReferences(tx, actor, data.teamId, data);
   const [team] = await tx
     .select()
@@ -231,22 +233,54 @@ export async function createTaskTx(
     })
     .returning();
   if (options.notifyAssignees !== false) await enqueueAssignments(tx, actor, issue);
-  return serializeTask(issue);
+  if(options.recalculate!==false) await recalculateProjects(tx, actor, [issue.projectId]);
+  const [persisted] = await tx.select().from(issues).where(eq(issues.id,issue.id));
+  return serializeTask(persisted);
 }
 export async function updateTaskTx(
   tx: Transaction,
   actor: string,
   id: string,
   input: TaskPatch,
+  options: { recalculate?: boolean } = {},
 ) {
   const patch = taskPatchSchema.parse(input);
-  await taskAccess(actor, id, tx);
+  const accessible = await taskAccess(actor, id, tx);
+  await lockScheduleTeam(tx, accessible.teamId);
   const [current] = await tx
     .select()
     .from(issues)
     .where(eq(issues.id, id))
     .for("update");
   await validateReferences(tx, actor, current.teamId, patch, current);
+  if (patch.projectId !== undefined && patch.projectId !== current.projectId) {
+    if (current.parentId && patch.parentId !== null) {
+      const [parent] = await tx.select().from(issues).where(eq(issues.id,current.parentId));
+      if (parent && parent.projectId !== patch.projectId) throw new ServiceError(400,"INVALID_PARENT","Detach this task from its parent before moving it to another project.");
+    }
+    const descendants = new Set<string>([id]);
+    let frontier = [id];
+    while (frontier.length) {
+      const children = await tx.select({id:issues.id,teamId:issues.teamId,projectId:issues.projectId}).from(issues).where(inArray(issues.parentId,frontier));
+      if(children.some(child=>child.teamId!==current.teamId||child.projectId!==current.projectId)) throw new ServiceError(400,"INVALID_HIERARCHY","This subtree has children outside its project. Detach them explicitly before moving it.");
+      frontier = children.map(t=>t.id).filter(child=>!descendants.has(child));
+      frontier.forEach(child=>descendants.add(child));
+    }
+    const childIds = [...descendants].filter(child=>child!==id);
+    if (childIds.length) await tx.update(issues).set({projectId:patch.projectId}).where(inArray(issues.id,childIds));
+  }
+  if ((patch.plannedStart !== undefined || patch.dueDate !== undefined) && current.projectId) {
+    const [project] = await tx.select().from(projects).where(eq(projects.id,current.projectId));
+    if (project.scheduleCalendar) {
+      const [child] = await tx.select({id:issues.id}).from(issues).where(eq(issues.parentId,id)).limit(1);
+      if (child) throw new ServiceError(400,"SUMMARY_DATES","Summary dates are calculated from children. Edit the child tasks instead.");
+      const [metadata] = await tx.select().from(taskSchedules).where(eq(taskSchedules.issueId,id));
+      if (metadata) {
+        const seeded = seedScheduleTask({...current,...patch},metadata.position,project.plannedStart,project.scheduleCalendar.holidays);
+        await tx.update(taskSchedules).set({mode:seeded.mode,manualStart:seeded.manualStart,manualFinish:seeded.manualFinish,durationMinutes:Math.round(seeded.duration*480)}).where(eq(taskSchedules.issueId,id));
+      }
+    }
+  }
   const [issue] = await tx
     .update(issues)
     .set({ ...patch, ...assignees(patch) })
@@ -258,7 +292,9 @@ export async function updateTaskTx(
     issue,
     serializeTask(current).assigneeIds,
   );
-  return serializeTask(issue);
+  if(options.recalculate!==false && ["title","parentId","projectId","plannedStart","dueDate"].some(key=>key in patch)) await recalculateProjects(tx, actor, [current.projectId, issue.projectId]);
+  const [persisted] = await tx.select().from(issues).where(eq(issues.id,id));
+  return serializeTask(persisted);
 }
 export async function commentTx(
   tx: Transaction,

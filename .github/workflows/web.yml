@@ -1,10 +1,10 @@
 name: Web
 on:
   pull_request:
-    paths: ["apps/web/**", "packages/database/**", "packages/types/**", "scripts/**", "tests/tooling/**", "package.json", "package-lock.json", "turbo.json", "drizzle.config.ts", "render.yaml", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/web.yml"]
+    paths: ["apps/web/**", "packages/scheduling/**", "packages/database/**", "packages/types/**", "scripts/**", "tests/tooling/**", "tests/e2e/**", "package.json", "package-lock.json", "turbo.json", "drizzle.config.ts", "render.yaml", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/web.yml"]
   push:
     branches: [main]
-    paths: ["apps/web/**", "packages/database/**", "packages/types/**", "scripts/**", "tests/tooling/**", "package.json", "package-lock.json", "turbo.json", "drizzle.config.ts", "render.yaml", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/web.yml"]
+    paths: ["apps/web/**", "packages/scheduling/**", "packages/database/**", "packages/types/**", "scripts/**", "tests/tooling/**", "tests/e2e/**", "package.json", "package-lock.json", "turbo.json", "drizzle.config.ts", "render.yaml", ".gitignore", ".github/workflows/app-checks.yml", ".github/workflows/web.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,3 +14,48 @@ jobs:
     with:
       target: web
       workspace: "@peregrine/web"
+  scheduling-and-browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: peregrine
+          POSTGRES_PASSWORD: peregrine
+          POSTGRES_DB: peregrine_e2e
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SCHEDULE_TEST_DATABASE_URL: postgres://peregrine:peregrine@localhost:5433/peregrine_e2e
+      E2E_DATABASE_URL: postgres://peregrine:peregrine@localhost:5433/peregrine_e2e
+      E2E_WEBPACK: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations to the disposable database
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ env.SCHEDULE_TEST_DATABASE_URL }}
+      - name: Test scheduling engine, transactions, and populated migrations
+        run: |
+          npm run test --workspace @peregrine/scheduling
+          npm run test --workspace @peregrine/web -- src/lib/server/scheduling.integration.test.ts src/lib/server/scheduling-migration.integration.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Run production-built browser regression suite
+        run: npm run e2e -- --workers=1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-browser-failures
+          path: test-results/playwright
+          retention-days: 7

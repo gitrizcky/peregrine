@@ -4,7 +4,7 @@ Peregrine keeps one npm workspace repository and one lockfile. Each app gets a p
 
 | App | Included shared packages | Output |
 | --- | --- | --- |
-| `apps/web` | `database`, `types` | Next.js standalone server with static/public assets |
+| `apps/web` | `database`, `types`, `scheduling` | Next.js standalone server with static/public assets |
 | `apps/mobile` | `api-client`, `types` | Expo Android JavaScript export |
 | `apps/notification-worker` | `database`, `types` | Typechecked worker, started with tsx |
 
@@ -16,6 +16,7 @@ Run `npm run check:boundaries`. Root `npm run lint`, the deployment build script
 
 - Apps cannot import another app's source or declare another app as a dependency.
 - Cross-workspace imports must use declared `@peregrine/*` package exports. Relative imports cannot leave their workspace.
+- `scheduling` contains pure calendar, WBS, dependency, CPM, and import rules and depends only on `types`. It is available to the web client and server.
 - `types` has no internal package dependencies; `api-client` can depend on `types`; `database` can depend on `types`.
 - `types` and `api-client` stay platform-independent: no Next.js, Expo, React, Node builtins, database code, or direct `process.env` configuration. Pass configuration into the API client.
 - The web app cannot import native platform modules. The mobile app cannot import Next.js, database drivers, or Node builtins in its application source. The database and worker cannot depend on UI frameworks.

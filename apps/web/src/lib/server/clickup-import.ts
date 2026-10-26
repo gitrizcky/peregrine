@@ -5,6 +5,7 @@ import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { previewClickUp, MAX_IMPORT_BYTES } from "@/lib/import/clickup";
 import { importedDescriptionHtml, legacyImportedDescriptionCandidates } from "@/lib/import/clickup-content";
+import { recalculateProjects } from "./scheduling";
 import { createTaskTx, type Transaction } from "./mobile/tasks";
 export class ImportError extends Error {}
 export const importRequest = z.object({
@@ -121,7 +122,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const assigneeIds = [...new Set(row.assignees.map(name=>request.assigneeMap[name]).filter((id): id is string => !!id))];
       const description = importedDescriptionHtml(row);
       if (description.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
-      const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, statusId: statusIds.get(row.status)!, priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { notifyAssignees: false });
+      const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, statusId: statusIds.get(row.status)!, priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { notifyAssignees: false, recalculate: false });
       created.set(row.externalId, task.id);
       if (row.createdAt) await tx.update(issues).set({ createdAt: new Date(row.createdAt) }).where(eq(issues.id, task.id));
       await tx.insert(clickupImportTasks).values({ teamId: team.id, externalId: row.externalId, issueId: task.id, sourceUrl: row.sourceUrl, importedBy: actor });
@@ -130,6 +131,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       if (row.documents.length) await tx.insert(attachments).values(row.documents.map(doc=>({ issueId: task.id, type: "onedrive" as const, name: doc.name, url: doc.url })));
       if (row.comments.length) await tx.insert(comments).values(row.comments.map(comment=>({ issueId: task.id, userId: actor, body: comment.body, ...(comment.createdAt ? {createdAt:new Date(comment.createdAt)} : {}) })));
     }
+    await recalculateProjects(tx,actor,[request.projectId === "lists" ? null : request.projectId,...projectIds.values()]);
     return { ...summary, rows: [] };
   });
 }

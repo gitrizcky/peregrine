@@ -266,6 +266,10 @@ Summary:
 3. Deploy the Next.js app.
 4. Smoke check login, tasks, board, projects, cycles, settings, and search.
 
+## Project scheduling
+
+Project Schedule adds nested WBS drafting, manual/automatic dates, working calendars, dependencies, Gantt, and private drafts applied to existing tasks. Run migration `0012_project_scheduling.sql` before deploying. See [scheduling behavior, JSON format, limits, and verification](docs/SCHEDULING.md).
+
 ## Android companion
 
 The Expo/React Native companion is in `apps/mobile`, with versioned API endpoints in the existing web server and an independent notification worker. See [Android setup, API contract, and release runbook](docs/ANDROID.md) for migration, development, credential, offline-cache, and verification instructions. A physical-device push check and signed EAS build are required before pilot distribution.

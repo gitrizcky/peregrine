@@ -10,11 +10,12 @@ const option = name => {
 const root = resolve(option("--root") || join(dirname(fileURLToPath(import.meta.url)), ".."));
 const require = createRequire(join(resolve(option("--tools") || root), "package.json"));
 const ts = require("typescript");
-const portable = new Set(["@peregrine/types", "@peregrine/api-client"]);
+const portable = new Set(["@peregrine/types", "@peregrine/api-client", "@peregrine/scheduling"]);
 const allowed = {
-  "@peregrine/web": ["@peregrine/types", "@peregrine/api-client", "@peregrine/database"],
+  "@peregrine/web": ["@peregrine/scheduling", "@peregrine/types", "@peregrine/api-client", "@peregrine/database"],
   "@peregrine/mobile": ["@peregrine/types", "@peregrine/api-client"],
   "@peregrine/notification-worker": ["@peregrine/types", "@peregrine/database"],
+  "@peregrine/scheduling": ["@peregrine/types"],
   "@peregrine/types": [],
   "@peregrine/api-client": ["@peregrine/types"],
   "@peregrine/database": ["@peregrine/types"],

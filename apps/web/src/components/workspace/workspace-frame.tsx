@@ -26,6 +26,7 @@ export function WorkspaceFrame({
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = usePathname();
+  const mutationError=useWorkspaceStore(state=>state.mutationError);
   const setCommandOpen = useWorkspaceStore((state) => state.setCommandOpen);
   const hydrateWorkspace = useWorkspaceStore((state) => state.hydrateWorkspace);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -95,6 +96,7 @@ export function WorkspaceFrame({
       </Sheet>
       <main className="flex min-w-0 flex-1 flex-col">
         <WorkspaceTopbar pathname={pathname} onMenuClick={() => setMobileNavOpen(true)} />
+        {mutationError&&<div role="alert" className="flex items-center justify-between gap-2 bg-destructive/10 px-4 py-2 text-sm text-destructive"><span>{mutationError}</span><button className="underline" onClick={()=>useWorkspaceStore.setState({mutationError:null})}>Dismiss</button></div>}
         <div ref={contentRef} className="min-h-0 flex-1 overflow-hidden">
           {children}
         </div>

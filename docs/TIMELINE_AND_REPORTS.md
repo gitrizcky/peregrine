@@ -12,7 +12,7 @@ Workspace administrators can change **Settings → Workspace → Reporting timez
 
 Open **Timeline** in the sidebar. Projects, cycles, and tasks share a date axis, with Week, Month, and Quarter zoom. Filters, date, zoom, agenda mode, and cancelled visibility are preserved in the URL.
 
-Tasks and projects can have an optional planned start. A single known date is a marker; two dates form a bar. Items with no dates appear under Unscheduled. Click tasks to edit their schedule in task details, or click a project/cycle to edit its dates. Use **Save dates** to persist both dates together. Dates do not propagate to related items.
+Tasks and projects can have an optional planned start. A single known date is a marker; two dates form a bar. Items with no dates appear under Unscheduled. Click tasks to edit their schedule in task details, or click a project/cycle to edit its dates. Use **Save dates** to persist both dates together. Dates in projects with an applied Schedule propagate through their scheduling dependencies. Unconfigured projects retain independent dates. See [project scheduling](SCHEDULING.md) for WBS, manual dates, private drafts, and supported calendar behavior.
 
 ## Report definitions
 

@@ -24,6 +24,7 @@ import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
 import { inviteToTeam } from "@/lib/server/invitations";
+import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
 import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
 
 type CreateIssueInput = {
@@ -72,6 +73,10 @@ export async function deleteIssueAction(issueId: string) {
   const user = await requireUser();
   await taskAccess(user.id, issueId);
   await getDb().transaction(async (tx) => {
+    const task = await taskAccess(user.id, issueId, tx);
+    const [team] = await tx.select().from(teams).where(eq(teams.id,task.teamId));
+    if (team.archived) throw new Error("Archived teams cannot be edited.");
+    await lockScheduleTeam(tx,task.teamId);
     await tx.delete(comments).where(eq(comments.issueId, issueId));
     await tx.delete(cycleIssues).where(eq(cycleIssues.issueId, issueId));
     await tx
@@ -79,6 +84,7 @@ export async function deleteIssueAction(issueId: string) {
       .where(or(eq(issueRelations.issueId, issueId), eq(issueRelations.relatedIssueId, issueId)));
     await tx.update(issues).set({ parentId: null }).where(eq(issues.parentId, issueId));
     await tx.delete(issues).where(eq(issues.id, issueId));
+    await recalculateProjects(tx,user.id,[task.projectId]);
   });
   revalidatePath("/", "layout");
 }
@@ -312,14 +318,28 @@ export async function updateProjectAction(
   if (!current) throw new Error("Item not found.");
   await requireTeamAccess(current.teamId);
   validateDates(patch.plannedStart === undefined ? current.plannedStart : patch.plannedStart, patch.targetDate === undefined ? current.targetDate : patch.targetDate);
-  const [project] = await getDb().update(projects).set(patch).where(eq(projects.id, projectId)).returning();
+  const user=await requireUser();
+  const project = await getDb().transaction(async tx=>{
+    await lockScheduleTeam(tx,current.teamId);
+    const [team]=await tx.select().from(teams).where(eq(teams.id,current.teamId));
+    if(team.archived) throw new Error("Archived teams cannot be edited.");
+    const [updated]=await tx.update(projects).set(patch).where(eq(projects.id,projectId)).returning();
+    if(patch.plannedStart!==undefined) await recalculateProjects(tx,user.id,[projectId]);
+    return updated;
+  });
   revalidatePath("/", "layout");
   return project;
 }
 
 export async function deleteProjectAction(projectId: string) {
   await requireUser();
+  const [project]=await getDb().select().from(projects).where(eq(projects.id,projectId));
+  if(!project) throw new Error("Project not found.");
+  await requireTeamAccess(project.teamId);
   await getDb().transaction(async (tx) => {
+    await lockScheduleTeam(tx,project.teamId);
+    const [team]=await tx.select().from(teams).where(eq(teams.id,project.teamId));
+    if(team.archived) throw new Error("Archived teams cannot be edited.");
     await tx.update(issues).set({ projectId: null }).where(eq(issues.projectId, projectId));
     await tx.delete(projects).where(eq(projects.id, projectId));
   });
@@ -441,7 +461,10 @@ export async function bulkUpdateIssuesAction(
   const user = await requireUser();
   const updatedIssues = await getDb().transaction(async (tx) => {
     const result = [];
-    for (const id of [...new Set(issueIds)].sort()) result.push(await updateTaskTx(tx, user.id, id, patch));
+    const original=await tx.select({projectId:issues.projectId,teamId:issues.teamId}).from(issues).where(inArray(issues.id,issueIds));
+    for(const teamId of [...new Set(original.map(t=>t.teamId))].sort()) await lockScheduleTeam(tx,teamId);
+    for (const id of [...new Set(issueIds)].sort()) result.push(await updateTaskTx(tx, user.id, id, patch, {recalculate:false}));
+    if(["parentId","projectId","plannedStart","dueDate"].some(key=>key in patch)) await recalculateProjects(tx,user.id,[...original.map(t=>t.projectId),...result.map(t=>t.projectId)]);
     return result;
   });
   revalidatePath("/", "layout");
@@ -457,6 +480,12 @@ export async function bulkDeleteIssuesAction(issueIds: string[]) {
   }
 
   await getDb().transaction(async (tx) => {
+    const tasks=await tx.select().from(issues).where(inArray(issues.id,issueIds));
+    for(const teamId of [...new Set(tasks.map(t=>t.teamId))].sort()) {
+      await lockScheduleTeam(tx,teamId);
+      const [team]=await tx.select().from(teams).where(eq(teams.id,teamId));
+      if(team.archived) throw new Error("Archived teams cannot be edited.");
+    }
     await tx.delete(comments).where(inArray(comments.issueId, issueIds));
     await tx.delete(cycleIssues).where(inArray(cycleIssues.issueId, issueIds));
     await tx
@@ -464,6 +493,7 @@ export async function bulkDeleteIssuesAction(issueIds: string[]) {
       .where(or(inArray(issueRelations.issueId, issueIds), inArray(issueRelations.relatedIssueId, issueIds)));
     await tx.update(issues).set({ parentId: null }).where(inArray(issues.parentId, issueIds));
     await tx.delete(issues).where(inArray(issues.id, issueIds));
+    await recalculateProjects(tx,user.id,tasks.map(t=>t.projectId));
   });
 
   revalidatePath("/", "layout");
@@ -550,4 +580,10 @@ export async function deleteAttachmentAction(attachmentId: string) {
   await taskAccess(actor.id, attachment.issueId);
   await getDb().delete(attachments).where(eq(attachments.id, attachmentId));
   revalidatePath("/", "layout");
+}
+
+export async function reloadWorkspaceAction(slug: string) {
+  const user=await requireUser();
+  const {loadWorkspaceData}=await import("@/lib/server/workspace-data");
+  return loadWorkspaceData(slug,user.id);
 }

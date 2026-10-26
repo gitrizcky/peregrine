@@ -85,3 +85,12 @@ test("rejects literal dynamic imports of server code from clients", t => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Client import reaches server code/);
 });
+
+test("keeps the scheduling engine platform independent", t => {
+  const result = check(t, {
+    "packages/scheduling/package.json": { name: "@peregrine/scheduling", dependencies: { "@peregrine/types": "0.1.0" }, exports: "./src/index.ts" },
+    "packages/scheduling/src/index.ts": 'import { readFileSync } from "node:fs";',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Shared client code cannot import platform module/);
+});

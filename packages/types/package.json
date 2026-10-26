@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./mobile": "./src/mobile.ts"
+    "./mobile": "./src/mobile.ts",
+    "./scheduling": "./src/scheduling.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

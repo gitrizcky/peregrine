@@ -24,3 +24,5 @@ apps/mobile/google-services.json
 *.keystore
 .maestro/tests/
 !apps/mobile/.env.example
+.csv
+project_plan_qcash_import.csv

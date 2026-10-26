@@ -37,12 +37,16 @@ export function ScheduleFields({
         setError(result.error);
         return;
       }
+      const savedStart = result.start,
+        savedEnd = result.end;
+      setFrom(savedStart ?? "");
+      setTo(savedEnd ?? "");
       useWorkspaceStore.setState((s) =>
         kind === "task"
           ? {
               issues: s.issues.map((i) =>
                 i.id === id
-                  ? { ...i, plannedStart: from || null, dueDate: to || null }
+                  ? { ...i, plannedStart: savedStart, dueDate: savedEnd }
                   : i,
               ),
             }
@@ -50,13 +54,15 @@ export function ScheduleFields({
             ? {
                 projects: s.projects.map((p) =>
                   p.id === id
-                    ? { ...p, plannedStart: from || null, targetDate: to || null }
+                    ? { ...p, plannedStart: savedStart, targetDate: savedEnd }
                     : p,
                 ),
               }
             : {
                 cycles: s.cycles.map((c) =>
-                  c.id === id ? { ...c, startsAt: from, endsAt: to } : c,
+                  c.id === id
+                    ? { ...c, startsAt: savedStart!, endsAt: savedEnd! }
+                    : c,
                 ),
               },
       );

@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   turbopack: { root: workspaceRoot },
   // E2E builds use their own directory so they never disturb a running `next dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  transpilePackages: ["@peregrine/database", "@peregrine/types"],
+  transpilePackages: ["@peregrine/scheduling", "@peregrine/database", "@peregrine/types"],
   // Guides renamed when the site moved from "tim software" to "tim kecil" (October 2026).
   redirects() {
     return [

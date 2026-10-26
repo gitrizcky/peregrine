@@ -85,7 +85,7 @@ export function IssueDetailPanel() {
   const parentIssue = issue ? issues.find((c) => c.id === issue.parentId) : null;
   const childIssues = issue ? issues.filter((c) => c.parentId === issue.id) : [];
   const candidateParents = issue
-    ? issues.filter((c) => c.teamId === issue.teamId && c.id !== issue.id && !c.parentId)
+    ? issues.filter((c) => c.teamId === issue.teamId && c.id !== issue.id && c.projectId === issue.projectId)
     : [];
   const relationRows = issue
     ? issueRelations.filter((r) => r.issueId === issue.id || r.relatedIssueId === issue.id)
@@ -321,7 +321,7 @@ export function IssueDetailPanel() {
 
                   <section aria-labelledby="detail-subtasks">
                     <SectionTitle id="detail-subtasks" icon={<GitBranch className="size-4" />} meta={`${childIssues.length}`}>Sub-tasks</SectionTitle>
-                    {!parentIssue && candidateParents.length > 0 && (
+                    {candidateParents.length > 0 && (
                       <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                         <Select aria-label="Parent task" value={parentCandidateId} onChange={(e) => setParentCandidateId(e.target.value)}>
                           <option value="">Make this a sub-task of…</option>
