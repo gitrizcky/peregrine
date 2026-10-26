@@ -258,3 +258,29 @@ test("timeline keeps fixed 30-day, 12-week, and 3-month windows for long project
   await page.setViewportSize({ width: 375, height: 812 });
   await expectNoHorizontalOverflow(page);
 });
+
+test("task grid and timeline scroll horizontally on their own, vertically together, under frozen headers", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await newSchedule(page);
+  for (let i = 0; i < 20; i++)
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await expect(page.getByLabel("Task name 20", { exact: true })).toBeVisible();
+  const grid = page.getByLabel("Task grid", { exact: true }),
+    timeline = page.getByLabel("Timeline", { exact: true });
+  const top = async (locator: typeof grid) => (await locator.boundingBox())!.y;
+  await timeline.evaluate((node) => (node.scrollTop = 400));
+  await expect.poll(() => grid.evaluate((node) => node.scrollTop)).toBe(400);
+  expect(await top(grid.locator("thead"))).toBeCloseTo(await top(grid), 0);
+  expect(await top(timeline.locator("svg").first())).toBeCloseTo(
+    await top(timeline),
+    0,
+  );
+  await grid.evaluate((node) => (node.scrollLeft = 300));
+  await timeline.evaluate((node) => (node.scrollLeft = 200));
+  expect(await grid.evaluate((node) => node.scrollLeft)).toBe(300);
+  expect(await timeline.evaluate((node) => node.scrollLeft)).toBe(200);
+  await grid.evaluate((node) => (node.scrollTop = 100));
+  await expect.poll(() => timeline.evaluate((node) => node.scrollTop)).toBe(100);
+});

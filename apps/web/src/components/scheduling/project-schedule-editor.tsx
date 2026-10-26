@@ -1,5 +1,14 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type RefObject,
+  type UIEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -28,6 +37,7 @@ import {
 import { Gantt } from "./project-schedule-gantt";
 import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
 import { PageSkeleton } from "@/components/ui/page";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -158,6 +168,31 @@ export function ProjectScheduleEditor({
     baseRef = useRef(baseRevision);
   planRef.current = plan;
   baseRef.current = baseRevision;
+  const gridPane = useRef<HTMLDivElement | null>(null),
+    timelinePane = useRef<HTMLDivElement>(null),
+    [gridScrollbar, setGridScrollbar] = useState(0);
+  // The grid and timeline scroll vertically together; only the timeline shows that scrollbar.
+  const observeGridPane = useCallback((node: HTMLDivElement) => {
+    gridPane.current = node;
+    const observer = new ResizeObserver(() =>
+      setGridScrollbar(node.offsetWidth - node.clientWidth),
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      gridPane.current = null;
+    };
+  }, []);
+  const syncScroll =
+    (target: RefObject<HTMLDivElement | null>) =>
+    (event: UIEvent<HTMLDivElement>) => {
+      const top = event.currentTarget.scrollTop;
+      if (target.current && target.current.scrollTop !== top)
+        target.current.scrollTop = top;
+    };
+  useEffect(() => {
+    if (timelinePane.current) timelinePane.current.scrollLeft = 0;
+  }, [timelineView, timelineOffset]);
   const dirty = JSON.stringify(plan) !== JSON.stringify(snapshot.plan);
   const stale =
     baseRevision !== Math.max(snapshot.revision, initialSnapshot.revision);
@@ -762,13 +797,26 @@ export function ProjectScheduleEditor({
           </p>
         )}
       <div
-        className="workspace-scroll min-h-0 min-w-0 flex-1 overflow-auto"
+        className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
         aria-label="Schedule grid and timeline"
-        data-horizontal-scroll
-        tabIndex={0}
       >
-        <div className="flex min-w-full items-start">
-          <div className="w-[min(760px,65vw)] min-w-[360px] shrink-0 overflow-x-auto">
+        <div
+          className={cn(
+            "overflow-hidden",
+            result.schedule
+              ? "w-[min(760px,65vw)] min-w-[360px] shrink-0 border-r border-border"
+              : "min-w-0 flex-1",
+          )}
+        >
+          <div
+            ref={observeGridPane}
+            onScroll={syncScroll(timelinePane)}
+            style={{ marginRight: result.schedule ? -gridScrollbar : 0 }}
+            className="workspace-scroll h-full overflow-x-scroll overflow-y-auto"
+            aria-label="Task grid"
+            data-horizontal-scroll
+            tabIndex={0}
+          >
             <table
               className="w-[1120px] shrink-0 table-fixed border-collapse text-left text-xs"
               aria-label="Schedule task grid"
@@ -1002,8 +1050,22 @@ export function ProjectScheduleEditor({
                 })}
               </tbody>
             </table>
+            {!plan.tasks.length && (
+              <p className="p-6 text-sm text-muted-foreground">
+                Draft your WBS by adding tasks, then indent them under phases.
+              </p>
+            )}
           </div>
-          {result.schedule && (
+        </div>
+        {result.schedule && (
+          <div
+            ref={timelinePane}
+            onScroll={syncScroll(gridPane)}
+            className="workspace-scroll min-w-[360px] flex-1 overflow-x-scroll overflow-y-auto"
+            aria-label="Timeline"
+            data-horizontal-scroll
+            tabIndex={0}
+          >
             <Gantt
               schedule={result.schedule}
               visible={visible.map((r) => r.task.id)}
@@ -1011,12 +1073,7 @@ export function ProjectScheduleEditor({
               window={timeline}
               plan={plan}
             />
-          )}
-        </div>
-        {!plan.tasks.length && (
-          <p className="p-6 text-sm text-muted-foreground">
-            Draft your WBS by adding tasks, then indent them under phases.
-          </p>
+          </div>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs">
