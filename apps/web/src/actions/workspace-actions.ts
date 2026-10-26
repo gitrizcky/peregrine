@@ -23,6 +23,7 @@ import { safeDocumentUrl } from "@/lib/import/clickup";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
+import { ServiceError } from "@/lib/server/mobile/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
 import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
@@ -455,20 +456,39 @@ export async function bulkUpdateIssuesAction(
   await requireUser();
 
   if (!issueIds.length) {
-    return [];
+    return { issues: [] };
   }
 
   const user = await requireUser();
-  const updatedIssues = await getDb().transaction(async (tx) => {
-    const result = [];
-    const original=await tx.select({projectId:issues.projectId,teamId:issues.teamId}).from(issues).where(inArray(issues.id,issueIds));
-    for(const teamId of [...new Set(original.map(t=>t.teamId))].sort()) await lockScheduleTeam(tx,teamId);
-    for (const id of [...new Set(issueIds)].sort()) result.push(await updateTaskTx(tx, user.id, id, patch, {recalculate:false}));
-    if(["parentId","projectId","plannedStart","dueDate"].some(key=>key in patch)) await recalculateProjects(tx,user.id,[...original.map(t=>t.projectId),...result.map(t=>t.projectId)]);
-    return result;
-  });
-  revalidatePath("/", "layout");
-  return updatedIssues;
+  try {
+    const updatedIssues = await getDb().transaction(async (tx) => {
+      const result = [];
+      const original=await tx.select({projectId:issues.projectId,teamId:issues.teamId}).from(issues).where(inArray(issues.id,issueIds));
+      for(const teamId of [...new Set(original.map(t=>t.teamId))].sort()) await lockScheduleTeam(tx,teamId);
+      let ordered=[...new Set(issueIds)].sort();
+      if("projectId" in patch) {
+        // Moving a task carries its subtree, so ancestors go first; a selected subtask is then already in the target project.
+        const parentOf=new Map<string,string|null>();
+        let pending=ordered;
+        while(pending.length) {
+          const rows=await tx.select({id:issues.id,parentId:issues.parentId}).from(issues).where(inArray(issues.id,pending));
+          rows.forEach(row=>parentOf.set(row.id,row.parentId));
+          pending=[...new Set(rows.map(row=>row.parentId).filter((id):id is string=>!!id&&!parentOf.has(id)))];
+        }
+        const depth=(id:string)=>{let d=0;for(let p=parentOf.get(id);p&&d<parentOf.size;p=parentOf.get(p)) d++;return d;};
+        ordered=ordered.map(id=>({id,depth:depth(id)})).sort((a,b)=>a.depth-b.depth).map(t=>t.id);
+      }
+      for (const id of ordered) result.push(await updateTaskTx(tx, user.id, id, patch, {recalculate:false}));
+      if(["parentId","projectId","plannedStart","dueDate"].some(key=>key in patch)) await recalculateProjects(tx,user.id,[...original.map(t=>t.projectId),...result.map(t=>t.projectId)]);
+      return result;
+    });
+    revalidatePath("/", "layout");
+    return { issues: updatedIssues };
+  } catch (error) {
+    // Production strips thrown action messages, so return validation failures the user can act on.
+    if (error instanceof ServiceError) return { error: error.message };
+    throw error;
+  }
 }
 
 export async function bulkDeleteIssuesAction(issueIds: string[]) {

@@ -391,7 +391,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((state) => ({
       issues: state.issues.map((issue) => (issueIds.includes(issue.id) ? { ...issue, ...patch } : issue)),
     }));
-    bulkUpdateIssuesAction(issueIds, patch).catch(recoverWorkspace);
+    bulkUpdateIssuesAction(issueIds, patch).then((response) => {
+      if ("error" in response) return recoverWorkspace(new Error(response.error));
+      const persisted = new Map(response.issues.map((issue) => [issue.id, issue]));
+      set((state) => ({ issues: state.issues.map((issue) => persisted.get(issue.id) ?? issue) }));
+    }).catch(recoverWorkspace);
   },
   bulkDeleteIssues: (issueIds) => {
     if (!issueIds.length) {
