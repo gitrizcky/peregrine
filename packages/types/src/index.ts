@@ -199,7 +199,7 @@ export const issueDeliverableSchema = z.object({
 });
 
 export const workspaceSeedSchema = z.object({
-  checklistItems: z.array(z.object({ id: z.string(), issueId: z.string(), text: z.string(), checked: z.boolean() })).optional(),
+  checklistItems: z.array(z.object({ id: z.string(), issueId: z.string(), text: z.string(), checked: z.boolean(), position: z.number() })).optional(),
   users: z.array(userSchema),
   workspace: workspaceSchema,
   teams: z.array(teamSchema),
@@ -264,4 +264,5 @@ export type ChecklistItem = {
   issueId: string;
   text: string;
   checked: boolean;
+  position: number;
 };

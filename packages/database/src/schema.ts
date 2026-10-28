@@ -253,6 +253,8 @@ export const checklistItems = peregrineSchema.table("checklist_items", {
   issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
   text: text("text").notNull(),
   checked: boolean("checked").notNull().default(false),
+  // Display order within a task; checking an item must never move it.
+  position: integer("position").notNull().default(0),
 }, (table) => ({ issueIdx: index("checklist_items_issue_id_idx").on(table.issueId) }));
 
 export const issueRelations = peregrineSchema.table("issue_relations", {

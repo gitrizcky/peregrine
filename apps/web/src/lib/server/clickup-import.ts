@@ -127,7 +127,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       if (row.createdAt) await tx.update(issues).set({ createdAt: new Date(row.createdAt) }).where(eq(issues.id, task.id));
       await tx.insert(clickupImportTasks).values({ teamId: team.id, externalId: row.externalId, issueId: task.id, sourceUrl: row.sourceUrl, importedBy: actor });
       if (request.sprintId) await tx.insert(cycleIssues).values({ cycleId: request.sprintId, issueId: task.id });
-      if (row.checklists.length) await tx.insert(checklistItems).values(row.checklists.map(item=>({ ...item, issueId: task.id })));
+      if (row.checklists.length) await tx.insert(checklistItems).values(row.checklists.map((item, position)=>({ ...item, position, issueId: task.id })));
       if (row.documents.length) await tx.insert(attachments).values(row.documents.map(doc=>({ issueId: task.id, type: "onedrive" as const, name: doc.name, url: doc.url })));
       if (row.comments.length) await tx.insert(comments).values(row.comments.map(comment=>({ issueId: task.id, userId: actor, body: comment.body, ...(comment.createdAt ? {createdAt:new Date(comment.createdAt)} : {}) })));
     }
