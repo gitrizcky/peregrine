@@ -2,7 +2,7 @@
 {
   "title": "Kanban board untuk tim kecil: cara membuat alur kerja yang terlihat",
   "description": "Cara membuat Kanban board untuk tim kecil: memilih status, menetapkan WIP limit, aturan pindah kolom, metrik cycle time, dan contoh alur kerja.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",
   "keyword": "kanban board"
@@ -20,7 +20,7 @@ Praktik inti Kanban adalah memvisualisasikan alur kerja, membatasi pekerjaan yan
 
 ## Langkah 1: sepakati status yang sederhana
 
-Gunakan status yang mencerminkan proses nyata tim. Status bawaan PMFlow sudah cukup untuk banyak tim:
+Gunakan status yang mencerminkan proses nyata tim. Status bawaan Moovit sudah cukup untuk banyak tim:
 
 | Status | Arti | Siapa yang memindahkan |
 |---|---|---|
@@ -32,7 +32,7 @@ Gunakan status yang mencerminkan proses nyata tim. Status bawaan PMFlow sudah cu
 
 Tim non-teknis bisa mengganti nama status, misalnya “Menunggu klien” atau “Siap tayang”. Nama dan urutan status dapat disesuaikan melalui Settings.
 
-![Board PMFlow memperlihatkan task menurut status](/screenshots/board.png)
+![Board Moovit memperlihatkan task menurut status](/screenshots/board.png)
 
 ## Langkah 2: tulis aturan pindah kolom
 
@@ -51,7 +51,7 @@ WIP limit (work in progress limit) adalah batas jumlah task di satu status pada 
 
 Tanpa WIP limit, setiap orang mengerjakan banyak hal sekaligus. Semua task tampak bergerak, tetapi sedikit yang benar-benar selesai. Context switching menghabiskan waktu, dan review menumpuk.
 
-Untuk tim dua developer, mulai dengan maksimal dua task In Progress dan dua task In Review. Di PMFlow, ini adalah kesepakatan tim, bukan batas yang otomatis ditegakkan aplikasi. Ketika review menumpuk, bantu menyelesaikan review sebelum mengambil task baru. Tinjau batas ini setelah dua minggu; pekerjaan support mendadak dapat memerlukan penyesuaian.
+Untuk tim dua developer, mulai dengan maksimal dua task In Progress dan dua task In Review. Di Moovit, ini adalah kesepakatan tim, bukan batas yang otomatis ditegakkan aplikasi. Ketika review menumpuk, bantu menyelesaikan review sebelum mengambil task baru. Tinjau batas ini setelah dua minggu; pekerjaan support mendadak dapat memerlukan penyesuaian.
 
 ## Contoh alur perbaikan bug
 
@@ -80,7 +80,7 @@ Setelah board berjalan beberapa minggu, gunakan metrik sederhana untuk melihat a
 - **Throughput**: jumlah task yang selesai per minggu.
 - **Aging work**: task yang sudah lama di satu status tanpa bergerak.
 
-Jangan memakai metrik ini untuk membandingkan orang. Gunakan untuk menemukan hambatan proses, misalnya review yang selalu menumpuk atau task yang terlalu besar. Reports di PMFlow menampilkan flow time dan pekerjaan yang lama tertahan.
+Jangan memakai metrik ini untuk membandingkan orang. Gunakan untuk menemukan hambatan proses, misalnya review yang selalu menumpuk atau task yang terlalu besar. Reports di Moovit menampilkan flow time dan pekerjaan yang lama tertahan.
 
 ## Hindari status yang terlalu rinci
 
@@ -114,4 +114,4 @@ Cocok. Tim pemasaran, desain, rekrutmen, dan operasional banyak memakai Kanban k
 
 ## Langkah berikutnya
 
-Baca [cara memulai project management untuk tim kecil](/panduan/memulai-project-management-tim-kecil) dan [cara menulis task yang jelas](/panduan/menulis-task-yang-jelas). [Coba Board di PMFlow](/register) dengan beberapa task nyata terlebih dahulu.
+Baca [cara memulai project management untuk tim kecil](/panduan/memulai-project-management-tim-kecil) dan [cara menulis task yang jelas](/panduan/menulis-task-yang-jelas). [Coba Board di Moovit](/register) dengan beberapa task nyata terlebih dahulu.

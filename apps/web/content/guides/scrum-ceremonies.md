@@ -2,7 +2,7 @@
 {
   "title": "Scrum ceremonies: sprint planning, daily standup, review, dan retrospective",
   "description": "Panduan lengkap Scrum ceremonies untuk tim kecil: tujuan, peserta, durasi, dan agenda sprint planning, daily standup, sprint review, retrospective, dan backlog refinement.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "scrum ceremonies"
@@ -133,8 +133,8 @@ Simpan perbaikan sebagai task di sprint berikutnya agar tidak terlupa.
 
 Total waktu ceremony untuk sprint dua minggu sekitar 6–7 jam per orang, termasuk sepuluh Daily Scrum. Itu sekitar 8% dari waktu kerja dua minggu, dengan imbalan prioritas yang jelas dan masalah yang terlihat lebih awal.
 
-## Menjalankan ceremonies dengan PMFlow
+## Menjalankan ceremonies dengan Moovit
 
 Buka Sprints di Sprint Planning untuk membuat sprint dan memilih task. Gunakan Board saat Daily Scrum agar semua melihat status yang sama. Saat refinement, perjelas task di Backlog dengan deskripsi, checklist, dan acceptance criteria, lalu pindahkan ke Ready. Catat hasil retrospective sebagai task di sprint berikutnya.
 
-Unduh [template sprint planning](/panduan/template-sprint-planning) untuk sesi perencanaan pertama, atau [buat akun PMFlow](/register) untuk menjalankan sprint bersama tim.
+Unduh [template sprint planning](/panduan/template-sprint-planning) untuk sesi perencanaan pertama, atau [buat akun Moovit](/register) untuk menjalankan sprint bersama tim.

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
-import { teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
+import { emailVerifications, teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { hashPassword, hashSessionToken, requireUser, verifyPassword } from "./auth";
@@ -91,6 +91,11 @@ export async function acceptInvitation(token: string, password: string) {
       }
     } else {
       await tx.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user.id));
+    }
+    // Possession of a delivered invitation proves ownership of its email address.
+    if (!user.emailVerifiedAt) {
+      await tx.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, user.id));
+      await tx.delete(emailVerifications).where(eq(emailVerifications.userId, user.id));
     }
     await tx.insert(workspaceMembers).values({ workspaceId: team.workspaceId, userId: user.id, role: "Member" }).onConflictDoNothing();
     // Inviting an existing member never changes their current role.

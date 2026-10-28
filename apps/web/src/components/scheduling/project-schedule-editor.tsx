@@ -73,7 +73,7 @@ function download(plan: SchedulePlan) {
   );
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "pmflow-schedule-v1.json";
+  anchor.download = "moovit-schedule-v1.json";
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
@@ -380,7 +380,7 @@ export function ProjectScheduleEditor({
     const ids = descendants(plan.tasks, task.id);
     if (
       !window.confirm(
-        `Remove ${ids.size} task(s) from this project when applied? Existing tasks and their comments will remain in PMFlow.`,
+        `Remove ${ids.size} task(s) from this project when applied? Existing tasks and their comments will remain in Moovit.`,
       )
     )
       return;

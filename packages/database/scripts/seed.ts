@@ -105,10 +105,10 @@ async function upsertUser(email: string, name: string, passwordHash: string | nu
 
   return getDb()
     .insert(users)
-    .values({ email, name, passwordHash, avatarUrl, timezone: "Asia/Jakarta" })
+    .values({ email, name, passwordHash, avatarUrl, timezone: "Asia/Jakarta", emailVerifiedAt: new Date() })
     .onConflictDoUpdate({
       target: users.email,
-      set: { name, passwordHash, avatarUrl },
+      set: { name, passwordHash, avatarUrl, emailVerifiedAt: new Date() },
     })
     .returning();
 }

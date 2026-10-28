@@ -1,11 +1,12 @@
 export type AuthMode = "login" | "register";
 
-export type AuthErrorCode = "invalid-credentials" | "invalid-registration" | "account-exists";
+export type AuthErrorCode = "invalid-credentials" | "invalid-registration" | "account-exists" | "email-unavailable";
 
 export const authErrorMessages: Record<AuthErrorCode, string> = {
   "invalid-credentials": "That email and password don't match an account. Check them and try again.",
   "invalid-registration": "Enter your name, a valid email, and a password of at least 8 characters.",
   "account-exists": "An account with this email already exists. Log in instead.",
+  "email-unavailable": "Email verification is not configured. Ask your administrator to check the email settings, then try again.",
 };
 
 /** Maps the `?error=` query value written by the auth actions to a known error for the given page. */
@@ -18,6 +19,7 @@ export function normalizeAuthError(
   if (mode === "login" && raw === "invalid") return "invalid-credentials";
   if (mode === "register" && raw === "invalid") return "invalid-registration";
   if (mode === "register" && raw === "exists") return "account-exists";
+  if (mode === "register" && raw === "email") return "email-unavailable";
 
   return undefined;
 }

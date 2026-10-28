@@ -13,14 +13,24 @@ const nextConfig: NextConfig = {
   // E2E builds use their own directory so they never disturb a running `next dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   transpilePackages: ["@peregrine/scheduling", "@peregrine/database", "@peregrine/types"],
-  // Guides renamed when the site moved from "tim software" to "tim kecil" (October 2026).
   redirects() {
     return [
-      ["memulai-tim-software", "memulai-project-management-tim-kecil"],
-      ["kanban-tim-software", "kanban-board-tim-kecil"],
-      ["menulis-tugas-yang-jelas", "menulis-task-yang-jelas"],
-      ["template-backlog-produk", "template-product-backlog"],
-    ].map(([from, to]) => ({ source: `/panduan/${from}`, destination: `/panduan/${to}`, permanent: true }));
+      // PMFlow became Moovit (October 2026). Keep the old host attached in Render so every
+      // indexed URL, bookmark, and invitation link moves to the same path on the new domain.
+      ...["pmflow.rizcky.com", "www.moovit.work"].map((host) => ({
+        source: "/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: "https://moovit.work/:path*",
+        permanent: true,
+      })),
+      // Guides renamed when the site moved from "tim software" to "tim kecil" (October 2026).
+      ...[
+        ["memulai-tim-software", "memulai-project-management-tim-kecil"],
+        ["kanban-tim-software", "kanban-board-tim-kecil"],
+        ["menulis-tugas-yang-jelas", "menulis-task-yang-jelas"],
+        ["template-backlog-produk", "template-product-backlog"],
+      ].map(([from, to]) => ({ source: `/panduan/${from}`, destination: `/panduan/${to}`, permanent: true })),
+    ];
   },
 };
 

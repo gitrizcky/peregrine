@@ -8,11 +8,11 @@ import { FeatureTour } from "./feature-tour";
 
 const ERROR_ID = "auth-error";
 
-export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCode }) {
+export function AuthCard({ mode, error, verified = false }: { mode: AuthMode; error?: AuthErrorCode; verified?: boolean }) {
   const isRegister = mode === "register";
   const describedBy = error ? ERROR_ID : undefined;
   const nameInvalid = error === "invalid-registration";
-  const emailInvalid = error !== undefined;
+  const emailInvalid = error !== undefined && error !== "email-unavailable";
   const passwordInvalid = error === "invalid-credentials" || error === "invalid-registration";
 
   return (
@@ -25,7 +25,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
               <span className="grid size-9 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
                 PF
               </span>
-              <span className="text-[15px] font-semibold tracking-tight">PMFlow</span>
+              <span className="text-[15px] font-semibold tracking-tight">Moovit</span>
             </div>
 
             <h1 id="auth-title" className="mt-8 text-[1.75rem] font-semibold tracking-tight">
@@ -36,6 +36,12 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
                 ? "Set up a private workspace for your team in under a minute."
                 : "Log in to pick up your tasks, projects, and sprints."}
             </p>
+
+            {verified && !isRegister && (
+              <p role="status" className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-3 text-sm">
+                Your email is verified. Log in to continue.
+              </p>
+            )}
 
             {error && (
               <div
@@ -107,6 +113,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
                   </p>
                 )}
               </div>
+              {isRegister && <p className="text-xs text-muted-foreground">We’ll email you a confirmation link. Verify your email before logging in.</p>}
               <div className="pt-1">
                 <SubmitButton
                   label={isRegister ? "Create account" : "Log in"}
@@ -116,7 +123,7 @@ export function AuthCard({ mode, error }: { mode: AuthMode; error?: AuthErrorCod
             </form>
 
             <p className="mt-6 border-t border-border/70 pt-5 text-center text-sm text-muted-foreground">
-              {isRegister ? "Already have an account?" : "New to PMFlow?"}{" "}
+              {isRegister ? "Already have an account?" : "New to Moovit?"}{" "}
               <Link
                 className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
                 href={isRegister ? "/login" : "/register"}

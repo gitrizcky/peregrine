@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { MAYA } from "../env";
 
 async function login(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("pmflow-analytics-consent", "denied"));
+  await page.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
   await page.goto("/login");
   await page.getByLabel("Email").fill(MAYA.email);
   await page.getByLabel("Password", { exact: true }).fill(MAYA.password);

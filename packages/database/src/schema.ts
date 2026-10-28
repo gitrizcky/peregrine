@@ -66,8 +66,18 @@ export const users = peregrineSchema.table("users", {
   avatarUrl: text("avatar_url"),
   linearId: text("linear_id").unique(),
   timezone: text("timezone").notNull().default("UTC"),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const emailVerifications = peregrineSchema.table("email_verifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ userIdx: index("email_verifications_user_id_idx").on(table.userId) }));
 
 export const teamInvitations = peregrineSchema.table("team_invitations", {
   id: uuid("id").primaryKey().defaultRandom(),

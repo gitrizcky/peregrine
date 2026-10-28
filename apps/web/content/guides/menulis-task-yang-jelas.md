@@ -2,7 +2,7 @@
 {
   "title": "Cara menulis task yang jelas dan siap dikerjakan",
   "description": "Ubah permintaan kabur menjadi task dengan konteks, scope, dan acceptance criteria yang bisa diuji. Termasuk template, contoh, dan format user story.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",
   "keyword": "cara menulis task"
@@ -112,7 +112,7 @@ Tanda task perlu dipecah:
 
 Hindari memecah setiap langkah kecil menjadi task terpisah jika itu hanya menambah beban administrasi.
 
-![Detail task PMFlow dengan area deskripsi dan checklist](/screenshots/task.png)
+![Detail task Moovit dengan area deskripsi dan checklist](/screenshots/task.png)
 
 ## Template task yang bisa disalin
 
@@ -140,6 +140,6 @@ Siapa pun yang meminta pekerjaan bisa menulis draf task. Namun, task baru diangg
 
 Task yang kecil dan hasilnya jelas cukup dengan satu kalimat kriteria. Task yang menyentuh banyak bagian, melibatkan pihak lain, atau berisiko tinggi sebaiknya punya daftar kriteria yang bisa diuji.
 
-## Menerapkannya di PMFlow
+## Menerapkannya di Moovit
 
 Buka detail task untuk mengisi deskripsi, checklist, sub-task, relasi, dan komentar. Perbarui kriteria ketika keputusan berubah, dan catat alasannya di komentar. Baca [panduan Kanban board](/panduan/kanban-board-tim-kecil) untuk menentukan kapan task layak masuk Ready, lalu [mulai workspace](/register) untuk mencoba format ini.

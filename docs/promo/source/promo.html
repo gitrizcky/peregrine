@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Moovit — Instagram Reel 30s</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#050807;overflow:hidden}
+#wrap{width:1080px;height:1920px;transform-origin:top left}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Geist,"Geist Fallback",sans-serif;color:#173d32;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.full{inset:0}
+em,.serif{font-family:"Georgia PF",Georgia,serif;font-style:italic;font-weight:400}
+.mono{font-family:"Geist Mono","Geist Mono Fallback",monospace}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* backgrounds */
+#bgCream{background:#f6f7ef}
+#bgCream::after{content:"";position:absolute;inset:0;background:radial-gradient(900px 700px at 85% 10%,#e3e9da 0,transparent 70%),radial-gradient(800px 800px at 0% 100%,#e9f3b033 0,transparent 70%)}
+#bgDark{background:linear-gradient(180deg,#0a1310 0%,#0d1b16 55%,#0a1210 100%);opacity:0}
+#grid{inset:-60px;background-image:radial-gradient(rgba(219,234,177,.10) 1.6px,transparent 1.8px);background-size:44px 44px}
+.glow{border-radius:50%;filter:blur(30px)}
+#cta{background:#1e3f32;clip-path:circle(0px at 540px 1100px)}
+
+/* hook */
+.hookline{left:80px;font-size:92px;font-weight:650;letter-spacing:-3.5px;line-height:1.15;overflow:hidden;padding:0 10px 14px 0;color:#173d32;white-space:nowrap}
+.hookline span{display:inline-block}
+.hookline em{color:#668041;font-size:100px;letter-spacing:-1px}
+.bubble{background:#fff;border:1.5px solid #d9e0d5;border-radius:30px 30px 30px 8px;padding:18px 28px 20px;box-shadow:0 18px 40px -18px #173d3240;white-space:nowrap}
+.bubble small{display:block;font-size:20px;color:#6b7f63;margin-bottom:6px;font-weight:500}
+.bubble b{font-size:32px;font-weight:550;color:#173d32}
+.bubble.file{background:#e9f3b0;border-color:#c9d98a;border-radius:16px}
+.badge{position:absolute;top:-16px;right:-16px;background:#c4372b;color:#fff;font-size:22px;font-weight:700;border-radius:20px;padding:4px 12px}
+
+/* logo scene */
+#logoSq{left:430px;top:690px;width:220px;height:220px;border-radius:60px;background:#214c3b;display:grid;place-items:center}
+#logoSq span{color:#e9f3b0;font-size:118px;font-weight:750;letter-spacing:-6px;margin-top:-10px}
+#brand{left:0;right:0;top:960px;text-align:center;font-size:132px;font-weight:720;letter-spacing:-5px;color:#173d32}
+#brand span{display:inline-block}
+.tag{left:0;right:0;text-align:center;font-size:52px;font-weight:550;letter-spacing:-1.5px;color:#173d32;overflow:hidden;padding-bottom:10px}
+.tag em{color:#668041;font-size:60px;letter-spacing:-.5px}
+.tag span{display:inline-block}
+
+/* captions */
+.cap{left:70px;right:70px;top:250px}
+.cap .eb{font-size:26px;letter-spacing:5px;font-weight:600;color:#40d598;text-transform:uppercase;display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.cap .eb i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#40d598;box-shadow:0 0 18px #40d598}
+.cap .ln{overflow:hidden;padding-bottom:8px}
+.cap .ln span{display:inline-block;font-size:76px;font-weight:650;letter-spacing:-2.6px;line-height:1.08;color:#f3f5ef}
+.cap .ln em{color:#dbeab1;font-size:82px;letter-spacing:-1px}
+
+/* app window */
+#win{left:50px;top:560px;width:980px;height:1100px;border-radius:30px;background:#111214;border:1.5px solid rgba(255,255,255,.10);overflow:hidden;box-shadow:0 80px 140px -40px rgba(0,0,0,.85),0 0 0 8px rgba(64,213,152,.05);color:#f3f4f6}
+.topbar{position:absolute;left:0;right:0;top:0;height:76px;border-bottom:1.5px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 26px 0 24px;gap:14px;font-size:22px;color:#a3a7ae}
+.dots{display:flex;gap:9px;margin-right:18px}.dots i{width:14px;height:14px;border-radius:50%;background:#2c2e33}
+.topbar b{color:#f3f4f6;font-weight:550}
+.chiptag{font-size:16px;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:3px 8px;color:#a3a7ae;font-family:"Geist Mono",monospace}
+.btn{display:inline-flex;align-items:center;gap:10px;background:#40d598;color:#0b2a1f;font-weight:600;border-radius:12px;padding:12px 20px;font-size:21px}
+.side{position:absolute;left:0;top:76px;bottom:0;width:96px;background:#15161a;border-right:1.5px solid rgba(255,255,255,.07)}
+.side .ws{position:absolute;left:22px;top:22px;width:52px;height:52px;border-radius:14px;background:#40d598;color:#0b2a1f;font-weight:700;font-size:20px;display:grid;place-items:center}
+.nav{position:absolute;left:0;width:96px;height:64px;display:grid;place-items:center;font-size:30px;color:#8d929a}
+#navHi{left:14px;width:68px;height:62px;border-radius:16px;background:#1b3a2f}
+#navHi::before{content:"";position:absolute;left:-14px;top:14px;width:5px;height:34px;border-radius:4px;background:#40d598}
+.content{position:absolute;left:96px;top:76px;right:0;bottom:0;overflow:hidden}
+.panel{position:absolute;inset:0;padding:36px 40px}
+.ph{display:flex;align-items:center;gap:14px}
+.ph h2{font-size:46px;font-weight:650;letter-spacing:-1.2px}
+.cnt{font-size:20px;color:#a3a7ae;background:#22242a;border-radius:20px;padding:4px 13px;font-weight:600}
+.sub{font-size:22px;color:#a3a7ae;margin-top:8px}
+.card{position:absolute;background:#1a1b1f;border:1.5px solid rgba(255,255,255,.08);border-radius:20px}
+.muted{color:#a3a7ae}
+
+/* tasks */
+.filter{position:absolute;left:40px;top:118px;width:590px;height:66px;border:1.5px solid rgba(255,255,255,.12);border-radius:14px;display:flex;align-items:center;gap:14px;padding:0 20px;font-size:22px;color:#7e838b}
+.fbtn{position:absolute;top:118px;height:66px;border:1.5px solid rgba(255,255,255,.12);border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 20px;font-size:22px;color:#e6e8ec}
+.ghead{height:66px;display:flex;align-items:center;gap:12px;padding:0 24px;font-size:21px;font-weight:650;border-bottom:1.5px solid rgba(255,255,255,.07);background:#1d1e23;border-radius:20px 20px 0 0}
+.row{position:absolute;left:0;right:0;height:92px;display:flex;align-items:center;padding:0 22px;gap:16px;border-bottom:1.5px solid rgba(255,255,255,.06);font-size:24px}
+.row .id{width:104px;font-size:19px;color:#8d929a}
+.row .tt{flex:1;font-weight:500;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:19px;border:1.5px solid rgba(255,255,255,.12);border-radius:10px;padding:5px 12px;color:#d5d8dd;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:700;color:#0e1012;flex:none}
+.st{position:relative;width:30px;height:30px;flex:none}
+.st svg{position:absolute;inset:0;width:30px;height:30px}
+.toast{left:40px;right:40px;top:860px;height:84px;border-radius:18px;background:#1d2a25;border:1.5px solid rgba(64,213,152,.35);display:flex;align-items:center;gap:16px;padding:0 26px;font-size:23px;color:#e6f6ee;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}
+.toast .ok{width:40px;height:40px;border-radius:50%;background:#40d598;color:#0b2a1f;display:grid;place-items:center;font-size:24px}
+
+/* board */
+.col{position:absolute;top:150px;width:256px;height:900px;background:#17181c;border:1.5px solid rgba(255,255,255,.07);border-radius:20px}
+.colh{height:64px;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:21px;font-weight:650;white-space:nowrap}
+.colh i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.colh .cnt{font-size:17px;padding:2px 10px}
+.kc{position:absolute;width:232px;height:170px;background:#202126;border:1.5px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 16px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.kc .top{display:flex;justify-content:space-between;align-items:center;font-size:16px;color:#8d929a}
+.kc .av{width:34px;height:34px;font-size:13px}
+.kc .t{font-size:22px;font-weight:550;line-height:1.3;margin-top:8px;height:58px;color:#f3f4f6}
+.kc .m{display:flex;align-items:center;gap:12px;font-size:17px;color:#a3a7ae;margin-top:12px}
+.kc .m span{display:inline-flex;align-items:center;gap:6px}
+
+/* sprints */
+.sum{left:40px;right:40px;top:132px;height:268px;padding:26px 28px;display:grid;grid-template-columns:1fr 1fr;row-gap:26px;column-gap:28px}
+.lbl{font-size:18px;color:#8d929a;margin-bottom:10px;font-weight:500;letter-spacing:.3px}
+.sel{height:56px;border:1.5px solid rgba(255,255,255,.14);border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:23px;font-weight:550}
+.val{font-size:25px;font-weight:600;display:flex;align-items:center;gap:10px}
+.bar{height:14px;border-radius:10px;background:#2a2c32;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2fb67f,#40d598);border-radius:10px}
+.insp{left:40px;right:40px;top:428px;height:560px}
+.insp .hd{padding:24px 26px 18px;border-bottom:1.5px solid rgba(255,255,255,.07)}
+.insp .hd b{font-size:26px;font-weight:650}
+.insp .hd p{font-size:19px;color:#a3a7ae;margin-top:6px}
+
+/* timeline */
+.seg{position:absolute;right:40px;top:44px;display:flex;gap:8px}
+.seg span{font-size:19px;border:1.5px solid rgba(255,255,255,.12);border-radius:11px;padding:9px 16px;font-weight:550}
+.seg span.on{background:#40d598;color:#0b2a1f;border-color:#40d598}
+.tl{left:40px;right:40px;top:150px;height:820px;overflow:hidden}
+.tlh{position:absolute;top:0;height:58px;display:grid;place-items:center;font-size:17px;color:#a3a7ae;border-left:1px solid rgba(255,255,255,.06)}
+.tlr{position:absolute;left:0;right:0;height:78px;border-top:1px solid rgba(255,255,255,.06)}
+.tlr .nm{position:absolute;left:18px;top:14px;font-size:21px;font-weight:550;white-space:nowrap}
+.tlr .nm small{display:block;font-size:16px;color:#8d929a;font-weight:500;margin-top:3px}
+.grp{position:absolute;left:0;right:0;height:46px;background:#1f2025;font-size:17px;font-weight:650;display:flex;align-items:center;padding-left:18px;color:#d5d8dd;letter-spacing:.3px}
+.tb{position:absolute;height:42px;border-radius:10px;font-size:16px;font-weight:600;color:#0e1012;display:flex;align-items:center;padding-left:12px;white-space:nowrap;overflow:hidden}
+#today{width:3px;background:#e5484d;box-shadow:0 0 14px #e5484d}
+#today b{position:absolute;top:-2px;left:8px;font-size:14px;background:#e5484d;color:#fff;padding:2px 8px;border-radius:6px;white-space:nowrap}
+
+/* reports */
+.tabs{position:absolute;left:40px;top:130px;display:flex;gap:10px}
+.tabs span{font-size:20px;border:1.5px solid rgba(255,255,255,.12);border-radius:11px;padding:9px 18px;font-weight:550}
+.tabs span.on{background:#40d598;color:#0b2a1f;border-color:#40d598}
+.tile{width:393px;height:150px;padding:22px 26px}
+.tile .lbl{font-size:20px;color:#a3a7ae}
+.tile .num{font-size:60px;font-weight:700;letter-spacing:-2px;margin-top:4px}
+.chart{left:40px;right:40px;top:556px;height:430px;padding:24px 26px}
+.chart b{font-size:23px;font-weight:650}
+.chart p{font-size:17px;color:#8d929a;margin-top:4px}
+.hb{position:absolute;left:26px;right:26px;height:40px;display:flex;align-items:center;gap:16px;font-size:17px;color:#a3a7ae}
+.hb .w{width:76px}
+.hb .trk{flex:1;height:26px;border-radius:7px;background:#24262b;overflow:hidden}
+.hb .trk i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#2fb67f,#40d598)}
+.hb .v{width:30px;text-align:right;color:#f3f4f6;font-weight:600;font-size:19px}
+
+/* cta */
+#ctaIn{color:#edf2df;text-align:center}
+#ctaLogo{left:450px;top:470px;width:180px;height:180px;border-radius:50px;background:#dbeab1;display:grid;place-items:center}
+#ctaLogo span{color:#1e3f32;font-size:96px;font-weight:750;letter-spacing:-5px;margin-top:-8px}
+.ctaeb{left:0;right:0;top:720px;font-size:25px;letter-spacing:6px;font-weight:650;color:#c1cfbf;display:flex;justify-content:center;align-items:center;gap:14px}
+.ctaeb i{width:11px;height:11px;border-radius:50%;background:#a6c45a;display:inline-block}
+.ctah{left:0;right:0;font-size:104px;font-weight:650;letter-spacing:-4px;line-height:1.08;overflow:hidden;padding-bottom:10px}
+.ctah span{display:inline-block}
+.ctah em{color:#dbeab1;font-size:112px;letter-spacing:-1.5px}
+#chips{left:60px;right:60px;top:1100px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+#chips span{font-size:27px;border:1.5px solid rgba(219,234,177,.35);color:#e3ebd0;border-radius:40px;padding:12px 26px;display:inline-flex;align-items:center;gap:10px}
+#ctaBtn{left:0;right:0;top:1290px;display:flex;justify-content:center}
+#ctaBtn div{position:relative;background:#dbeab1;color:#1e3f32;font-size:38px;font-weight:650;border-radius:18px;padding:30px 50px;display:flex;align-items:center;gap:20px}
+#ring{position:absolute;inset:0;border-radius:18px;border:3px solid #dbeab1}
+#url{left:0;right:0;top:1450px;font-size:30px;color:#c1cfbf;letter-spacing:1px}
+#url b{color:#edf2df;font-weight:600}
+
+#cursor{left:0;top:0;width:58px;height:58px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));z-index:50}
+#ripple{left:0;top:0;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;border:4px solid #40d598;z-index:49}
+#flash{background:#0a1310;opacity:0;z-index:60;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div id="bgCream" class="abs full"></div>
+  <div id="bgDark" class="abs full">
+    <div id="grid" class="abs"></div>
+    <div id="g1" class="abs glow" style="width:900px;height:900px;background:radial-gradient(circle,rgba(64,213,152,.22),transparent 65%)"></div>
+    <div id="g2" class="abs glow" style="width:800px;height:800px;background:radial-gradient(circle,rgba(219,234,177,.12),transparent 65%)"></div>
+  </div>
+
+  <!-- S1 hook -->
+  <div id="s1" class="abs full">
+    <div id="chaos"></div>
+    <div class="abs hookline" style="top:690px"><span id="hl0">Task di chat.</span></div>
+    <div class="abs hookline" style="top:810px"><span id="hl1">Deadline di kepala.</span></div>
+    <div class="abs hookline" style="top:930px"><span id="hl2">Progress?</span></div>
+    <div class="abs hookline" style="top:1050px"><span id="hl3"><em>Entah di mana.</em></span></div>
+  </div>
+
+  <!-- S2 logo -->
+  <div id="s2" class="abs full">
+    <div id="logoSq" class="abs"><span id="logoTxt">pf</span></div>
+    <div id="brand" class="abs"></div>
+    <div class="abs tag" style="top:1140px"><span id="tg0">Aplikasi project management</span></div>
+    <div class="abs tag" style="top:1210px"><span id="tg1">untuk <em>tim kecil.</em></span></div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="abs full">
+    <div id="caps"></div>
+    <div id="win" class="abs">
+      <div class="topbar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>Acme Studio</span><span>/</span><b>Engineering</b><span class="chiptag">ENG</span>
+        <span style="flex:1"></span>
+        <span style="font-size:26px;display:flex" id="bell"></span>
+        <span class="btn" id="newBtn"></span>
+      </div>
+      <div class="side"><div class="ws">AS</div><div id="navHi" class="abs"></div><div id="navs"></div></div>
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div id="cta" class="abs full">
+    <div class="abs glow" style="width:1000px;height:1000px;left:40px;top:500px;background:radial-gradient(circle,rgba(219,234,177,.13),transparent 65%)"></div>
+    <div id="ctaIn" class="abs full">
+      <div id="ctaLogo" class="abs"><span>pf</span></div>
+      <div class="abs ctaeb" id="ctaEb"><i></i>MOOVIT</div>
+      <div class="abs ctah" style="top:800px"><span id="ch0">Kerja tim kecil,</span></div>
+      <div class="abs ctah" style="top:920px"><span id="ch1">jadi <em>lebih rapi.</em></span></div>
+      <div id="chips" class="abs"></div>
+      <div id="ctaBtn" class="abs"><div id="ctaB"><span id="ring"></span>Mulai dengan tim Anda <span style="font-size:36px">↗</span></div></div>
+      <div id="url" class="abs"><b>moovit.work</b></div>
+    </div>
+  </div>
+
+  <div id="ripple" class="abs"></div>
+  <svg id="cursor" class="abs" viewBox="0 0 32 32"><path d="M5 2.5v24.2l6.4-6.2 4.3 9.6 4.4-1.9-4.2-9.5h9z" fill="#fff" stroke="#0e1012" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <div id="flash" class="abs full"></div>
+</div></div>
+
+<script>
+/* ---------- helpers ---------- */
+const DUR = 30, FPS = 30;
+const $ = id => document.getElementById(id);
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const P = (t, a, b) => cl((t - a) / (b - a));
+const L = (a, b, k) => a + (b - a) * k;
+const E = {
+  out: x => 1 - Math.pow(1 - x, 3),
+  out5: x => 1 - Math.pow(1 - x, 5),
+  in: x => x * x * x,
+  io: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  back: x => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+};
+function T(el, { x = 0, y = 0, s = 1, r = 0, o = 1 } = {}) {
+  el.style.transform = `translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+  el.style.opacity = o;
+  el.style.visibility = o <= 0.001 ? 'hidden' : 'visible';
+}
+const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+const ICON = {
+  inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  list: '<rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/>',
+  cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  urgent: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  high: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
+  low: '<path d="M5 12h14"/>',
+};
+const ic = (n, style = '') => `<svg class="i" viewBox="0 0 24 24" style="${style}">${ICON[n]}</svg>`;
+const PRIO = {
+  urgent: ic('urgent', 'color:#f0786c'),
+  high: ic('high', 'color:#f2a65a'),
+  medium: `<svg class="i" viewBox="0 0 24 24" style="color:#e8cf5a"><path d="M5 20v-4M12 20v-9M19 20V5" stroke-width="3"/><path d="M19 20V5" stroke="#4a4c52" stroke-width="3"/></svg>`,
+  low: ic('low', 'color:#7fb6e8'),
+};
+const PRIO_LABEL = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' };
+const STATUS = {
+  backlog: '<svg viewBox="0 0 24 24" fill="none" stroke="#8b9099" stroke-width="2.2" stroke-dasharray="1.6 3.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/></svg>',
+  todo: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3a7ae" stroke-width="2.2" stroke-dasharray="3.4 2.6"><circle cx="12" cy="12" r="9"/></svg>',
+  prog: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#e8c14a" stroke-width="2.2"/><path d="M12 7a5 5 0 0 1 0 10z" fill="#e8c14a"/></svg>',
+  done: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#40d598"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#0b2a1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const AV = { MK: '#40d598', JR: '#7fb6e8', SA: '#e8b04a', LP: '#c79bf0', DW: '#f0897c', RZ: '#dbeab1' };
+const av = (n, cls = 'av') => `<div class="${cls}" style="background:${AV[n]}">${n}</div>`;
+
+/* ---------- build: hook chaos ---------- */
+const CHAOS = [
+  { x: 70, y: 250, r: -4, who: 'Andi · 09.41', t: 'Ini siapa yang pegang?' },
+  { x: 560, y: 360, r: 5, who: 'Sinta · 10.02', t: 'Deadline-nya kapan ya?', badge: '99+' },
+  { x: 120, y: 470, r: 3, file: 1, t: 'final_v3_FIX_baru.xlsx' },
+  { x: 620, y: 1250, r: -5, who: 'Budi · 13.15', t: 'Sudah sampai mana?' },
+  { x: 70, y: 1340, r: 4, who: 'Rina · 14.30', t: 'Update progress dong' },
+  { x: 500, y: 1470, r: -3, who: 'Dimas · 15.07', t: 'Meeting lagi jam 3?' },
+  { x: 110, y: 1580, r: 2, file: 1, t: 'TODO_jangan_dihapus.txt' },
+];
+CHAOS.forEach((c, i) => {
+  const el = h(`<div class="abs bubble ${c.file ? 'file' : ''}" style="left:${c.x}px;top:${c.y}px">${c.who ? `<small>${c.who}</small>` : ''}<b>${c.file ? '📎 ' : ''}${c.t}</b>${c.badge ? `<span class="badge">${c.badge}</span>` : ''}</div>`);
+  el.querySelector('b').textContent = c.t;
+  $('chaos').appendChild(el); c.el = el;
+});
+
+/* ---------- build: brand letters ---------- */
+'Moovit'.split('').forEach(ch => $('brand').appendChild(h(`<span>${ch}</span>`)));
+
+/* ---------- build: captions ---------- */
+const SCENES = [
+  { k: 'tasks', t0: 6.4, t1: 10.4, nav: 1, eb: '01 — Tasks', l: ['Semua task tim,', '<em>di satu tempat.</em>'] },
+  { k: 'board', t0: 10.4, t1: 14.8, nav: 2, eb: '02 — Board', l: ['Geser task,', 'status <em>ikut update.</em>'] },
+  { k: 'sprints', t0: 14.8, t1: 18.6, nav: 3, eb: '03 — Sprints', l: ['Sprint terencana,', '<em>progress terlihat.</em>'] },
+  { k: 'timeline', t0: 18.6, t1: 22.4, nav: 5, eb: '04 — Timeline', l: ['Project & sprint', 'dalam <em>satu jadwal.</em>'] },
+  { k: 'reports', t0: 22.4, t1: 26.2, nav: 6, eb: '05 — Reports', l: ['Kondisi tim,', '<em>langsung terbaca.</em>'] },
+];
+SCENES.forEach(s => {
+  const el = h(`<div class="abs cap"><div class="eb"><i></i><span>${s.eb}</span></div>${s.l.map(x => `<div class="ln"><span>${x}</span></div>`).join('')}</div>`);
+  $('caps').appendChild(el);
+  s.cap = el; s.eb_el = el.querySelector('.eb'); s.lines = [...el.querySelectorAll('.ln span')];
+});
+
+/* ---------- build: window chrome ---------- */
+$('bell').innerHTML = ic('bell');
+$('newBtn').innerHTML = ic('plus') + 'New task';
+['inbox', 'list', 'grid', 'target', 'folder', 'cal', 'chart', 'gear'].forEach((n, i) => {
+  $('navs').appendChild(h(`<div class="nav" style="top:${110 + i * 78}px" id="nav${i}">${ic(n)}</div>`));
+});
+const navY = i => 110 + i * 78 + 1;
+
+/* ---------- build: panels ---------- */
+const content = $('content');
+const mkPanel = (id, html) => { const el = h(`<div class="panel" id="${id}">${html}</div>`); content.appendChild(el); return el; };
+
+// Tasks
+const TASKS = [
+  { id: 'ENG-142', t: 'Desain halaman checkout', p: 'high', s: 'prog', a: 'MK' },
+  { id: 'ENG-144', t: 'Setup pembayaran QRIS', p: 'urgent', s: 'todo', a: 'JR' },
+  { id: 'ENG-147', t: 'Revisi copy landing page', p: 'medium', s: 'prog', a: 'SA' },
+  { id: 'ENG-138', t: 'Fix bug login Android', p: 'high', s: 'todo', a: 'LP' },
+  { id: 'ENG-151', t: 'Riset kompetitor', p: 'low', s: 'backlog', a: 'DW' },
+  { id: 'ENG-153', t: 'Siapkan materi launch', p: 'medium', s: 'todo', a: 'RZ' },
+];
+const SLABEL = { prog: ['In Progress', '#e8c14a'], todo: ['Todo', '#a3a7ae'], backlog: ['Backlog', '#8b9099'], done: ['Done', '#40d598'] };
+const pTasks = mkPanel('pTasks', `
+  <div class="ph"><h2>Tasks</h2><span class="cnt">6</span></div>
+  <div class="filter">${ic('search')}Filter by title, ID, or status</div>
+  <div class="fbtn" style="left:648px">${ic('filter')}Filters</div>
+  <div class="card" style="left:40px;right:40px;top:212px;height:${66 + 92 * 6}px" id="tCard">
+    <div class="ghead">${ic('folder', 'color:#8d929a')}Mobile onboarding <span class="muted" style="font-weight:500">6</span></div>
+  </div>
+  <div class="abs toast" id="toast"><div class="ok">${ic('check')}</div><span><b>ENG-147</b> dipindah ke <b style="color:#40d598">Done</b></span></div>`);
+TASKS.forEach((k, i) => {
+  const [lab, col] = SLABEL[k.s];
+  const el = h(`<div class="row" style="top:${66 + i * 92}px">
+    <span style="font-size:24px;display:flex">${PRIO[k.p]}</span>
+    <span class="id mono">${k.id}</span>
+    <span class="st"><span class="s0">${STATUS[k.s]}</span><span class="s1" style="opacity:0">${STATUS.done}</span></span>
+    <span class="tt">${k.t}</span>
+    <span class="pill"><i style="background:${col}"></i><span class="pl">${lab}</span></span>
+    ${av(k.a)}</div>`);
+  $('tCard').appendChild(el); k.el = el;
+});
+
+// Board
+const card = (id, t, p, d, a) => ({ id, t, p, d, a });
+const COLS = [
+  { n: 'Backlog', dot: '#8b9099', cards: [card('ENG-151', 'Riset kompetitor', 'low', 'Nov 20', 'DW'), card('ENG-153', 'Audit kecepatan halaman', 'medium', 'Nov 22', 'SA')] },
+  { n: 'In Progress', dot: '#e8c14a', cards: [card('ENG-142', 'Desain halaman checkout', 'high', 'Nov 8', 'MK'), card('ENG-144', 'Setup pembayaran QRIS', 'urgent', 'Nov 10', 'JR'), card('ENG-149', 'Integrasi notifikasi email', 'medium', 'Nov 14', 'LP')] },
+  { n: 'Done', dot: '#40d598', cards: [card('ENG-138', 'Fix bug login Android', 'high', 'Nov 3', 'LP')] },
+];
+const pBoard = mkPanel('pBoard', `
+  <div class="ph"><h2>Board</h2><span class="cnt">6</span></div>
+  <p class="sub">Drag cards between columns to update their status.</p>`);
+const colX = i => 40 + i * (256 + 18);
+const slotY = j => 150 + 72 + j * (170 + 14);
+COLS.forEach((c, i) => {
+  c.el = h(`<div class="col" style="left:${colX(i)}px"><div class="colh"><i style="background:${c.dot}"></i>${c.n}<span class="cnt">${c.cards.length}</span></div></div>`);
+  c.cnt = c.el.querySelector('.cnt');
+  pBoard.appendChild(c.el);
+});
+COLS.forEach((c, i) => c.cards.forEach((k, j) => {
+  k.el = h(`<div class="kc"><div class="top"><span class="mono">${k.id}</span>${av(k.a, 'av')}</div><div class="t">${k.t}</div><div class="m"><span>${PRIO[k.p]}${PRIO_LABEL[k.p]}</span><span>${ic('cal')}${k.d}</span></div></div>`);
+  k.el.style.left = (colX(i) + 12) + 'px'; k.el.style.top = slotY(j) + 'px';
+  pBoard.appendChild(k.el);
+}));
+const DRAG = COLS[1].cards[1];
+pBoard.appendChild(DRAG.el); // keep dragged card on top
+
+// Sprints
+const SPR = [
+  { t: 'Desain halaman checkout', a: 'MK' }, { t: 'Setup pembayaran QRIS', a: 'JR' },
+  { t: 'Integrasi notifikasi email', a: 'LP' }, { t: 'Uji coba beta tertutup', a: 'SA' }, { t: 'Siapkan materi launch', a: 'RZ' },
+];
+const pSprints = mkPanel('pSprints', `
+  <div class="ph"><h2>Sprints</h2><span class="cnt">3</span><span style="flex:1"></span><span class="btn">${ic('plus')}New sprint</span></div>
+  <p class="sub">Plan focused work periods.</p>
+  <div class="card sum">
+    <div><div class="lbl">Selected sprint</div><div class="sel">Sprint 12 ${ic('chev', 'color:#a3a7ae')}</div></div>
+    <div><div class="lbl">Dates</div><div class="val" style="height:56px">${ic('cal', 'color:#a3a7ae')}3 Nov – 16 Nov</div></div>
+    <div><div class="lbl">Tasks</div><div class="val">14 in sprint · <span id="spDone">6</span> done</div></div>
+    <div><div class="lbl">Progress</div><div class="val"><div class="bar"><i id="spBar"></i></div><span id="spPct" style="width:70px;text-align:right">43%</span></div></div>
+  </div>
+  <div class="card insp"><div class="hd"><b>In Sprint</b><p>14 tasks planned for Sprint 12</p></div></div>`);
+SPR.forEach((k, i) => {
+  k.el = h(`<div class="row" style="top:${96 + i * 92}px">
+    <span class="st"><span class="s0">${STATUS[i < 2 ? 'prog' : 'todo']}</span><span class="s1" style="opacity:0">${STATUS.done}</span></span>
+    <span class="tt">${k.t}</span>
+    <span class="pill"><i class="pd" style="background:${i < 2 ? '#e8c14a' : '#a3a7ae'}"></i><span class="pl">${i < 2 ? 'In Progress' : 'Todo'}</span></span>${av(k.a)}</div>`);
+  pSprints.querySelector('.insp').appendChild(k.el);
+});
+
+// Timeline
+const pTimeline = mkPanel('pTimeline', `
+  <div class="ph"><h2>Timeline</h2></div>
+  <p class="sub">Projects, sprints, and tasks on one schedule.</p>
+  <div class="seg"><span>Week</span><span class="on">Month</span><span>Quarter</span></div>
+  <div class="card tl" id="tl"></div>`);
+const LBLW = 214, DAYS = 14, CW = (804 - LBLW) / DAYS;
+const tl = $('tl');
+for (let d = 0; d < DAYS; d++) {
+  const today = d === 6;
+  tl.appendChild(h(`<div class="tlh" style="left:${LBLW + d * CW}px;width:${CW}px;${today ? 'background:#3a1d20;color:#fff;font-weight:700' : ''}">${String(3 + d).padStart(2, '0')}</div>`));
+}
+tl.appendChild(h(`<div class="abs" style="left:18px;top:16px;font-size:21px;font-weight:650">Schedule</div>`));
+const TLR = [
+  { g: 'Engineering · Sprints' },
+  { n: 'Sprint 12', s: 'Active', a: 0, b: 13, c: '#40d598', lab: '3 Nov – 16 Nov' },
+  { g: 'Projects' },
+  { n: 'Launch App v2', s: 'On track', a: 1, b: 12, c: '#7fb6e8', lab: '4 – 15 Nov' },
+  { n: 'Mobile onboarding', s: '8 tasks', a: 0, b: 7, c: '#c79bf0', lab: '3 – 10 Nov' },
+  { g: 'Tasks' },
+  { n: 'Desain checkout', s: 'ENG-142', a: 1, b: 4, c: '#e8b04a', lab: '4 – 7' },
+  { n: 'Setup QRIS', s: 'ENG-144', a: 3, b: 8, c: '#f0897c', lab: '6 – 11 Nov' },
+  { n: 'Uji coba beta', s: 'ENG-156', a: 8, b: 12, c: '#40d598', lab: '11 – 15 Nov' },
+];
+let ty = 58; const BARS = [];
+TLR.forEach(r => {
+  if (r.g) { tl.appendChild(h(`<div class="grp" style="top:${ty}px">▾&nbsp;&nbsp;${r.g}</div>`)); ty += 46; return; }
+  tl.appendChild(h(`<div class="tlr" style="top:${ty}px"><div class="nm">${r.n}<small>${r.s}</small></div></div>`));
+  const w = (r.b - r.a + 1) * CW - 8;
+  const el = h(`<div class="tb" style="left:${LBLW + r.a * CW + 4}px;top:${ty + 18}px;width:${w}px;background:${r.c}">${r.lab}</div>`);
+  tl.appendChild(el); BARS.push({ el, w }); ty += 78;
+});
+for (let d = 0; d <= DAYS; d++) tl.appendChild(h(`<div class="abs" style="left:${LBLW + d * CW}px;top:58px;bottom:0;width:1px;background:rgba(255,255,255,.05)"></div>`));
+const today = h(`<div class="abs" id="today" style="left:${LBLW + 6.5 * CW - 1}px;top:58px;bottom:0"><b>Today</b></div>`);
+tl.appendChild(today);
+
+// Reports
+const TILES = [['Open tasks', 24, '#f3f4f6'], ['In progress', 9, '#e8c14a'], ['Completed', 31, '#40d598'], ['Overdue', 2, '#f0786c']];
+const WEEKS = [['Sep 29', 4], ['Oct 6', 6], ['Oct 13', 5], ['Oct 20', 8], ['Oct 27', 7], ['Nov 3', 10]];
+const pReports = mkPanel('pReports', `
+  <div class="ph"><h2>Reports</h2></div>
+  <p class="sub">Team delivery and predictability.</p>
+  <div class="tabs"><span class="on">Overview</span><span>Sprints</span><span>Flow</span></div>
+  ${TILES.map((x, i) => `<div class="card tile" style="left:${40 + (i % 2) * 411}px;top:${210 + Math.floor(i / 2) * 168}px"><div class="lbl">${x[0]}</div><div class="num" style="color:${x[2]}" id="rn${i}">0</div></div>`).join('')}
+  <div class="card chart"><b>Tasks completed by week</b><p>Distinct tasks completed per week.</p>
+  ${WEEKS.map((w, i) => `<div class="hb" style="top:${104 + i * 50}px"><span class="w mono">${w[0]}</span><span class="trk"><i id="rb${i}"></i></span><span class="v" id="rv${i}">0</span></div>`).join('')}
+  </div>`);
+
+const PANELS = { tasks: pTasks, board: pBoard, sprints: pSprints, timeline: pTimeline, reports: pReports };
+
+/* ---------- build: CTA chips ---------- */
+['Tasks', 'Board', 'Sprints', 'Timeline', 'Reports'].forEach(n => $('chips').appendChild(h(`<span>${ic('check', 'color:#a6c45a')}${n}</span>`)));
+const chipEls = [...$('chips').children];
+
+/* ---------- geometry for cursor ---------- */
+const stageEl = $('stage');
+function pt(el, fx = .5, fy = .5) {
+  const r = el.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+  const k = 1080 / s.width;
+  return [(r.left - s.left + r.width * fx) * k, (r.top - s.top + r.height * fy) * k];
+}
+function path(t, pts) { // pts: [time, [x,y]] ... eased between waypoints
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i][0]) { const k = E.io(P(t, pts[i - 1][0], pts[i][0])); return [L(pts[i - 1][1][0], pts[i][1][0], k), L(pts[i - 1][1][1], pts[i][1][1], k)]; }
+  }
+  return pts[pts.length - 1][1];
+}
+
+/* ---------- render ---------- */
+function render(t) {
+  /* backgrounds */
+  const dark = E.io(P(t, 6.0, 6.45));
+  $('bgDark').style.opacity = dark;
+  $('bgCream').style.opacity = 1 - dark;
+  $('grid').style.transform = `translate(${(t * 6) % 44}px,${(t * 10) % 44}px)`;
+  T($('g1'), { x: 300 + Math.sin(t * .5) * 240, y: 200 + Math.cos(t * .4) * 160, o: .9 });
+  T($('g2'), { x: -200 + Math.cos(t * .35) * 200, y: 1100 + Math.sin(t * .45) * 220, o: 1 });
+
+  /* S1 hook */
+  const s1on = t < 3.6;
+  $('s1').style.display = s1on ? 'block' : 'none';
+  if (s1on) {
+    const col = E.in(P(t, 2.85, 3.4));
+    CHAOS.forEach((c, i) => {
+      const a = E.back(P(t, .1 + i * .22, .45 + i * .22));
+      const jx = Math.sin(t * 9 + i * 2) * 3 * a, jy = Math.cos(t * 7 + i) * 3 * a;
+      const r = c.el.getBoundingClientRect ? 0 : 0;
+      const cx = 540 - (c.x + 200), cy = 960 - (c.y + 50);
+      T(c.el, { x: jx + cx * col, y: jy + cy * col + (1 - a) * 40, s: (0.6 + .4 * a) * (1 - .8 * col), r: c.r * a + col * 40 * (i % 2 ? 1 : -1), o: P(t, .1 + i * .22, .3 + i * .22) * (1 - col) });
+    });
+    [0, 1, 2, 3].forEach(i => {
+      const st = [.25, .75, 1.3, 1.7][i];
+      const k = E.out5(P(t, st, st + .5));
+      const out = E.in(P(t, 2.8 + i * .05, 3.3 + i * .05));
+      T($('hl' + i), { y: (1 - k) * 130 - out * 60, o: 1 - out, s: 1 - out * .15 });
+    });
+  }
+
+  /* S2 logo */
+  const s2on = t >= 3.2 && t < 6.5;
+  $('s2').style.display = s2on ? 'block' : 'none';
+  if (s2on) {
+    const pop = E.back(P(t, 3.3, 3.8));
+    const grow = E.in(P(t, 5.75, 6.35));
+    T($('logoSq'), { s: Math.max(0.001, pop) * (1 + grow * 14), r: (1 - pop) * -25, o: 1 - P(t, 6.2, 6.45) });
+    $('logoTxt').style.opacity = 1 - P(t, 5.75, 5.95);
+    [...$('brand').children].forEach((el, i) => {
+      const k = E.out5(P(t, 3.65 + i * .06, 4.15 + i * .06));
+      T(el, { y: (1 - k) * 90 - grow * 80, o: k * (1 - P(t, 5.7, 5.95)) });
+    });
+    [0, 1].forEach(i => {
+      const k = E.out5(P(t, 4.3 + i * .18, 4.9 + i * .18));
+      T($('tg' + i), { y: (1 - k) * 90 - grow * 80, o: Math.min(1, k * 1.4) * (1 - P(t, 5.7, 5.95)) });
+    });
+  }
+
+  /* APP */
+  const appOn = t >= 6.2 && t < 27.2;
+  $('app').style.display = appOn ? 'block' : 'none';
+  if (appOn) {
+    const win = $('win');
+    const enter = E.out5(P(t, 6.3, 7.2));
+    const leave = E.in(P(t, 26.2, 26.9));
+    const fl = Math.sin(t * 1.3) * 6;
+    T(win, { y: (1 - enter) * 700 + fl + leave * 260, s: (.9 + .1 * enter) * (1 - leave * .15), r: (1 - enter) * 4, o: enter * (1 - leave) });
+
+    // nav highlight
+    let ny = navY(1);
+    SCENES.forEach((s, i) => { if (i > 0) ny = L(ny, navY(s.nav), E.io(P(t, s.t0, s.t0 + .4))); });
+    $('navHi').style.top = ny + 'px';
+    for (let i = 0; i < 8; i++) {
+      const active = SCENES.find(s => t >= s.t0 && t < s.t1 && s.nav === i);
+      $('nav' + i).style.color = active ? '#40d598' : '#8d929a';
+    }
+
+    SCENES.forEach((s, i) => {
+      // panel transitions
+      const inK = i === 0 ? 1 : E.out(P(t, s.t0 + .2, s.t0 + .6));
+      const outK = i === SCENES.length - 1 ? 0 : E.in(P(t, s.t1 - .02, s.t1 + .2));
+      const pnl = PANELS[s.k];
+      const vis = t >= s.t0 + .15 && t < s.t1 + .25;
+      pnl.style.display = vis ? 'block' : 'none';
+      if (vis) T(pnl, { x: (1 - inK) * 90 - outK * 90, o: inK * (1 - outK) });
+
+      // captions
+      const cIn = s.t0 + (i === 0 ? .55 : .1);
+      const cOut = i === SCENES.length - 1 ? 26.1 : s.t1 - .25;
+      const capVis = t >= cIn - .05 && t < cOut + .35;
+      s.cap.style.display = capVis ? 'block' : 'none';
+      if (capVis) {
+        const out = E.in(P(t, cOut, cOut + .3));
+        T(s.eb_el, { x: (1 - E.out(P(t, cIn, cIn + .4))) * -40, o: P(t, cIn, cIn + .3) * (1 - out) });
+        s.lines.forEach((ln, j) => {
+          const k = E.out5(P(t, cIn + .08 + j * .1, cIn + .6 + j * .1));
+          T(ln, { y: (1 - k) * 100 - out * 70, o: 1 - out });
+        });
+      }
+    });
+
+    sceneTasks(t); sceneBoard(t); sceneSprints(t); sceneTimeline(t); sceneReports(t);
+  }
+  cursor(t);
+
+  /* CTA */
+  const ctaR = E.io(P(t, 26.35, 27.15));
+  $('cta').style.display = t >= 26.3 ? 'block' : 'none';
+  $('cta').style.clipPath = `circle(${ctaR * 1400}px at 540px 1100px)`;
+  if (t >= 26.3) {
+    T($('ctaLogo'), { s: Math.max(.001, E.back(P(t, 26.8, 27.3))), r: (1 - E.out(P(t, 26.8, 27.3))) * -20 });
+    T($('ctaEb'), { y: (1 - E.out(P(t, 27.0, 27.5))) * 30, o: P(t, 27.0, 27.4) });
+    [0, 1].forEach(i => { const k = E.out5(P(t, 27.1 + i * .15, 27.7 + i * .15)); T($('ch' + i), { y: (1 - k) * 130 }); });
+    chipEls.forEach((c, i) => { const k = E.back(P(t, 27.6 + i * .08, 28.0 + i * .08)); T(c, { s: Math.max(.001, k), o: P(t, 27.6 + i * .08, 27.8 + i * .08) }); });
+    const b = E.back(P(t, 28.1, 28.6));
+    T($('ctaB'), { s: Math.max(.001, b) * (1 + Math.max(0, Math.sin((t - 28.6) * 5)) * .025 * P(t, 28.6, 28.8)), o: P(t, 28.1, 28.3) });
+    const rp = ((t - 28.7) % 1.1 + 1.1) % 1.1 / 1.1;
+    T($('ring'), { s: 1 + rp * .35, o: t > 28.7 ? (1 - rp) * .6 : 0 });
+    T($('url'), { y: (1 - E.out(P(t, 28.4, 28.9))) * 20, o: P(t, 28.4, 28.8) });
+  }
+  $('flash').style.opacity = 0;
+}
+
+/* ---------- scene: tasks ---------- */
+function sceneTasks(t) {
+  if (t > 10.8) return;
+  TASKS.forEach((k, i) => {
+    const a = E.out5(P(t, 6.9 + i * .09, 7.5 + i * .09));
+    T(k.el, { x: (1 - a) * 60, o: a });
+  });
+  const c = TASKS[2], done = E.back(P(t, 8.75, 9.1));
+  const s0 = c.el.querySelector('.s0'), s1 = c.el.querySelector('.s1');
+  s0.style.opacity = 1 - P(t, 8.75, 8.85);
+  T(s1, { s: Math.max(.001, done), o: P(t, 8.75, 8.85) });
+  const isDone = t >= 8.8;
+  c.el.querySelector('.pl').textContent = isDone ? 'Done' : 'In Progress';
+  c.el.querySelector('.pill i').style.background = isDone ? '#40d598' : '#e8c14a';
+  c.el.querySelector('.pill').style.borderColor = isDone ? 'rgba(64,213,152,.5)' : '';
+  c.el.querySelector('.tt').style.opacity = isDone ? .55 : 1;
+  c.el.style.background = `rgba(64,213,152,${.12 * (1 - P(t, 9.0, 9.9)) * P(t, 8.75, 8.9)})`;
+  const ti = E.out5(P(t, 9.05, 9.5)), to = E.in(P(t, 9.95, 10.25));
+  T($('toast'), { y: (1 - ti) * 60 + to * 30, o: ti * (1 - to) });
+}
+
+/* ---------- scene: board ---------- */
+function sceneBoard(t) {
+  if (t < 10.2 || t > 15.2) return;
+  COLS.forEach((c, i) => c.cards.forEach((k, j) => {
+    if (k === DRAG) return;
+    const a = E.out5(P(t, 10.6 + i * .1 + j * .06, 11.1 + i * .1 + j * .06));
+    let y = slotY(j);
+    if (c === COLS[1] && j === 2) y = L(slotY(2), slotY(1), E.io(P(t, 11.95, 12.35)));
+    if (c === COLS[2]) y = L(slotY(j), slotY(j + 1), E.io(P(t, 12.35, 12.7)));
+    k.el.style.top = y + 'px';
+    T(k.el, { y: (1 - a) * 40, o: a });
+  }));
+  const a = E.out5(P(t, 10.76, 11.26));
+  const lift = E.out(P(t, 11.62, 11.8)) * (1 - E.out(P(t, 12.72, 12.9)));
+  const mv = E.io(P(t, 11.8, 12.7));
+  const x = L(colX(1) + 12, colX(2) + 12, mv), y = L(slotY(1), slotY(0), mv);
+  DRAG.el.style.left = x + 'px'; DRAG.el.style.top = y + 'px';
+  T(DRAG.el, { y: (1 - a) * 40 - lift * 10, s: 1 + lift * .06, r: lift * 4 * Math.sin(Math.PI * Math.min(1, mv * 1.2 + .15)), o: a });
+  DRAG.el.style.boxShadow = lift > .01 ? `0 ${30 * lift}px ${60 * lift}px -10px rgba(0,0,0,.8), 0 0 0 ${2 * lift}px rgba(64,213,152,.7)` : '';
+  const dropped = t >= 12.75;
+  DRAG.el.style.borderColor = dropped ? `rgba(64,213,152,${.6 * (1 - P(t, 13.0, 14.0))})` : '';
+  COLS[1].cnt.textContent = t >= 11.95 ? 2 : 3;
+  COLS[2].cnt.textContent = dropped ? 2 : 1;
+  const hot = P(t, 12.2, 12.4) * (1 - P(t, 12.9, 13.3));
+  COLS[2].el.style.borderColor = `rgba(64,213,152,${.08 + hot * .6})`;
+  COLS[2].el.style.background = `rgba(64,213,152,${hot * .07})`;
+  COLS[2].el.style.backgroundColor = hot > .01 ? `rgb(${L(23, 24, hot)},${L(24, 38, hot)},${L(28, 33, hot)})` : '';
+}
+
+/* ---------- scene: sprints ---------- */
+function sceneSprints(t) {
+  if (t < 14.6 || t > 19.0) return;
+  const k = P(t, 15.6, 17.9);
+  const n = 6 + Math.min(5, Math.floor(k * 5 + 0.0001));
+  const pct = L(43, 79, E.io(P(t, 15.6, 18.0)));
+  $('spDone').textContent = n;
+  $('spBar').style.width = pct + '%';
+  $('spPct').textContent = Math.round(pct) + '%';
+  SPR.forEach((r, i) => {
+    const a = E.out5(P(t, 15.0 + i * .08, 15.5 + i * .08));
+    T(r.el, { x: (1 - a) * 50, o: a });
+    const tk = 15.6 + (i + 1) * (2.3 / 5) - .02;
+    const d = E.back(P(t, tk, tk + .3));
+    r.el.querySelector('.s0').style.opacity = t >= tk ? 0 : 1;
+    T(r.el.querySelector('.s1'), { s: Math.max(.001, d), o: t >= tk ? 1 : 0 });
+    const isD = t >= tk;
+    r.el.querySelector('.pl').textContent = isD ? 'Done' : (i < 2 ? 'In Progress' : 'Todo');
+    r.el.querySelector('.pd').style.background = isD ? '#40d598' : (i < 2 ? '#e8c14a' : '#a3a7ae');
+    r.el.querySelector('.tt').style.opacity = isD ? .6 : 1;
+    r.el.style.background = `rgba(64,213,152,${.12 * P(t, tk, tk + .1) * (1 - P(t, tk + .2, tk + .9))})`;
+  });
+}
+
+/* ---------- scene: timeline ---------- */
+function sceneTimeline(t) {
+  if (t < 18.4 || t > 22.8) return;
+  BARS.forEach((b, i) => {
+    const k = E.out5(P(t, 19.1 + i * .16, 19.8 + i * .16));
+    b.el.style.width = Math.max(0, b.w * k) + 'px';
+    b.el.style.opacity = P(t, 19.1 + i * .16, 19.2 + i * .16);
+  });
+  const k = E.out(P(t, 20.4, 20.9));
+  today.style.transform = `scaleY(${k})`; today.style.transformOrigin = 'top';
+  today.querySelector('b').style.opacity = P(t, 20.8, 21.0);
+}
+
+/* ---------- scene: reports ---------- */
+function sceneReports(t) {
+  if (t < 22.2) return;
+  TILES.forEach((x, i) => {
+    const k = E.out(P(t, 22.9 + i * .1, 24.1 + i * .1));
+    $('rn' + i).textContent = Math.round(x[1] * k);
+  });
+  WEEKS.forEach((w, i) => {
+    const k = E.out5(P(t, 23.3 + i * .12, 24.2 + i * .12));
+    $('rb' + i).style.width = (w[1] / 10 * 100 * k) + '%';
+    $('rv' + i).textContent = Math.round(w[1] * k);
+  });
+}
+
+/* ---------- cursor ---------- */
+function cursor(t) {
+  let pos = null, o = 0, press = 0, ripple = null;
+  if (t >= 7.9 && t < 9.9) {
+    const st = pt(TASKS[2].el.querySelector('.st'));
+    pos = path(t, [[7.9, [930, 1560]], [8.6, [st[0] - 6, st[1] - 4]], [9.3, [st[0] - 6, st[1] - 4]], [9.9, [st[0] + 260, st[1] + 300]]]);
+    o = P(t, 7.9, 8.1) * (1 - P(t, 9.6, 9.9));
+    press = P(t, 8.65, 8.72) * (1 - P(t, 8.82, 8.9));
+    if (t > 8.72 && t < 9.25) ripple = [st[0], st[1], P(t, 8.72, 9.25)];
+  } else if (t >= 11.0 && t < 13.8) {
+    const src = pt(COLS[1].el, .5, 0), dst = pt(COLS[2].el, .5, 0);
+    const winOff = pt($('win'), 0, 0);
+    // stage coords of the card centre at source/destination (panel-local -> stage)
+    const pnl = pt(pBoard, 0, 0);
+    const sx = pnl[0] + colX(1) + 12 + 196, sy = pnl[1] + slotY(1) + 142;
+    const dx = pnl[0] + colX(2) + 12 + 196, dy = pnl[1] + slotY(0) + 142;
+    pos = path(t, [[11.0, [880, 1600]], [11.6, [sx, sy]], [11.8, [sx, sy]], [12.7, [dx, dy - 10]], [12.95, [dx, dy - 10]], [13.8, [dx + 120, dy + 380]]]);
+    o = P(t, 11.0, 11.2) * (1 - P(t, 13.4, 13.8));
+    press = P(t, 11.6, 11.68) * (1 - P(t, 12.72, 12.8));
+    if (t > 12.75 && t < 13.3) ripple = [dx - 30, dy - 20, P(t, 12.75, 13.3)];
+  }
+  const c = $('cursor');
+  if (pos && o > 0) { T(c, { x: pos[0] - 8, y: pos[1] - 4, s: 1 - press * .15, o }); } else T(c, { o: 0 });
+  const rp = $('ripple');
+  if (ripple) T(rp, { x: ripple[0], y: ripple[1], s: .3 + ripple[2] * 1.2, o: (1 - ripple[2]) * .9 }); else T(rp, { o: 0 });
+}
+
+/* ---------- boot ---------- */
+window.render = render;
+window.DUR = DUR; window.FPS = FPS;
+window.ready = (async () => {
+  await Promise.all(['400 40px Geist', '650 40px Geist', '700 40px Geist', '400 20px "Geist Mono"', 'italic 400 40px "Georgia PF"'].map(f => document.fonts.load(f)));
+  await document.fonts.ready;
+  render(0);
+  return true;
+})();
+if (!location.search.includes('render')) {
+  document.body.classList.add('preview');
+  const fit = () => { const k = Math.min(innerWidth / 1080, innerHeight / 1920), w = $('wrap'); w.style.position = 'absolute'; w.style.left = (innerWidth - 1080 * k) / 2 + 'px'; w.style.top = (innerHeight - 1920 * k) / 2 + 'px'; w.style.transform = `scale(${k})`; };
+  fit(); addEventListener('resize', fit);
+  let start = performance.now(), paused = false, pt0 = 0;
+  addEventListener('click', () => { paused = !paused; if (!paused) start = performance.now() - pt0 * 1000; });
+  const loop = now => { if (!paused) { pt0 = ((now - start) / 1000) % DUR; render(pt0); } requestAnimationFrame(loop); };
+  window.ready.then(() => requestAnimationFrame(loop));
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# PMFlow SEO operations
+# Moovit SEO operations
 
 ## Launch and accounts
 
@@ -6,12 +6,24 @@ Current owner preference: keep analytics disabled until GA4 and Search Console h
 
 Deploy the web changes through the existing Render build. Public pages are Indonesian; existing app URLs retain English layouts. No database migration is needed. Guides are compiled from `apps/web/content/guides/*.md`; each file has JSON frontmatter between `---` delimiters and a Markdown body. Supported body syntax: paragraphs, `##` headings, lists, links, and local screenshot images. Raw HTML is escaped. Update `updated` only after a substantive editorial change. Canonical URLs are derived from filenames and the fixed production origin.
 
-1. Review the six initial guides and CSV examples, product screenshots, pricing/access language, and owner-approved contact details. Examples are fictional. The author label “Tim PMFlow” identifies the site's editorial content, not a customer endorsement. The content is an initial editorial draft ready for owner review, not an externally validated performance claim.
-2. Sign into Google Search Console with the owner account and add the URL-prefix property `https://pmflow.rizcky.com/`. Choose HTML-tag verification. Set `GOOGLE_SITE_VERIFICATION` in Render to only the tag's content value, rebuild/deploy, then click Verify. Alternatively verify ownership by DNS using the exact record Google supplies. Do not guess verification values.
-3. Submit `https://pmflow.rizcky.com/sitemap.xml`. Inspect the homepage and two guide URLs. Request indexing once after confirming rendered content and canonical URLs. Check Pages for exclusions and Performance for country Indonesia; record brand vs non-brand results separately.
-4. Create a GA4 web stream for `https://pmflow.rizcky.com`. Disable Enhanced Measurement, especially automatic page views/history changes, form interactions, site search, downloads and outbound clicks. The app explicitly emits only sanitized public page views and selected milestones. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-...` in Render and rebuild (this is a build-time variable). Leave unset until the stream privacy settings are ready. Ads features and Google signals are disabled in code. Configure GA data retention to 2 months initially and review the data processing settings in the owner account.
+1. Review the six initial guides and CSV examples, product screenshots, pricing/access language, and owner-approved contact details. Examples are fictional. The author label “Tim Moovit” identifies the site's editorial content, not a customer endorsement. The content is an initial editorial draft ready for owner review, not an externally validated performance claim.
+2. Sign into Google Search Console with the owner account and add the URL-prefix property `https://moovit.work/`. Choose HTML-tag verification. Set `GOOGLE_SITE_VERIFICATION` in Render to only the tag's content value, rebuild/deploy, then click Verify. Alternatively verify ownership by DNS using the exact record Google supplies. Do not guess verification values.
+3. Submit `https://moovit.work/sitemap.xml`. Inspect the homepage and two guide URLs. Request indexing once after confirming rendered content and canonical URLs. Check Pages for exclusions and Performance for country Indonesia; record brand vs non-brand results separately.
+4. Create a GA4 web stream for `https://moovit.work`. Disable Enhanced Measurement, especially automatic page views/history changes, form interactions, site search, downloads and outbound clicks. The app explicitly emits only sanitized public page views and selected milestones. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-...` in Render and rebuild (this is a build-time variable). Leave unset until the stream privacy settings are ready. Ads features and Google signals are disabled in code. Configure GA data retention to 2 months initially and review the data processing settings in the owner account.
 5. Verify consent rejection produces no Google requests. On acceptance, confirm public page views and `sign_up_completed`, `first_task_created`, and `workspace_active` events. Mark signup and first task as key events. Never enable automatic user ID, email, private page paths, or task content collection.
 6. Test real signup, login, invite acceptance, and task creation after deployment. Search Console submission and Google indexing are separate; sitemap success is not a ranking guarantee.
+
+## Domain move: pmflow.rizcky.com → moovit.work (October 2026)
+
+PMFlow was renamed Moovit and moved from `https://pmflow.rizcky.com` to `https://moovit.work`. Paths did not change. `next.config.ts` answers every request on `pmflow.rizcky.com` (and `www.moovit.work`) with a permanent 308 redirect to the same path and query on `https://moovit.work`; Google treats 308 like 301. Canonicals, Open Graph URLs, JSON-LD, `robots.txt`, and the sitemap all use the fixed `origin` in `apps/web/src/lib/marketing/site.tsx`. The homepage JSON-LD lists “PMFlow” as an `alternateName` and `/tentang` states the former name, so brand searches for either name resolve to the same site.
+
+1. Attach `moovit.work` and `www.moovit.work` to the Render service, wait for certificates, then deploy (order matters; see `docs/DEPLOYMENT.md` §7). Keep `pmflow.rizcky.com` attached to the service and its DNS record in place for at least 12 months, ideally indefinitely.
+2. In Search Console, add a Domain property for `moovit.work` (DNS TXT verification) or a URL-prefix property for `https://moovit.work/`. If you use HTML-tag verification, the same `GOOGLE_SITE_VERIFICATION` mechanism works; a new value is needed for the new property.
+3. Submit `https://moovit.work/sitemap.xml`. Inspect the homepage and two guides on the new property.
+4. On the old `https://pmflow.rizcky.com/` property, open Settings → Change of address and choose the `moovit.work` property. The tool validates the redirects on a sample of pages; it requires both properties to be verified by the same owner. Leave the old sitemap submitted for a few weeks so Google recrawls the redirecting URLs.
+5. If GA4 is configured, edit the web stream URL to `https://moovit.work`. The consent key and cookies were renamed with the domain (`moovit-analytics-consent`, `moovit_analytics`, `moovit_signup`); visitors are asked for consent again on the new domain, which they would be anyway because browser storage is per domain.
+6. Update the domain wherever it is published off-site: social profiles, community posts, directory listings, email signatures, and partner links. Ask for link edits where a relationship exists; the redirect covers the rest.
+7. Expect a temporary dip in impressions while Google consolidates signals. Track both properties in Search Console for 90 days and record brand queries for “moovit” and “pmflow” separately.
 
 ## Measurement boundaries
 
@@ -25,7 +37,7 @@ Initial Indonesian SERP reconnaissance found localized Asana sprint/backlog temp
 
 Primary intent mapping:
 - `/`: aplikasi manajemen proyek untuk tim kecil
-- `/fitur`: PMFlow features (brand/product detail)
+- `/fitur`: Moovit features (brand/product detail)
 - `/panduan/memulai-tim-software`: aplikasi manajemen proyek untuk tim developer
 - `/panduan/sprint-planning-tim-kecil`: cara sprint planning tim kecil
 - `/panduan/kanban-tim-software`: kanban untuk tim software
@@ -46,7 +58,7 @@ Sources consulted:
 
 ## Founder weekly cadence
 
-Reserve three hours for writing and screenshots, one hour for user interviews/outreach, and one hour for measurement. Keep `pmflow.rizcky.com` for the first six months. No domain purchase or automatic migration is part of this release.
+Reserve three hours for writing and screenshots, one hour for user interviews/outreach, and one hour for measurement. The site moved to `moovit.work` in October 2026; see “Domain move” below.
 
 At day 30 record indexed public pages, Indonesian non-brand impressions/clicks, organic registrations, activation, and measurement gaps. Set numeric growth targets from that baseline. At day 90 review the six resources and their signup/activation contribution. At day 180 expand converting topics and revise or consolidate weak overlapping content; preserve redirects if a URL changes.
 
@@ -54,7 +66,7 @@ At day 30 record indexed public pages, Indonesian non-brand impressions/clicks, 
 
 Recruit three small Indonesian software teams through existing relationships or opt-in communities. Use a 30-minute session: observe signup, create one real non-sensitive task, plan a sprint, and invite a teammate. Record where assistance was needed, completion time, questions, and follow-up decisions. Do not fabricate findings.
 
-Outreach draft (not sent): “Halo, saya Rizcky, pengelola PMFlow. Saya ingin memahami cara tim software kecil mengelola tugas dan sprint. Apakah tim Anda bersedia mencoba alur onboarding selama 30 menit dan berbagi masukan? Tidak ada kewajiban memberi testimoni.”
+Outreach draft (not sent): “Halo, saya Rizcky, pengelola Moovit. Saya ingin memahami cara tim software kecil mengelola tugas dan sprint. Apakah tim Anda bersedia mencoba alur onboarding selama 30 menit dan berbagi masukan? Tidak ada kewajiban memberi testimoni.”
 
 Prepare two case studies only after obtaining publication permission: team context, observed baseline, workflow changes, measured outcomes with time window, limitations, approved quote, and approval date. Reconfirm names/screenshots before publishing. Do not publish empty case-study pages.
 

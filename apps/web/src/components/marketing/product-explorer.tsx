@@ -57,7 +57,7 @@ export function ProductExplorer() {
 
   return (
     <div className="mk-explorer">
-      <div role="tablist" aria-label="Fitur PMFlow" aria-orientation="vertical" className="mk-explorer-tabs">
+      <div role="tablist" aria-label="Fitur Moovit" aria-orientation="vertical" className="mk-explorer-tabs">
         {products.map((item, index) => (
           <button
             key={item.label}

@@ -94,7 +94,7 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   // A regular team member cannot replay an administrator's import action.
   const memberEmail=`import-member-${suffix}@example.com`;const db=postgres(E2E_DATABASE_URL,{max:1});
   try{
-    const [member]=await db`insert into peregrine.users(email,name,password_hash) select ${memberEmail},'Import Member',password_hash from peregrine.users where email=${MAYA.email} returning id`;
+    const [member]=await db`insert into peregrine.users(email,name,password_hash,email_verified_at) select ${memberEmail},'Import Member',password_hash,now() from peregrine.users where email=${MAYA.email} returning id`;
     const [team]=await db`select workspace_id from peregrine.teams where id=${teamId}`;
     await db`insert into peregrine.workspace_members(workspace_id,user_id,role) values(${team.workspace_id},${member.id},'Member')`;
     await db`insert into peregrine.team_members(team_id,user_id,role) values(${teamId},${member.id},'Member')`;

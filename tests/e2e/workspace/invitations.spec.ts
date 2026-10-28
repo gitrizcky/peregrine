@@ -25,7 +25,7 @@ test("new invitees create a password and join; the link cannot be reused", async
   const path = await invitation(email);
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   // These invitation tests use fresh accounts; analytics consent must not cover sidebar logout.
-  await context.addInitScript(() => localStorage.setItem("pmflow-analytics-consent", "denied"));
+  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
   try {
     const page = await context.newPage();
     await page.goto(path);
@@ -54,7 +54,7 @@ test("existing accounts require their current password and keep it after accepti
   const path = await invitation(MAYA.email);
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   // These invitation tests use fresh accounts; analytics consent must not cover sidebar logout.
-  await context.addInitScript(() => localStorage.setItem("pmflow-analytics-consent", "denied"));
+  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
   try {
     const page = await context.newPage();
     await page.goto(path);
@@ -84,7 +84,7 @@ test("accounts created by the old invite flow can set a password without losing 
     await sql`insert into peregrine.team_members (team_id, user_id, role) values (${invite.team_id}, ${user.id}, 'Admin')`;
     const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   // These invitation tests use fresh accounts; analytics consent must not cover sidebar logout.
-  await context.addInitScript(() => localStorage.setItem("pmflow-analytics-consent", "denied"));
+  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
     try {
       const page = await context.newPage();
       await page.goto(path);

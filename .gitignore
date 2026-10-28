@@ -26,3 +26,4 @@ apps/mobile/google-services.json
 !apps/mobile/.env.example
 .csv
 project_plan_qcash_import.csv
+/promo/*

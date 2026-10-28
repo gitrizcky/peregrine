@@ -1,6 +1,6 @@
 # Peregrine — Deployment Guide
 
-Target domain: **pmflow.rizcky.com**
+Target domain: **moovit.work**
 
 ---
 
@@ -12,7 +12,7 @@ Target domain: **pmflow.rizcky.com**
 4. [Option C — Deploy to Vercel](#4-option-c--deploy-to-vercel)
 5. [Database Setup (shared)](#5-database-setup-shared)
 6. [Run Migrations in Production](#6-run-migrations-in-production)
-7. [Connect Custom Domain pmflow.rizcky.com](#7-connect-custom-domain-pmflowrizckycom)
+7. [Connect Custom Domain moovit.work](#7-connect-custom-domain-moovitwork)
 8. [Smoke Test Checklist](#8-smoke-test-checklist)
 9. [Environment Variable Reference](#9-environment-variable-reference)
 10. [Local Development Setup](#10-local-development-setup)
@@ -23,7 +23,7 @@ Target domain: **pmflow.rizcky.com**
 
 - Git repository pushed to GitHub (or GitLab/Bitbucket)
 - A [Render](https://render.com) **or** [Vercel](https://vercel.com) account (free tier works)
-- Access to your domain registrar for `rizcky.com` to add a DNS record
+- Access to the DNS settings for `moovit.work` (and `rizcky.com`, which keeps the old `pmflow` record)
 - Node.js 18+ installed locally for running migration commands
 
 > **Cost comparison:**
@@ -101,8 +101,8 @@ In your Web Service → **Environment** tab, add:
 |-----|-------|
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | Paste the Neon connection string from step 2.1 |
-| `NEXT_PUBLIC_APP_URL` | `https://pmflow.rizcky.com` |
-| `BETTER_AUTH_URL` | `https://pmflow.rizcky.com` |
+| `NEXT_PUBLIC_APP_URL` | `https://moovit.work` |
+| `BETTER_AUTH_URL` | `https://moovit.work` |
 | `BETTER_AUTH_SECRET` | Generate with: `openssl rand -base64 32` |
 
 ### 2.4 Deploy
@@ -142,8 +142,8 @@ Same as Option A step 2.2 — create a Web Service named `pmflow-web`.
 |-----|-------|
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | Paste the **Internal Database URL** from step 3.1 |
-| `NEXT_PUBLIC_APP_URL` | `https://pmflow.rizcky.com` |
-| `BETTER_AUTH_URL` | `https://pmflow.rizcky.com` |
+| `NEXT_PUBLIC_APP_URL` | `https://moovit.work` |
+| `BETTER_AUTH_URL` | `https://moovit.work` |
 | `BETTER_AUTH_SECRET` | Generate with: `openssl rand -base64 32` |
 
 ---
@@ -187,9 +187,9 @@ In Vercel project → **Settings** → **Environment Variables**, add:
 | Key | Value | Environments |
 |-----|-------|--------------|
 | `DATABASE_URL` | Your Neon/Supabase connection string | Production, Preview |
-| `NEXT_PUBLIC_APP_URL` | `https://pmflow.rizcky.com` | Production |
+| `NEXT_PUBLIC_APP_URL` | `https://moovit.work` | Production |
 | `NEXT_PUBLIC_APP_URL` | `https://<your-preview-url>.vercel.app` | Preview |
-| `BETTER_AUTH_URL` | `https://pmflow.rizcky.com` | Production |
+| `BETTER_AUTH_URL` | `https://moovit.work` | Production |
 | `BETTER_AUTH_URL` | `https://<your-preview-url>.vercel.app` | Preview |
 | `BETTER_AUTH_SECRET` | Output of `openssl rand -base64 32` | All |
 
@@ -287,54 +287,63 @@ npx drizzle-kit migrate
 
 ---
 
-## 7. Connect Custom Domain pmflow.rizcky.com
+## 7. Connect Custom Domain moovit.work
+
+The app was previously served at `pmflow.rizcky.com` (as PMFlow). That host must stay attached to the same service: `next.config.ts` permanently redirects every request on `pmflow.rizcky.com` and `www.moovit.work` to the same path on `https://moovit.work`, which moves indexed pages, bookmarks, and old invitation links over to the new domain.
 
 ### 7.1 On Render
 
 1. Render dashboard → your web service → **Settings** → **Custom Domains**
-2. Click **Add Custom Domain** → enter `pmflow.rizcky.com`
-3. Render shows a **CNAME target** (e.g. `pmflow-web.onrender.com`)
-4. In your domain registrar (DNS settings for `rizcky.com`), add:
+2. Click **Add Custom Domain** → enter `moovit.work`, then add `www.moovit.work` as well. Keep `pmflow.rizcky.com` in the list.
+3. In the DNS settings for `moovit.work`, add the records Render shows. Typically:
 
    | Type | Name | Value | TTL |
    |------|------|-------|-----|
-   | `CNAME` | `pmflow` | `pmflow-web.onrender.com` | 3600 |
+   | `ALIAS`/`ANAME` (or the `A` record Render lists) | `@` | `pmflow-web.onrender.com` | 3600 |
+   | `CNAME` | `www` | `pmflow-web.onrender.com` | 3600 |
 
-5. Wait for DNS propagation (typically 5–30 minutes)
-6. Render automatically provisions a free TLS certificate via Let's Encrypt
+   Leave the existing `pmflow` CNAME in the `rizcky.com` zone untouched.
+
+4. Wait for DNS propagation (typically 5–30 minutes) and for Render to show **Certificate issued** for `moovit.work` and `www.moovit.work`
 
 ### 7.2 On Vercel
 
 1. Vercel dashboard → your project → **Settings** → **Domains**
-2. Enter `pmflow.rizcky.com` → **Add**
-3. Vercel shows the required DNS record:
-
-   | Type | Name | Value |
-   |------|------|-------|
-   | `CNAME` | `pmflow` | `cname.vercel-dns.com` |
-
-4. Add this record in your domain registrar for `rizcky.com`
-5. Wait for DNS propagation — Vercel auto-provisions TLS
+2. Add `moovit.work` and `www.moovit.work`, and keep `pmflow.rizcky.com`
+3. Add the DNS records Vercel shows for `moovit.work` (an `A` record for `@` and a `CNAME` to `cname.vercel-dns.com` for `www`)
+4. Wait for DNS propagation — Vercel auto-provisions TLS
 
 ### 7.3 Verify DNS propagation
 
 ```bash
-dig pmflow.rizcky.com CNAME +short
-# Should return the CNAME target you set
+dig moovit.work +short
+dig www.moovit.work CNAME +short
+# Should return the targets you set
 ```
 
 Or use [dnschecker.org](https://dnschecker.org) to check from multiple regions.
 
-### 7.4 Update environment variables after domain is live
+### 7.4 Update environment variables and deploy
 
-Once the domain resolves, update these in your hosting dashboard:
+Deploy the Moovit code only after `https://moovit.work` serves the app with a valid certificate; otherwise the redirect from `pmflow.rizcky.com` points at a domain that does not work yet. Then update these in your hosting dashboard:
 
 ```
-NEXT_PUBLIC_APP_URL=https://pmflow.rizcky.com
-BETTER_AUTH_URL=https://pmflow.rizcky.com
+NEXT_PUBLIC_APP_URL=https://moovit.work
+BETTER_AUTH_URL=https://moovit.work
+APP_URL=https://moovit.work
 ```
 
-Then trigger a redeploy (push a commit, or use the "Redeploy" button).
+Then trigger a redeploy (push a commit, or use the "Redeploy" button). `NEXT_PUBLIC_*` values are build-time, so a rebuild is required.
+
+### 7.5 Verify the move
+
+```bash
+curl -sI https://moovit.work/panduan/apa-itu-scrum | grep -i -e '^HTTP' -e '^location'
+# HTTP/2 308, location: https://moovit.work/panduan/apa-itu-scrum
+curl -s https://moovit.work/robots.txt   # Sitemap: https://moovit.work/sitemap.xml
+```
+
+Signed-in sessions do not carry over between domains; users sign in once on `moovit.work`. See `docs/seo/OPERATIONS.md` for the Search Console change of address.
 
 ---
 
@@ -342,7 +351,7 @@ Then trigger a redeploy (push a commit, or use the "Redeploy" button).
 
 After deployment, verify these in order:
 
-- [ ] `https://pmflow.rizcky.com/login` loads (no 500 error)
+- [ ] `https://moovit.work/login` loads (no 500 error)
 - [ ] Register a new account → redirects to workspace
 - [ ] Create a team → team appears in sidebar
 - [ ] Create a task → task appears in issue list
@@ -351,7 +360,7 @@ After deployment, verify these in order:
 - [ ] Go to Projects → create a project
 - [ ] Go to Cycles → create a cycle, assign tasks
 - [ ] Go to Settings → team management loads
-- [ ] `https://pmflow.rizcky.com/api/search?q=test` returns JSON (not 500)
+- [ ] `https://moovit.work/api/search?q=test` returns JSON (not 500)
 - [ ] TLS is valid (padlock icon in browser, no mixed-content warnings)
 
 ---
@@ -361,17 +370,31 @@ After deployment, verify these in order:
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `DATABASE_URL` | ✅ Yes | PostgreSQL connection string. Format: `postgres://user:pass@host:port/dbname` |
-| `NEXT_PUBLIC_APP_URL` | ✅ Yes | Full public URL of the app. Used for redirects and auth callbacks. Example: `https://pmflow.rizcky.com` |
+| `NEXT_PUBLIC_APP_URL` | ✅ Yes | Full public URL of the app. Used for redirects and auth callbacks. Example: `https://moovit.work` |
 | `BETTER_AUTH_URL` | ✅ Yes | Same as `NEXT_PUBLIC_APP_URL`. Must match the deployed URL exactly. |
 | `BETTER_AUTH_SECRET` | ✅ Yes | Random 32-byte secret for signing session tokens. Generate: `openssl rand -base64 32` |
-| `APP_URL` | For invitations | Public origin used in invitation links: `https://pmflow.rizcky.com`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
-| `RESEND_API_KEY` | For invitations | Server-only Resend API key with sending access to the verified sending domain. |
-| `EMAIL_FROM` | For invitations | Sender on the verified domain: `PMFlow <invites@send.rizcky.com>`. |
+| `APP_URL` | For registration and invitations | Public origin used in verification and invitation links: `https://moovit.work`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
+| `RESEND_API_KEY` | For registration and invitations | Server-only Resend API key with sending access to the verified sending domain. |
+| `EMAIL_FROM` | For registration and invitations | Sender on the verified domain: `Moovit <invites@send.rizcky.com>`. |
 | `NODE_ENV` | ⬜ Auto-set | Set to `production` by hosting platforms automatically. Affects DB pool size (20 in prod, 10 in dev). |
+
+### Registration email verification
+
+Apply migration `0013_email_verification` through the web service's existing Pre-Deploy Command before running the updated application. It marks all accounts already in the database as verified, preserving their browser and mobile sessions. New accounts start unverified. The development seed explicitly verifies demo accounts.
+
+Registration requires the same `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` configuration as invitations. Production links require HTTPS. Missing configuration blocks registration before an account is created. A delivery failure after account creation keeps the account and workspace pending, with no session, so the user can recover at `/verify-email` using their email and password.
+
+Verification links expire after 24 hours. Opening a link displays a confirmation page; the user must select **Verify email**, then log in with their password. Each link works once. Pending accounts cannot log in on the web or mobile, and cannot use existing sessions. Mobile login returns HTTP 403 with code `EMAIL_NOT_VERIFIED`. Accepting a delivered team invitation also verifies its email address.
+
+The resend form requires the account's password. Requests are limited in the database to one attempt per minute and five per hour, including the initial verification email. Failed password checks and delivery attempts consume limits; requests blocked by the minute limit do not consume the hourly allowance. A successful resend replaces previous links; a failed send preserves the previous working link. Check spam folders and Resend logs when delivery is delayed. Provider acceptance does not guarantee inbox delivery.
+
+After deployment, register with a controlled test inbox, confirm the verification email arrives with the correct `https://moovit.work/verify-email` link, and confirm login is blocked until the button is selected. Verify that the link cannot be reused and that a replacement email invalidates an older link. Check an existing account can still log in and accept a team invitation. Automated tests mock delivery or seed tokens and never send real email.
+
+For database integration tests, point `EMAIL_VERIFICATION_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/email-verification.integration.test.ts`. The role must be able to create databases: tests create and remove their own temporary database, apply the real migrations, and mock email delivery.
 
 ### Team invitation email setup
 
-The Resend sending domain is `send.rizcky.com`; the application is hosted at `https://pmflow.rizcky.com`. These serve different purposes and do not need to match. Use the sender `PMFlow <invites@send.rizcky.com>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
+The Resend sending domain is `send.rizcky.com`; the application is hosted at `https://moovit.work`. These serve different purposes and do not need to match. Use the sender `Moovit <invites@send.rizcky.com>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
 
 In Render, select **pmflow-web → Environment**, add `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` from the table above, and save. Keep the API key in Render's environment settings; do not commit it. Set **Settings → Pre-Deploy Command** to match the build layout: `cd .deploy/web && npm run db:migrate` for the isolated build (as in the blueprint), or `npm run db:migrate` for the original root build. Deploy the updated code to apply migration `0010_team_invitations` and enable the invitation page.
 

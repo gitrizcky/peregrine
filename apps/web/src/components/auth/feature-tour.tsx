@@ -200,7 +200,7 @@ export function FeatureTour({ className }: { className?: string }) {
     >
       <p className="flex items-center gap-2 text-xs font-medium text-primary">
         <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-        PMFlow workspace
+        Moovit workspace
       </p>
       <h2 id={`${baseId}-heading`} className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">
         Your team’s work, moving forward.

@@ -2,7 +2,7 @@
 {
   "title": "Metode waterfall: tahapan, kelebihan, dan kapan cocok dipakai",
   "description": "Penjelasan metode waterfall dalam project management: enam tahapan, kelebihan dan kekurangan, contoh penerapan, serta tips memakainya di tim kecil.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "metode waterfall"
@@ -117,6 +117,6 @@ Tergantung ukuran project. Untuk project kecil enam sampai delapan minggu, satu 
 
 ## Mengelola project waterfall di aplikasi project management
 
-Setiap tahap bisa dibuat sebagai kelompok task dengan tanggal target. Di PMFlow, buat satu project untuk pekerjaan klien, lalu buat task untuk setiap hasil di tiap tahap. Gunakan relasi “blocked by” untuk menandai bahwa pengerjaan menunggu desain disetujui. Timeline membantu melihat project dan task dalam satu jadwal, sementara Board menunjukkan status pekerjaan yang sedang berjalan.
+Setiap tahap bisa dibuat sebagai kelompok task dengan tanggal target. Di Moovit, buat satu project untuk pekerjaan klien, lalu buat task untuk setiap hasil di tiap tahap. Gunakan relasi “blocked by” untuk menandai bahwa pengerjaan menunggu desain disetujui. Timeline membantu melihat project dan task dalam satu jadwal, sementara Board menunjukkan status pekerjaan yang sedang berjalan.
 
-Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba PMFlow](/register) untuk project Anda berikutnya.
+Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba Moovit](/register) untuk project Anda berikutnya.

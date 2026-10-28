@@ -10,6 +10,8 @@ describe("normalizeAuthError", () => {
   it("maps registration errors", () => {
     expect(normalizeAuthError("register", "invalid")).toBe("invalid-registration");
     expect(normalizeAuthError("register", "exists")).toBe("account-exists");
+    expect(normalizeAuthError("register", "email")).toBe("email-unavailable");
+    expect(normalizeAuthError("login", "email")).toBeUndefined();
   });
 
   it("ignores missing, unknown, and repeated values", () => {

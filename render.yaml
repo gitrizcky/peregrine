@@ -32,11 +32,11 @@ services:
       - key: BETTER_AUTH_SECRET
         sync: false
       - key: APP_URL
-        value: https://pmflow.rizcky.com
+        value: https://moovit.work
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: PMFlow <invites@send.rizcky.com>
+        value: Moovit <invites@send.rizcky.com>
   - type: worker
     name: peregrine-notifications
     runtime: node

@@ -4,7 +4,7 @@ import { SiteDocument } from "@/components/site-document";
 import { origin } from "@/lib/marketing/site";
 import "@/components/marketing/marketing.css";
 export const metadata: Metadata = {
-  metadataBase: new URL(origin), title: { default: "PMFlow", template: "%s | PMFlow" },
+  metadataBase: new URL(origin), title: { default: "Moovit", template: "%s | Moovit" },
   robots: { index: true, follow: true },
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
   icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
@@ -12,13 +12,13 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <SiteDocument lang="id"><div className="marketing">
     <a href="#konten" className="skip-link">Langsung ke konten</a>
-    <header className="mk-header"><Link className="mk-logo" href="/" aria-label="PMFlow beranda"><span>pf</span> PMFlow</Link>
+    <header className="mk-header"><Link className="mk-logo" href="/" aria-label="Moovit beranda"><span>mv</span> Moovit</Link>
       <nav aria-label="Navigasi utama"><Link href="/fitur">Fitur</Link><Link href="/panduan">Panduan</Link><Link href="/template">Template</Link></nav>
       <div className="mk-auth"><Link href="/login">Masuk</Link><Link className="mk-button" href="/register">Buat akun <span aria-hidden>↗</span></Link></div>
     </header>
     <main id="konten">{children}</main>
-    <footer className="mk-footer"><div><Link className="mk-logo" href="/">PMFlow<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.<br />Dikelola oleh Rizcky Ramadhan.</p></div>
+    <footer className="mk-footer"><div><Link className="mk-logo" href="/">Moovit<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.<br />Dikelola oleh Rizcky Ramadhan.</p></div>
       <nav aria-label="Informasi"><Link href="/tentang">Tentang</Link><Link href="/privasi">Privasi</Link><Link href="/ketentuan">Ketentuan</Link><a href="mailto:support@rizcky.com">Hubungi kami</a></nav>
-      <p>© {new Date().getFullYear()} PMFlow</p></footer>
+      <p>© {new Date().getFullYear()} Moovit</p></footer>
   </div></SiteDocument>;
 }

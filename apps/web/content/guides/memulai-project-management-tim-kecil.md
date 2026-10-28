@@ -2,7 +2,7 @@
 {
   "title": "Cara memulai project management untuk tim kecil",
   "description": "Langkah praktis menyiapkan task, pemilik, status, dan ritme kerja untuk tim kecil. Lengkap dengan contoh minggu pertama di aplikasi project management.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",
   "keyword": "project management tim kecil"
@@ -41,7 +41,7 @@ Setiap task minimal punya pemilik, prioritas, dan kriteria selesai. [Panduan men
 
 ## Langkah 3: sepakati status yang sedikit
 
-Status menjelaskan posisi task dalam alur kerja. Status bawaan PMFlow sudah cukup untuk awal:
+Status menjelaskan posisi task dalam alur kerja. Status bawaan Moovit sudah cukup untuk awal:
 
 | Status | Arti |
 |---|---|
@@ -52,11 +52,11 @@ Status menjelaskan posisi task dalam alur kerja. Status bawaan PMFlow sudah cuku
 | Done | Memenuhi kriteria selesai |
 | Cancelled | Tidak jadi dikerjakan, dengan alasan tercatat |
 
-Tim non-teknis bisa mengganti In Review menjadi “Menunggu klien” atau “Approval”. Yang penting, setiap orang memahami kapan task boleh berpindah status. Di PMFlow, nama dan urutan status dapat diubah melalui Settings.
+Tim non-teknis bisa mengganti In Review menjadi “Menunggu klien” atau “Approval”. Yang penting, setiap orang memahami kapan task boleh berpindah status. Di Moovit, nama dan urutan status dapat diubah melalui Settings.
 
 ## Langkah 4: siapkan workspace
 
-Contoh berikut memakai PMFlow, tetapi langkahnya serupa di aplikasi project management lain.
+Contoh berikut memakai Moovit, tetapi langkahnya serupa di aplikasi project management lain.
 
 1. Daftar melalui halaman Buat akun. Sebuah tim pertama dibuat bersama workspace Anda.
 2. Buka Settings untuk menyesuaikan nama tim, status, dan label. Gunakan sedikit label yang membantu keputusan, misalnya Bug, Desain, atau Klien A.
@@ -66,7 +66,7 @@ Contoh berikut memakai PMFlow, tetapi langkahnya serupa di aplikasi project mana
 
 Jika tim Anda sebelumnya memakai ClickUp, administrator dapat mengimpor export CSV melalui Settings → Import, lalu memetakan status dan anggota sebelum task disimpan.
 
-![Detail task dengan properti dan komentar di PMFlow](/screenshots/task.png)
+![Detail task dengan properti dan komentar di Moovit](/screenshots/task.png)
 
 ## Langkah 5: sepakati definisi selesai
 
@@ -115,4 +115,4 @@ Tidak harus ada jabatan khusus. Yang perlu ada adalah orang yang memegang priori
 
 Tinjau task yang berpindah status berulang kali. Apakah scope-nya terlalu besar? Apakah kriteria pengujian belum jelas? Perbaiki cara menulis task sebelum menambah aturan atau label. Tanyakan juga kepada tim: apakah rapat status menjadi lebih singkat? Jika ya, sistem mulai bekerja.
 
-Setelah satu project berjalan baik, tambahkan project berikutnya. Lanjutkan dengan [panduan sprint planning](/panduan/sprint-planning-tim-kecil) atau [panduan Kanban board](/panduan/kanban-board-tim-kecil). [Buat akun PMFlow](/register) untuk mencoba alur ini dengan project kecil Anda.
+Setelah satu project berjalan baik, tambahkan project berikutnya. Lanjutkan dengan [panduan sprint planning](/panduan/sprint-planning-tim-kecil) atau [panduan Kanban board](/panduan/kanban-board-tim-kecil). [Buat akun Moovit](/register) untuk mencoba alur ini dengan project kecil Anda.

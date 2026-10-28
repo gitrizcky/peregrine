@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
 import { mobileSessions, users, loginLimits } from "@peregrine/database/schema";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { randomBytes, createHash } from "node:crypto";
 import { hashSessionToken, verifyPassword } from "../auth";
 import { loginSchema } from "@peregrine/types/mobile";
@@ -12,12 +12,14 @@ export async function mobileActor(request: Request) {
   );
   if (!match) throw new ServiceError(401, "UNAUTHENTICATED", "Please sign in.");
   const [session] = await getDb()
-    .select()
+    .select({ session: mobileSessions })
     .from(mobileSessions)
+    .innerJoin(users, eq(users.id, mobileSessions.userId))
     .where(
       and(
         eq(mobileSessions.tokenHash, hashSessionToken(match[1])),
         gt(mobileSessions.expiresAt, new Date()),
+        isNotNull(users.emailVerifiedAt),
       ),
     );
   if (!session)
@@ -26,7 +28,7 @@ export async function mobileActor(request: Request) {
       "UNAUTHENTICATED",
       "Your session has expired. Please sign in.",
     );
-  return session;
+  return session.session;
 }
 async function rateLimit(key: string, maximum: number) {
   const [limit] = await getDb()
@@ -66,6 +68,8 @@ export async function loginMobile(input: unknown) {
       "INVALID_CREDENTIALS",
       "Invalid email or password.",
     );
+  if (!user.emailVerifiedAt)
+    throw new ServiceError(403, "EMAIL_NOT_VERIFIED", "Verify your email on the website before signing in.");
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 30 * 86400_000);
   await getDb()

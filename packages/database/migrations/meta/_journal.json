@@ -92,6 +92,13 @@
       "when": 1793017222843,
       "tag": "0012_project_scheduling",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793195824427,
+      "tag": "0013_email_verification",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@
 {
   "title": "Apa itu Scrum? Roles, artifacts, dan events untuk pemula",
   "description": "Penjelasan Scrum untuk pemula: tiga peran dalam Scrum Team, tiga artifact, lima event, serta cara menerapkan Scrum di tim kecil tanpa proses berlebihan.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "apa itu scrum"
@@ -103,8 +103,8 @@ Pada hari ketujuh, integrasi notifikasi ternyata lebih rumit. Karena Sprint Goal
 - **Retrospective tanpa tindak lanjut.** Pilih satu perbaikan yang konkret, beri pemilik, dan periksa di retrospective berikutnya.
 - **Mengukur tim dari jumlah task.** Ukuran yang lebih berguna adalah apakah Sprint Goal tercapai dan Increment bisa dipakai.
 
-## Menerapkan Scrum di PMFlow
+## Menerapkan Scrum di Moovit
 
-Di PMFlow, buat sprint melalui Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Board menampilkan status task selama sprint, dan Daily Scrum bisa dilakukan sambil melihat board bersama. Product Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
+Di Moovit, buat sprint melalui Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Board menampilkan status task selama sprint, dan Daily Scrum bisa dilakukan sambil melihat board bersama. Product Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
 
-Lanjutkan dengan [panduan sprint planning untuk tim kecil](/panduan/sprint-planning-tim-kecil) dan [template sprint planning](/panduan/template-sprint-planning), lalu [buat akun PMFlow](/register) untuk memulai sprint pertama.
+Lanjutkan dengan [panduan sprint planning untuk tim kecil](/panduan/sprint-planning-tim-kecil) dan [template sprint planning](/panduan/template-sprint-planning), lalu [buat akun Moovit](/register) untuk memulai sprint pertama.

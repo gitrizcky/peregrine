@@ -1,6 +1,6 @@
 import { getDb } from "@peregrine/database";
 import { sessions, users } from "@peregrine/database/schema";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
@@ -44,6 +44,9 @@ export function hashSessionToken(token: string) {
 
 export async function createSession(userId: string) {
   const db = getDb();
+  const [user] = await db.select({ id: users.id }).from(users)
+    .where(and(eq(users.id, userId), isNotNull(users.emailVerifiedAt))).limit(1);
+  if (!user) throw new Error("Verify your email before signing in.");
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashSessionToken(token);
   const expiresAt = new Date(Date.now() + sessionDurationMs);
@@ -91,7 +94,7 @@ export async function getCurrentUser() {
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, hashSessionToken(token)), gt(sessions.expiresAt, new Date())))
+    .where(and(eq(sessions.tokenHash, hashSessionToken(token)), gt(sessions.expiresAt, new Date()), isNotNull(users.emailVerifiedAt)))
     .limit(1);
 
   return session?.user ?? null;

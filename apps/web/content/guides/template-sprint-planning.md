@@ -2,7 +2,7 @@
 {
   "title": "Template sprint planning: unduh CSV dan contoh pengisian",
   "description": "Unduh template sprint planning gratis tanpa registrasi. Isi Sprint Goal, kapasitas, pemilik task, ketergantungan, dan kriteria selesai, lengkap dengan contoh.",
-  "author": "Tim PMFlow",
+  "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",
   "keyword": "template sprint planning"
@@ -83,7 +83,7 @@ Template yang sama bisa dipakai tim pemasaran. Contoh:
 - **Tidak mengisi ketergantungan.** Ketergantungan yang tidak tercatat adalah penyebab umum task macet di tengah sprint.
 - **Tidak meninjau file setelah sprint.** Bandingkan perkiraan dengan kenyataan di retrospective untuk memperbaiki perencanaan berikutnya.
 
-![Sprints di PMFlow untuk mengelompokkan task sprint](/screenshots/cycles.png)
+![Sprints di Moovit untuk mengelompokkan task sprint](/screenshots/cycles.png)
 
 ## Hubungan template dengan ceremony lain
 
@@ -113,6 +113,6 @@ Tidak. Perkiraan adalah alat untuk membandingkan ukuran pekerjaan dan menemukan 
 
 ## Pindahkan keputusan ke pekerjaan
 
-Setelah perencanaan selesai, buat sprint di PMFlow dan tambahkan task satu per satu. File ini merupakan alat perencanaan spreadsheet; tidak ada impor CSV otomatis untuk template ini ke aplikasi. Salin kriteria selesai ke deskripsi atau checklist task, lalu gunakan komentar untuk perubahan scope yang terjadi selama sprint.
+Setelah perencanaan selesai, buat sprint di Moovit dan tambahkan task satu per satu. File ini merupakan alat perencanaan spreadsheet; tidak ada impor CSV otomatis untuk template ini ke aplikasi. Salin kriteria selesai ke deskripsi atau checklist task, lalu gunakan komentar untuk perubahan scope yang terjadi selama sprint.
 
 Baca [Scrum ceremonies](/panduan/scrum-ceremonies) untuk agenda rapat lain dalam sprint. Template [product backlog](/panduan/template-product-backlog) membantu menyiapkan kandidat pekerjaan sebelum sesi berikutnya.

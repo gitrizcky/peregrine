@@ -18,7 +18,7 @@ export default async function WorkspaceLayout({
 
   return (
     <WorkspaceFrame currentUserId={user.id} initialData={initialData}>
-      <ActivationMetrics userId={user.id} registeredAt={user.createdAt.toISOString()} signup={(await cookies()).get("pmflow_signup")?.value === user.id} />
+      <ActivationMetrics userId={user.id} registeredAt={user.createdAt.toISOString()} signup={(await cookies()).get("moovit_signup")?.value === user.id} />
       {children}
     </WorkspaceFrame>
   );

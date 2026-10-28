@@ -1,6 +1,6 @@
 # Project schedules and WBS
 
-Open **Projects → Schedule**, or choose **Create and draft WBS** when creating a project. The schedule uses existing PMFlow tasks. A task keeps its ID, identifier, discussion, status, assignments, sprint membership, and history when scheduling changes.
+Open **Projects → Schedule**, or choose **Create and draft WBS** when creating a project. The schedule uses existing Moovit tasks. A task keeps its ID, identifier, discussion, status, assignments, sprint membership, and history when scheduling changes.
 
 ## Draft, review, and Apply
 
@@ -14,13 +14,13 @@ Changes to project start/calendar or task names, dates, hierarchy, membership, c
 
 ## WBS and scheduling behavior
 
-- Indent/outdent and move sibling rows to build a nested WBS. Summary rows derive their dates from descendants, with working duration measured over the resulting span, rather than summing parallel work. Summary status/progress remains PMFlow's existing execution model.
+- Indent/outdent and move sibling rows to build a nested WBS. Summary rows derive their dates from descendants, with working duration measured over the resulting span, rather than summing parallel work. Summary status/progress remains Moovit's existing execution model.
 - Dependencies connect executable tasks and milestones. Use milestones to represent phase handoffs; summary dependencies are rejected. A leaf with dependencies cannot become a summary until its incoming/outgoing scheduling links have been removed explicitly.
 - Predecessor input supports `2FS`, `2SS+2d`, `3FF-4h`, `4SF+1d`, and comma-separated links. An omitted type means FS. Rows immediately resolve to task IDs. Collapsing branches preserves row numbers, and reordering updates displayed references.
 - Automatic tasks start as early as dependencies allow, bounded by the project start. FS constrains successor start to predecessor finish; SS constrains start to start; FF constrains finish to finish; SF constrains finish to start. Lag/lead uses working time.
 - Manual tasks preserve their fixed local start/finish. Editing duration keeps the start and calculates a new finish. Editing finish derives duration. A zero-duration milestone has identical start and finish. Nonworking manual boundaries and fixed dates before project start are preserved with warnings.
 - A manual dependency conflict does not move a fixed commitment. The warning identifies the affected tasks; Apply requires acknowledgment. CPM/float is unavailable while dependency conflicts remain. For feasible plans, automatic-task total float uses a backward pass with manual anchors. Fixed manual tasks have no float/critical classification; summaries highlight when descendants are critical.
-- The project target is the commitment, while forecast finish is calculated separately. An overrun is displayed without changing the target. The committed start cannot be after the target under PMFlow's existing date constraint.
+- The project target is the commitment, while forecast finish is calculated separately. An overrun is displayed without changing the target. The committed start cannot be after the target under Moovit's existing date constraint.
 
 ## Calendar and precision
 
@@ -36,9 +36,9 @@ The chart displays calendar dates, shades nonworking days, and shares vertical r
 
 Scheduling is inactive until the project's first Apply. Merely opening Schedule or saving a private draft does not reschedule existing work. Dated tasks seed manual rows; missing endpoints seed a one-day range. Undated leaves seed one working day, including existing same-day tasks rather than inferring milestones. Existing parents become summary rows in the preview. Cross-project parent links require explicit detachment or task moves before Apply. Choose a project start before calculation.
 
-Export downloads PMFlow scheduling JSON version 1: project ID, project start, holiday calendar, task IDs/names, hierarchy/order, scheduling mode, duration, manual boundaries, and stable dependency links. Draft exports identify new, unapplied rows. Comments, statuses, assignees, and attachments are excluded.
+Export downloads Moovit scheduling JSON version 1: project ID, project start, holiday calendar, task IDs/names, hierarchy/order, scheduling mode, duration, manual boundaries, and stable dependency links. Draft exports identify new, unapplied rows. Comments, statuses, assignees, and attachments are excluded.
 
-Same-project restore requires IDs present in the current schedule, replaces matching scheduling inputs, and retains additional current tasks. Missing/deleted IDs require template import instead of silently resurrecting a task. Template import appends newly created tasks with remapped hierarchy and dependency IDs, preserving the destination project's start/calendar. Import preview requires confirmation and remains private until Apply. JadwalLab's sandbox JSON is not the PMFlow import format.
+Same-project restore requires IDs present in the current schedule, replaces matching scheduling inputs, and retains additional current tasks. Missing/deleted IDs require template import instead of silently resurrecting a task. Template import appends newly created tasks with remapped hierarchy and dependency IDs, preserving the destination project's start/calendar. Import preview requires confirmation and remains private until Apply. JadwalLab's sandbox JSON is not the Moovit import format.
 
 Limits: 1,000 rows, including summaries; 500 KB JSON import; 0–3,650 working days per leaf and ±3,650 working days per lag; 10,000 working-day calculation horizon. Representative 200-task schedules are covered in engine and browser tests.
 

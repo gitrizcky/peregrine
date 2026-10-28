@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import postgres from "postgres";
+import { E2E_DATABASE_URL, MAYA } from "./env";
+import { pendingRegistration } from "./verification-fixtures";
 
 const ROTATE_MS = 6000;
 
@@ -263,7 +267,7 @@ test.describe("responsive layout", () => {
   for (const width of [1440, 1024, 768, 375, 320]) {
     test(`no horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/login", "/register"]) {
+      for (const path of ["/login", "/register", "/verify-email"]) {
         await page.goto(path);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow).toBeLessThanOrEqual(0);
@@ -277,5 +281,91 @@ test.describe("responsive layout", () => {
     const form = await page.locator("form").boundingBox();
     const tour = await page.getByRole("tablist", { name: "Product features" }).boundingBox();
     expect(form!.y).toBeLessThan(tour!.y);
+  });
+});
+
+test.describe("registration email verification", () => {
+  test("validates email on the server and blocks unconfigured registration without creating an account", async ({ page }) => {
+    const email = `unconfigured-${randomBytes(8).toString("hex")}@example.com`;
+    await page.goto("/register");
+    await page.getByLabel("Display name").fill("Verification Guest");
+    await page.getByLabel("Email", { exact: true }).fill("invalid-email");
+    await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
+    await page.locator("form").evaluate((form: HTMLFormElement) => { form.noValidate = true; });
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await expect(page).toHaveURL(/\/register\?error=invalid$/);
+    await page.getByLabel("Display name").fill("Verification Guest");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await expect(page.locator("#auth-error")).toContainText("Email verification is not configured");
+    const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+    try { expect(await sql`select id from peregrine.users where email=${email}`).toHaveLength(0); }
+    finally { await sql.end(); }
+  });
+
+  test("requires confirmation before web/mobile login and does not sign in from the link", async ({ page, context }) => {
+    const user = await pendingRegistration();
+    const pendingLogin = await page.request.post("/api/v1/auth/login", { data: { email: user.email, password: MAYA.password } });
+    expect(pendingLogin.status()).toBe(403);
+    expect((await pendingLogin.json()).error.code).toBe("EMAIL_NOT_VERIFIED");
+    await page.goto("/login");
+    await page.getByLabel("Email", { exact: true }).fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await expect(page).toHaveURL(/\/verify-email$/);
+    expect((await context.cookies()).some(cookie => cookie.name === "peregrine_session")).toBe(false);
+    await page.goto(user.path);
+    await expect(page.getByRole("button", { name: "Verify email", exact: true })).toBeVisible();
+    await page.reload();
+    const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+    try {
+      const [before] = await sql`select email_verified_at from peregrine.users where id=${user.id}`;
+      expect(before.email_verified_at).toBeNull();
+      await page.getByRole("button", { name: "Verify email", exact: true }).click();
+      await expect(page).toHaveURL(/\/login\?verified=1$/);
+      await expect(page.getByRole("status").filter({ hasText: "Your email is verified" })).toBeVisible();
+      expect((await context.cookies()).some(cookie => cookie.name === "peregrine_session")).toBe(false);
+      await page.goto(user.path);
+      await expect(page.getByRole("heading", { name: "Verification link unavailable" })).toBeVisible();
+      await page.getByRole("link", { name: "Back to login" }).click();
+      await expect(page).toHaveURL(/\/login$/);
+      await page.getByLabel("Email", { exact: true }).fill(user.email);
+      await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
+      await page.getByRole("button", { name: "Log in", exact: true }).click();
+      await expect(page).toHaveURL(/\/acme\/team\/.+\/issues/);
+      const mobile = await page.request.post("/api/v1/auth/login", { data: { email: user.email, password: MAYA.password } });
+      expect(mobile.status()).toBe(200);
+    } finally { await sql.end(); }
+  });
+
+  test("invalid, expired, and unsent links show recovery without a confirmation button", async ({ page }) => {
+    for (const path of ["/verify-email?token=invalid", (await pendingRegistration("expired")).path, (await pendingRegistration("unsent")).path]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: "Verification link unavailable" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Verify email", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("form", { name: "Resend verification email" })).toBeVisible();
+    }
+  });
+
+  test("resend requires credentials and reports email configuration failures without consuming the old link", async ({ page }) => {
+    const wrong = await pendingRegistration();
+    await page.goto("/verify-email");
+    const form = page.getByRole("form", { name: "Resend verification email" });
+    await form.getByLabel("Email", { exact: true }).fill(wrong.email);
+    await form.getByLabel("Password", { exact: true }).fill("wrong-password");
+    await form.getByRole("button", { name: "Resend verification email", exact: true }).click();
+    await expect(form.getByRole("alert")).toContainText("don't match an account");
+    const user = await pendingRegistration();
+    await form.getByLabel("Email", { exact: true }).fill(user.email);
+    await form.getByLabel("Password", { exact: true }).fill(MAYA.password);
+    await form.getByRole("button", { name: "Resend verification email", exact: true }).click();
+    await expect(form.getByRole("alert")).toContainText("Email verification is not configured");
+    await form.getByLabel("Email", { exact: true }).fill(user.email);
+    await form.getByLabel("Password", { exact: true }).fill(MAYA.password);
+    await form.getByRole("button", { name: "Resend verification email", exact: true }).click();
+    await expect(form.getByRole("alert")).toContainText("Wait one minute");
+    await page.goto(user.path);
+    await expect(page.getByRole("button", { name: "Verify email", exact: true })).toBeVisible();
   });
 });

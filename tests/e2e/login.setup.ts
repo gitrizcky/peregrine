@@ -3,7 +3,7 @@ import { MAYA, MAYA_STORAGE_STATE } from "./env";
 
 // Doubles as the manual-login smoke test and supplies a session for workspace tests.
 setup("manual login opens the persisted task workspace", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("pmflow-analytics-consent", "denied"));
+  await page.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
   await page.goto("/login");
   await page.getByLabel("Email").fill(MAYA.email);
   await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
