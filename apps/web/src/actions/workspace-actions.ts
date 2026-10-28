@@ -70,9 +70,10 @@ export async function createIssueWithSubIssueAction(input: {
 
 function seededChecklist(tx: Pick<ReturnType<typeof getDb>, "select">, issueId: string) {
   return tx
-    .select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked })
+    .select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked, position: checklistItems.position })
     .from(checklistItems)
-    .where(eq(checklistItems.issueId, issueId));
+    .where(eq(checklistItems.issueId, issueId))
+    .orderBy(checklistItems.position);
 }
 
 export async function updateIssueAction(issueId: string, patch: import("@peregrine/types/mobile").TaskPatch) {

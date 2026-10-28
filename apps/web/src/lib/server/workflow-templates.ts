@@ -51,7 +51,7 @@ export async function seedTaskChecklistTx(tx: Transaction, issueIds: string[], i
   if (!issueIds.length || !items.length) return [];
   return tx
     .insert(checklistItems)
-    .values(issueIds.flatMap((issueId) => items.map((text) => ({ issueId, text }))))
+    .values(issueIds.flatMap((issueId) => items.map((text, position) => ({ issueId, text, position }))))
     .returning();
 }
 

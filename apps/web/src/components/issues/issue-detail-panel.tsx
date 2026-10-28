@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
 
 const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
-import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Flag, FolderOpen, GitBranch, Hash, Link2, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Flag, FolderOpen, GitBranch, Hash, Link2, MessageCircle, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useRestoreFocus } from "@/hooks/use-restore-focus";
@@ -20,7 +20,9 @@ import { relativeDate } from "@/lib/domain";
 import { MentionTextarea } from "./mention-textarea";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import { CrqRequestDialog } from "@/components/workflow/crq-request-dialog";
 import { DeliverablesSection, IssueFieldInput, useTeamWorkflow } from "@/components/workflow/issue-workflow";
+import { checklistPromptFor } from "@/lib/workflow/templates";
 import { PriorityIcon, StatusChip } from "./issue-primitives";
 
 const relationTypes: RelationType[] = ["blocks", "blocked_by", "duplicate", "related"];
@@ -59,6 +61,7 @@ export function IssueDetailPanel() {
   const [oneDriveUrl, setOneDriveUrl] = useState("");
   const [oneDriveName, setOneDriveName] = useState("");
   const [checklistInput, setChecklistInput] = useState("");
+  const [crqRequestOpen, setCrqRequestOpen] = useState(false);
   const checklistInputRef = useRef<HTMLInputElement>(null);
   const [subIssueTitle, setSubIssueTitle] = useState("");
   const [relatedIssueId, setRelatedIssueId] = useState("");
@@ -68,6 +71,7 @@ export function IssueDetailPanel() {
 
   const issue = issues.find((c) => c.id === selectedIssueId);
   const workflow = useTeamWorkflow(issue?.teamId);
+  const workflowTemplate = useWorkspaceStore((state) => state.teams.find((team) => team.id === issue?.teamId)?.workflowTemplate);
   const status = issue ? statuses.find((c) => c.id === issue.statusId) : null;
   const linkedCycleIds = new Set(cycleIssues.filter((link) => link.issueId === issue?.id).map((link) => link.cycleId));
   const linkedCycles = cycles.filter((cycle) => linkedCycleIds.has(cycle.id));
@@ -81,7 +85,9 @@ export function IssueDetailPanel() {
   const issueLabels = issue ? labels.filter((l) => issue.labelIds.includes(l.id)) : [];
   const teamLabels = issue ? labels.filter((label) => label.teamId === issue.teamId) : [];
   const issueComments = comments.filter((c) => c.issueId === issue?.id);
-  const issueChecklists = checklistItems.filter((c) => c.issueId === issue?.id);
+  const issueChecklists = checklistItems
+    .filter((c) => c.issueId === issue?.id)
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
   const issueAttachments = attachments.filter((a) => a.issueId === issue?.id);
   const parentIssue = issue ? issues.find((c) => c.id === issue.parentId) : null;
   const childIssues = issue ? issues.filter((c) => c.parentId === issue.id) : [];
@@ -504,13 +510,18 @@ export function IssueDetailPanel() {
                       </div>
                     )}
                     <ul className="space-y-0.5">
-                      {issueChecklists.map((item) => (
+                      {issueChecklists.map((item) => {
+                        const prompt = checklistPromptFor(workflowTemplate, item.text);
+                        return (
                         <li key={item.id} className="group flex min-h-11 items-center gap-3 rounded-lg px-2 transition-colors duration-150 hover:bg-muted/60 md:min-h-10">
                           <button
                             type="button"
                             role="checkbox"
                             aria-checked={item.checked}
-                            onClick={() => toggleChecklistItem(item.id)}
+                            onClick={() => {
+                              toggleChecklistItem(item.id);
+                              if (!item.checked && prompt === "crq-request") setCrqRequestOpen(true);
+                            }}
                             className={cn(
                               "grid size-5 shrink-0 place-items-center rounded-md border border-input bg-card transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               item.checked && "border-primary bg-primary",
@@ -522,6 +533,11 @@ export function IssueDetailPanel() {
                           <span className={cn("flex-1 text-sm", item.checked && "text-muted-foreground line-through")}>
                             {item.text}
                           </span>
+                          {prompt === "crq-request" && (
+                            <Button size="icon-sm" variant="ghost" aria-label="Draft CRQ request message" onClick={() => setCrqRequestOpen(true)}>
+                              <MessageCircle className="size-4" />
+                            </Button>
+                          )}
                           <Button
                             size="icon-sm"
                             variant="ghost"
@@ -532,8 +548,10 @@ export function IssueDetailPanel() {
                             <X className="size-4" />
                           </Button>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
+                    <CrqRequestDialog issue={issue} open={crqRequestOpen} onOpenChange={setCrqRequestOpen} />
                     <form
                       className="mt-2 flex gap-2"
                       onSubmit={(e) => {

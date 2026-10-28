@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@peregrine/database";
 import { checklistItems } from "@peregrine/database/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/server/auth";
 import { taskAccess } from "@/lib/server/mobile/tasks";
@@ -10,7 +10,14 @@ export async function addChecklistItemAction(issueId: string, text: string) {
   const actor = await requireUser();
   z.uuid().parse(issueId); const value = z.string().trim().min(1).max(2000).parse(text);
   await taskAccess(actor.id, issueId);
-  const [item] = await getDb().insert(checklistItems).values({ issueId, text: value }).returning();
+  const [item] = await getDb()
+    .insert(checklistItems)
+    .values({
+      issueId,
+      text: value,
+      position: sql`(SELECT coalesce(max(${checklistItems.position}), -1) + 1 FROM ${checklistItems} WHERE ${checklistItems.issueId} = ${issueId})`,
+    })
+    .returning();
   revalidatePath("/", "layout");
   return item;
 }

@@ -15,7 +15,11 @@ export type WorkflowTemplate = {
     condition?: { field: string; in: string[] };
   }>;
   checklist: string[];
+  // Checking one of these checklist items opens a helper (e.g. a message draft).
+  checklistPrompts?: Record<string, ChecklistPrompt>;
 };
+
+export type ChecklistPrompt = "crq-request";
 
 export const defaultTemplateId = "default";
 
@@ -93,11 +97,16 @@ export const workflowTemplates: WorkflowTemplate[] = [
       "FUT",
       "RFC",
     ],
+    checklistPrompts: { "Request CRQ number": "crq-request" },
   },
 ];
 
 export function findWorkflowTemplate(id: string) {
   return workflowTemplates.find((template) => template.id === id);
+}
+
+export function checklistPromptFor(templateId: string | null | undefined, text: string) {
+  return templateId ? findWorkflowTemplate(templateId)?.checklistPrompts?.[text] : undefined;
 }
 
 export const deliverableStateLabels: Record<DeliverableState, string> = {

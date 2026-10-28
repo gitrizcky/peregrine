@@ -132,8 +132,9 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .from(attachments)
       .innerJoin(issues, eq(issues.id, attachments.issueId))
       .where(inArray(issues.teamId, teamIds)),
-    db.select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked })
-      .from(checklistItems).innerJoin(issues, eq(issues.id, checklistItems.issueId)).where(inArray(issues.teamId, teamIds)),
+    db.select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked, position: checklistItems.position })
+      .from(checklistItems).innerJoin(issues, eq(issues.id, checklistItems.issueId)).where(inArray(issues.teamId, teamIds))
+      .orderBy(checklistItems.issueId, checklistItems.position, checklistItems.id),
     db.select().from(teamFields).where(inArray(teamFields.teamId, teamIds)),
     db.select({ value: issueFieldValues }).from(issueFieldValues)
       .innerJoin(issues, eq(issues.id, issueFieldValues.issueId)).where(inArray(issues.teamId, teamIds)),

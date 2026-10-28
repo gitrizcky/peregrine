@@ -54,5 +54,31 @@ test.describe("workflow templates", () => {
 
     await details.getByRole("combobox", { name: "IFA state" }).selectOption("ready");
     await expect(details.getByRole("heading", { name: "Deliverables" })).toContainText("1/6 ready");
+
+    // Checking "Request CRQ number" drafts the WhatsApp message for the customer admin.
+    await details.getByRole("checkbox", { name: "Request CRQ number" }).click();
+    const crq = page.getByRole("dialog", { name: "Request CRQ number" });
+    const preview = crq.getByLabel("Message preview");
+    await expect(preview).toContainText(`Judul release : ${title}`);
+    await expect(preview).toContainText("Downtime : No Downtime");
+    await expect(preview).toContainText("BR Number : BR0000000149406");
+    await crq.getByLabel("BR Number").fill("BR0000000150000");
+    await expect(preview).toContainText("BR Number : BR0000000150000");
+    await expect(crq.getByRole("link", { name: "Open WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Judul%20release/);
+    await page.keyboard.press("Escape");
+    await expect(crq).toBeHidden();
+
+    // Checked items keep the template order, including after a reload.
+    await details.getByRole("checkbox", { name: "LLD completed" }).click();
+    await page.waitForLoadState("networkidle");
+    const expectedOrder = ["Assess CR and confirm IFA dependencies (in and out)", "LLD completed", "UT document produced"];
+    const order = () => details.getByRole("checkbox").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
+    expect((await order()).slice(0, 3)).toEqual(expectedOrder);
+    await page.reload();
+    await page.getByRole("region", { name: "Development" }).getByRole("button", { name: new RegExp(title) }).click();
+    await expect(details.getByRole("heading", { name: /Checklist/ })).toContainText("2/14");
+    const reloaded = await order();
+    expect(reloaded.slice(0, 3)).toEqual(expectedOrder);
+    expect(reloaded.indexOf("Request CRQ number")).toBe(5);
   });
 });
