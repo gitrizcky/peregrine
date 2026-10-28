@@ -1,10 +1,12 @@
 "use client";
 
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
-import { Archive, Building2, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
+import { Archive, Building2, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
 import { StatusOrder } from "./status-order";
+import { ApplyTemplateButton, CustomFieldsEditor, DeliverablesEditor, TemplateSelect } from "./workflow-settings";
+import { defaultTemplateId, findWorkflowTemplate } from "@/lib/workflow/templates";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -42,6 +44,7 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
   const createTeam = useWorkspaceStore((state) => state.createTeam);
   const [teamName, setTeamName] = useState("");
   const [teamIdentifier, setTeamIdentifier] = useState("");
+  const [teamTemplateId, setTeamTemplateId] = useState(defaultTemplateId);
   const [activeSection, setActiveSection] = useState<string>("workspace");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -72,9 +75,10 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
       return;
     }
 
-    createTeam({ workspaceId: workspace.id, name, identifier });
+    createTeam({ workspaceId: workspace.id, name, identifier, templateId: teamTemplateId });
     setTeamName("");
     setTeamIdentifier("");
+    setTeamTemplateId(defaultTemplateId);
   }
 
   if (!ready) {
@@ -150,7 +154,7 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
             <SectionHeading id="teams-heading" title="Teams" description="Each team has its own members, workflow, and labels." />
             <Panel className="p-4 sm:p-5">
               <form
-                className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end"
+                className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem] sm:items-end xl:grid-cols-[minmax(0,1fr)_8rem_13rem_auto]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   submitTeam();
@@ -167,6 +171,9 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
                     value={teamIdentifier}
                     onChange={(event) => setTeamIdentifier(event.target.value.toUpperCase().slice(0, 5))}
                   />
+                </Field>
+                <Field label="Workflow" htmlFor="new-team-template">
+                  <TemplateSelect id="new-team-template" value={teamTemplateId} onChange={setTeamTemplateId} />
                 </Field>
                 <Button type="submit" className="gap-2" disabled={!teamName.trim() || !teamIdentifier.trim()}>
                   <Plus className="size-4" />
@@ -236,6 +243,8 @@ function TeamEditor({
 }) {
   const updateTeam = useWorkspaceStore((state) => state.updateTeam);
   const deleteTeam = useWorkspaceStore((state) => state.deleteTeam);
+  const teamFieldCount = useWorkspaceStore((state) => state.teamFields.filter((field) => field.teamId === team.id).length);
+  const teamDeliverableCount = useWorkspaceStore((state) => state.teamDeliverables.filter((deliverable) => deliverable.teamId === team.id).length);
   const createStatus = useWorkspaceStore((state) => state.createStatus);
   const createLabel = useWorkspaceStore((state) => state.createLabel);
   const inviteTeamMember = useWorkspaceStore((state) => state.inviteTeamMember);
@@ -399,9 +408,13 @@ function TeamEditor({
       </TeamSubsection>
 
       <TeamSubsection title="Workflow statuses" icon={Workflow} meta={`${statuses.length} statuses`}>
-        <p className="mb-3 text-xs text-muted-foreground">
-          Status name is shown on tasks. Workflow type groups statuses as backlog (not started), started (in progress), completed (finished), or cancelled for boards and reports. Task status menus follow the order below.
-        </p>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+            Status name is shown on tasks. Workflow type groups statuses as backlog (not started), started (in progress), completed (finished), or cancelled for boards and reports. Task status menus follow the order below.
+            {team.workflowTemplate && ` Template: ${findWorkflowTemplate(team.workflowTemplate)?.name ?? team.workflowTemplate}.`}
+          </p>
+          <ApplyTemplateButton team={team} statuses={statuses} />
+        </div>
         <StatusOrder teamId={team.id} statuses={statuses} renderStatus={(status) => <StatusEditor status={status} />} />
         <form
           className="mt-3 grid gap-2 rounded-xl border border-dashed border-border p-2 md:grid-cols-[minmax(0,1fr)_8.5rem_auto_auto]"
@@ -424,6 +437,14 @@ function TeamEditor({
             Add status
           </Button>
         </form>
+      </TeamSubsection>
+
+      <TeamSubsection title="Custom fields" icon={Hash} meta={`${teamFieldCount} fields`}>
+        <CustomFieldsEditor team={team} statuses={statuses} />
+      </TeamSubsection>
+
+      <TeamSubsection title="Deliverables" icon={FileCheck2} meta={`${teamDeliverableCount} documents`}>
+        <DeliverablesEditor team={team} statuses={statuses} />
       </TeamSubsection>
 
       <TeamSubsection title="Labels" icon={Tags} meta={`${labels.length} labels`}>

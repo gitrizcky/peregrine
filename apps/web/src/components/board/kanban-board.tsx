@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PriorityIcon } from "@/components/issues/issue-primitives";
 import { UserAvatar } from "@/components/ui/avatar";
+import { DeliverableProgress } from "@/components/workflow/issue-workflow";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page";
 import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
@@ -194,6 +195,7 @@ function KanbanCardContent({ issue }: { issue: Issue }) {
             {relativeDate(issue.dueDate)}
           </span>
         )}
+        <DeliverableProgress issue={issue} />
         {issueLabels.slice(0, 1).map((label) => (
           <span key={label.id} className="inline-flex max-w-28 items-center gap-1.5 truncate">
             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: label.color }} />

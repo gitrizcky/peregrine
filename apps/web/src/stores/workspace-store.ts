@@ -5,6 +5,12 @@ import type {
   ChecklistItem,
   Comment,
   Cycle,
+  DeliverableState,
+  IssueDeliverable,
+  IssueFieldValue,
+  TeamDeliverable,
+  TeamField,
+  TeamFieldType,
   DisplayPreference,
   Issue,
   IssueFilters,
@@ -57,7 +63,26 @@ import {
   addOneDriveAttachmentAction,
   deleteAttachmentAction,
 } from "@/actions/workspace-actions";
+import {
+  applyWorkflowTemplateAction,
+  createTeamDeliverableAction,
+  createTeamFieldAction,
+  deleteTeamDeliverableAction,
+  deleteTeamFieldAction,
+  recordGateOverrideAction,
+  setIssueDeliverableAction,
+  setIssueFieldValueAction,
+  updateTeamDeliverableAction,
+  updateTeamFieldAction,
+} from "@/actions/workflow-actions";
 import { nextIssueIdentifier } from "@/lib/domain";
+import { describeRequirement, evaluateEntryRequirements, type UnmetRequirement } from "@/lib/workflow/gates";
+
+export type PendingStatusMove = {
+  issueId: string;
+  patch: Partial<Omit<Issue, "identifier">>;
+  missing: UnmetRequirement[];
+};
 
 type CreateIssueInput = {
   teamId: string;
@@ -110,7 +135,49 @@ type WorkspaceState = WorkspaceSeed & {
   bulkDeleteIssues: (issueIds: string[]) => void;
   addComment: (issueId: string, body: string, mentionUserIds?: string[]) => void;
   saveFilter: (teamId: string, name: string, filters: IssueFilters) => void;
-  createTeam: (input: { workspaceId: string; name: string; identifier: string }) => void;
+  createTeam: (input: { workspaceId: string; name: string; identifier: string; templateId?: string }) => void;
+  teamFields: TeamField[];
+  issueFieldValues: IssueFieldValue[];
+  teamDeliverables: TeamDeliverable[];
+  issueDeliverables: IssueDeliverable[];
+  pendingStatusMove: PendingStatusMove | null;
+  confirmStatusMove: () => void;
+  cancelStatusMove: () => void;
+  applyWorkflowTemplate: (input: {
+    teamId: string;
+    templateId: string;
+    statusMapping: Record<string, string>;
+    seedOpenTasks: boolean;
+  }) => Promise<void>;
+  createTeamField: (input: {
+    teamId: string;
+    name: string;
+    type: TeamFieldType;
+    options: string[];
+    requiredFromStatusId: string | null;
+  }) => Promise<void>;
+  updateTeamField: (
+    fieldId: string,
+    patch: Partial<Pick<TeamField, "name" | "options" | "requiredFromStatusId">>,
+  ) => void;
+  deleteTeamField: (fieldId: string) => void;
+  createTeamDeliverable: (input: {
+    teamId: string;
+    name: string;
+    readyFromStatusId: string | null;
+    signedFromStatusId: string | null;
+  }) => Promise<void>;
+  updateTeamDeliverable: (
+    deliverableId: string,
+    patch: Partial<Pick<TeamDeliverable, "name" | "readyFromStatusId" | "signedFromStatusId" | "condition">>,
+  ) => void;
+  deleteTeamDeliverable: (deliverableId: string) => void;
+  setIssueFieldValue: (issueId: string, fieldId: string, value: string) => void;
+  setIssueDeliverable: (
+    issueId: string,
+    deliverableId: string,
+    patch: { state?: DeliverableState; attachmentId?: string | null },
+  ) => void;
   inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => Promise<void>;
   updateTeam: (teamId: string, patch: Partial<Pick<Team, "name" | "identifier" | "archived">>) => void;
   deleteTeam: (teamId: string) => void;
@@ -143,7 +210,6 @@ type WorkspaceState = WorkspaceSeed & {
   addChecklistItem: (issueId: string, text: string) => void;
   toggleChecklistItem: (itemId: string) => void;
   deleteChecklistItem: (itemId: string) => void;
-  addAttachment: (issueId: string, file: File) => void;
   addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
   deleteAttachment: (attachmentId: string) => void;
   mutationError: string | null;
@@ -191,18 +257,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeFilters: {},
   checklistItems: [],
   attachments: [],
+  teamFields: [],
+  issueFieldValues: [],
+  teamDeliverables: [],
+  issueDeliverables: [],
+  pendingStatusMove: null,
   mutationError: null,
   notifications: [],
   hydrateWorkspace: (data, currentUserId) =>
     set((state) => ({
       ...data,
       checklistItems: data.checklistItems ?? [],
+      teamFields: data.teamFields ?? [],
+      issueFieldValues: data.issueFieldValues ?? [],
+      teamDeliverables: data.teamDeliverables ?? [],
+      issueDeliverables: data.issueDeliverables ?? [],
+      pendingStatusMove: null,
       currentUserId,
-      // Keep in-memory file attachments; replace persisted ones from server
-      attachments: [
-        ...data.attachments,
-        ...state.attachments.filter((a) => a.type === "file"),
-      ],
+      attachments: data.attachments,
       selectedIssueId:
         state.selectedIssueId && data.issues.some((issue) => issue.id === state.selectedIssueId)
           ? state.selectedIssueId
@@ -249,11 +321,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
 
     createIssueAction(input)
-      .then((createdIssue) => {
+      .then(({ issue: createdIssue, checklistItems }) => {
         set((current) => ({
           issues: current.issues.map((candidate) =>
             candidate.id === issue.id ? createdIssue : candidate,
           ),
+          checklistItems: [...current.checklistItems, ...checklistItems],
           selectedIssueId:
             current.selectedIssueId === issue.id ? createdIssue.id : current.selectedIssueId,
         }));
@@ -322,8 +395,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
 
     createIssueWithSubIssueAction(input)
-      .then(([createdIssue, createdSubIssue]) => {
+      .then(({ issues: [createdIssue, createdSubIssue], checklistItems }) => {
         set((current) => ({
+          checklistItems: [...current.checklistItems, ...checklistItems],
           issues: current.issues.map((candidate) => {
             if (candidate.id === issue.id) {
               return createdIssue;
@@ -356,19 +430,120 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return [issue, subIssue];
   },
   updateIssue: (issueId, patch) => {
-    set((state) => ({
-      issues: state.issues.map((issue) =>
-        issue.id === issueId ? { ...issue, ...patch, identifier: issue.identifier } : issue,
-      ),
-    }));
-    updateIssueAction(issueId, patch).then(persisted=>set(state=>({issues:state.issues.map(task=>task.id===issueId?persisted:task)}))).catch(recoverWorkspace);
+    const state = get();
+    const current = state.issues.find((issue) => issue.id === issueId);
+    if (current && patch.statusId && patch.statusId !== current.statusId) {
+      const missing = evaluateEntryRequirements({
+        issueId,
+        targetStatusId: patch.statusId,
+        statuses: state.statuses,
+        fields: state.teamFields,
+        values: state.issueFieldValues,
+        deliverables: state.teamDeliverables,
+        issueDeliverables: state.issueDeliverables,
+      });
+      if (missing.length) {
+        set({ pendingStatusMove: { issueId, patch, missing } });
+        return;
+      }
+    }
+    commitIssuePatch(issueId, patch);
   },
+  confirmStatusMove: () => {
+    const pending = get().pendingStatusMove;
+    if (!pending) return;
+    set({ pendingStatusMove: null });
+    commitIssuePatch(pending.issueId, pending.patch);
+    if (pending.patch.statusId) {
+      recordGateOverrideAction(pending.issueId, pending.patch.statusId, pending.missing.map(describeRequirement)).catch(() => undefined);
+    }
+  },
+  cancelStatusMove: () => set({ pendingStatusMove: null }),
   moveIssue: (issueId, statusId) => {
     get().updateIssue(issueId, { statusId });
   },
+  applyWorkflowTemplate: async (input) => {
+    await applyWorkflowTemplateAction(input);
+    const state = get();
+    const data = await reloadWorkspaceAction(state.workspace.slug);
+    get().hydrateWorkspace(data, state.currentUserId);
+  },
+  createTeamField: async (input) => {
+    const field = await createTeamFieldAction(input);
+    set((state) => ({ teamFields: [...state.teamFields, field] }));
+  },
+  updateTeamField: (fieldId, patch) => {
+    set((state) => ({ teamFields: state.teamFields.map((field) => (field.id === fieldId ? { ...field, ...patch } : field)) }));
+    updateTeamFieldAction(fieldId, patch)
+      .then((field) => set((state) => ({ teamFields: state.teamFields.map((candidate) => (candidate.id === fieldId ? field : candidate)) })))
+      .catch(recoverWorkspace);
+  },
+  deleteTeamField: (fieldId) => {
+    set((state) => ({
+      teamFields: state.teamFields.filter((field) => field.id !== fieldId),
+      issueFieldValues: state.issueFieldValues.filter((value) => value.fieldId !== fieldId),
+      teamDeliverables: state.teamDeliverables.map((deliverable) =>
+        deliverable.condition?.fieldId === fieldId ? { ...deliverable, condition: null } : deliverable,
+      ),
+    }));
+    deleteTeamFieldAction(fieldId).catch(recoverWorkspace);
+  },
+  createTeamDeliverable: async (input) => {
+    const deliverable = await createTeamDeliverableAction(input);
+    set((state) => ({ teamDeliverables: [...state.teamDeliverables, deliverable] }));
+  },
+  updateTeamDeliverable: (deliverableId, patch) => {
+    set((state) => ({
+      teamDeliverables: state.teamDeliverables.map((deliverable) =>
+        deliverable.id === deliverableId ? { ...deliverable, ...patch } : deliverable,
+      ),
+    }));
+    updateTeamDeliverableAction(deliverableId, patch)
+      .then((deliverable) =>
+        set((state) => ({
+          teamDeliverables: state.teamDeliverables.map((candidate) => (candidate.id === deliverableId ? deliverable : candidate)),
+        })),
+      )
+      .catch(recoverWorkspace);
+  },
+  deleteTeamDeliverable: (deliverableId) => {
+    set((state) => ({
+      teamDeliverables: state.teamDeliverables.filter((deliverable) => deliverable.id !== deliverableId),
+      issueDeliverables: state.issueDeliverables.filter((entry) => entry.deliverableId !== deliverableId),
+    }));
+    deleteTeamDeliverableAction(deliverableId).catch(recoverWorkspace);
+  },
+  setIssueFieldValue: (issueId, fieldId, value) => {
+    const trimmed = value.trim();
+    set((state) => {
+      const others = state.issueFieldValues.filter((entry) => !(entry.issueId === issueId && entry.fieldId === fieldId));
+      return { issueFieldValues: trimmed ? [...others, { issueId, fieldId, value: trimmed }] : others };
+    });
+    setIssueFieldValueAction(issueId, fieldId, trimmed).catch(recoverWorkspace);
+  },
+  setIssueDeliverable: (issueId, deliverableId, patch) => {
+    set((state) => {
+      const existing = state.issueDeliverables.find((entry) => entry.issueId === issueId && entry.deliverableId === deliverableId);
+      const next: IssueDeliverable = { issueId, deliverableId, state: "missing", attachmentId: null, ...existing, ...patch };
+      return {
+        issueDeliverables: [
+          ...state.issueDeliverables.filter((entry) => !(entry.issueId === issueId && entry.deliverableId === deliverableId)),
+          next,
+        ],
+      };
+    });
+    setIssueDeliverableAction(issueId, deliverableId, patch)
+      .then((persisted) =>
+        set((state) => ({
+          issueDeliverables: state.issueDeliverables.map((entry) =>
+            entry.issueId === issueId && entry.deliverableId === deliverableId ? persisted : entry,
+          ),
+        })),
+      )
+      .catch(recoverWorkspace);
+  },
   deleteIssue: (issueId) => {
     set((state) => {
-      state.attachments.filter((a) => a.issueId === issueId && a.type === "file").forEach((a) => URL.revokeObjectURL(a.url));
       return {
         issues: state.issues.filter((issue) => issue.id !== issueId),
         comments: state.comments.filter((comment) => comment.issueId !== issueId),
@@ -378,6 +553,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ),
         checklistItems: state.checklistItems.filter((item) => item.issueId !== issueId),
         attachments: state.attachments.filter((a) => a.issueId !== issueId),
+        issueFieldValues: state.issueFieldValues.filter((value) => value.issueId !== issueId),
+        issueDeliverables: state.issueDeliverables.filter((entry) => entry.issueId !== issueId),
         selectedIssueId: state.selectedIssueId === issueId ? null : state.selectedIssueId,
       };
     });
@@ -506,19 +683,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set(state => ({ checklistItems: [...state.checklistItems.filter(candidate => candidate.id !== itemId), item] }));
     });
   },
-  addAttachment: (issueId, file) => {
-    const attachment: Attachment = {
-      id: `att-${crypto.randomUUID()}`,
-      issueId,
-      type: "file",
-      name: file.name,
-      size: file.size,
-      mimeType: file.type,
-      url: URL.createObjectURL(file),
-      createdAt: new Date().toISOString(),
-    };
-    set((state) => ({ attachments: [...state.attachments, attachment] }));
-  },
   addOneDriveAttachment: (issueId, url, name) => {
     const optimistic: Attachment = {
       id: `att-${crypto.randomUUID()}`,
@@ -544,12 +708,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       });
   },
   deleteAttachment: (attachmentId) => {
-    const attachment = get().attachments.find((a) => a.id === attachmentId);
-    if (attachment?.type === "file") URL.revokeObjectURL(attachment.url);
     set((state) => ({ attachments: state.attachments.filter((a) => a.id !== attachmentId) }));
-    if (attachment?.type === "onedrive") {
-      deleteAttachmentAction(attachmentId).catch(() => undefined);
-    }
+    // Optimistic links have no server row yet.
+    if (!attachmentId.startsWith("att-")) deleteAttachmentAction(attachmentId).catch(recoverWorkspace);
   },
   saveFilter: (teamId, name, filters) => {
     const savedFilter: SavedFilter = {
@@ -597,7 +758,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     set((state) => ({ teams: [...state.teams, team], teamMembers: [...state.teamMembers, teamMember] }));
 
-    createTeamAction(input.workspaceId, input.name, input.identifier)
+    createTeamAction(input.workspaceId, input.name, input.identifier, input.templateId)
       .then((result) => {
         set((state) => ({
           teams: state.teams.map((candidate) =>
@@ -608,6 +769,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
                   name: result.team.name,
                   identifier: result.team.identifier,
                   archived: result.team.archived,
+                  workflowTemplate: result.team.workflowTemplate,
                 }
               : candidate,
           ),
@@ -640,6 +802,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
               color: label.color,
             })),
           ],
+          teamFields: [...state.teamFields, ...result.fields],
+          teamDeliverables: [...state.teamDeliverables, ...result.deliverables],
         }));
       })
       .catch(() => {
@@ -662,9 +826,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   deleteTeam: (teamId) => {
     const teamIssueIds = new Set(get().issues.filter((i) => i.teamId === teamId).map((i) => i.id));
     const teamCycleIds = new Set(get().cycles.filter((c) => c.teamId === teamId).map((c) => c.id));
-    get().attachments
-      .filter((a) => a.type === "file" && teamIssueIds.has(a.issueId))
-      .forEach((a) => URL.revokeObjectURL(a.url));
     set((state) => ({
       teams: state.teams.filter((t) => t.id !== teamId),
       teamMembers: state.teamMembers.filter((m) => m.teamId !== teamId),
@@ -873,6 +1034,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       .catch(() => undefined);
   },
 }));
+
+function commitIssuePatch(issueId: string, patch: Partial<Omit<Issue, "identifier">>) {
+  useWorkspaceStore.setState((state) => ({
+    issues: state.issues.map((issue) =>
+      issue.id === issueId ? { ...issue, ...patch, identifier: issue.identifier } : issue,
+    ),
+  }));
+  updateIssueAction(issueId, patch)
+    .then((persisted) => useWorkspaceStore.setState((state) => ({ issues: state.issues.map((task) => (task.id === issueId ? persisted : task)) })))
+    .catch(recoverWorkspace);
+}
 
 async function recoverWorkspace(error: unknown) {
   const state=useWorkspaceStore.getState();

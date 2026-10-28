@@ -122,7 +122,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const assigneeIds = [...new Set(row.assignees.map(name=>request.assigneeMap[name]).filter((id): id is string => !!id))];
       const description = importedDescriptionHtml(row);
       if (description.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
-      const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, statusId: statusIds.get(row.status)!, priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { notifyAssignees: false, recalculate: false });
+      const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, statusId: statusIds.get(row.status)!, priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { notifyAssignees: false, recalculate: false, seedChecklist: false });
       created.set(row.externalId, task.id);
       if (row.createdAt) await tx.update(issues).set({ createdAt: new Date(row.createdAt) }).where(eq(issues.id, task.id));
       await tx.insert(clickupImportTasks).values({ teamId: team.id, externalId: row.externalId, issueId: task.id, sourceUrl: row.sourceUrl, importedBy: actor });

@@ -135,6 +135,8 @@ export const teams = peregrineSchema.table(
     linearId: text("linear_id").unique(),
     nextIssueNumber: integer("next_issue_number").notNull().default(1),
     archived: boolean("archived").notNull().default(false),
+    workflowTemplate: text("workflow_template"),
+    taskChecklistTemplate: jsonb("task_checklist_template").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
@@ -340,6 +342,47 @@ export const attachments = peregrineSchema.table("attachments", {
 }, (table) => ({
   issueIdx: index("attachments_issue_id_idx").on(table.issueId),
 }));
+
+export const teamFields = peregrineSchema.table("team_fields", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  type: text("type").$type<"text" | "select">().notNull(),
+  options: jsonb("options").$type<string[]>().notNull().default([]),
+  position: integer("position").notNull(),
+  requiredFromStatusId: uuid("required_from_status_id").references(() => statuses.id, { onDelete: "set null" }),
+}, (table) => [
+  index("team_fields_team_id_idx").on(table.teamId),
+  check("team_field_type_valid", sql`${table.type} IN ('text','select')`),
+]);
+
+export const issueFieldValues = peregrineSchema.table("issue_field_values", {
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  fieldId: uuid("field_id").notNull().references(() => teamFields.id, { onDelete: "cascade" }),
+  value: text("value").notNull(),
+}, (table) => [primaryKey({ columns: [table.issueId, table.fieldId] })]);
+
+export const teamDeliverables = peregrineSchema.table("team_deliverables", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  position: integer("position").notNull(),
+  readyFromStatusId: uuid("ready_from_status_id").references(() => statuses.id, { onDelete: "set null" }),
+  signedFromStatusId: uuid("signed_from_status_id").references(() => statuses.id, { onDelete: "set null" }),
+  condition: jsonb("condition").$type<{ fieldId: string; in: string[] }>(),
+}, (table) => [index("team_deliverables_team_id_idx").on(table.teamId)]);
+
+export const issueDeliverables = peregrineSchema.table("issue_deliverables", {
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  deliverableId: uuid("deliverable_id").notNull().references(() => teamDeliverables.id, { onDelete: "cascade" }),
+  state: text("state").$type<"missing" | "in_progress" | "ready" | "signed">().notNull().default("missing"),
+  attachmentId: uuid("attachment_id").references(() => attachments.id, { onDelete: "set null" }),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.issueId, table.deliverableId] }),
+  check("issue_deliverable_state_valid", sql`${table.state} IN ('missing','in_progress','ready','signed')`),
+]);
 
 // Immutable snapshots deliberately retain entity identifiers after deletion.
 export const reportingEvents = peregrineSchema.table("reporting_events", {

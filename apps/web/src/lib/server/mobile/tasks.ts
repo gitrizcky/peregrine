@@ -24,6 +24,7 @@ import {
 } from "@peregrine/types/mobile";
 import { ServiceError } from "./errors";
 import { lockScheduleTeam, recalculateProjects, seedScheduleTask } from "../scheduling";
+import { seedTaskChecklistTx } from "../workflow-templates";
 type Db = ReturnType<typeof getDb>;
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Connection = Db | Transaction;
@@ -207,7 +208,7 @@ export async function createTaskTx(
   tx: Transaction,
   actor: string,
   input: TaskCreate,
-  options: { notifyAssignees?: boolean; recalculate?: boolean } = {},
+  options: { notifyAssignees?: boolean; recalculate?: boolean; seedChecklist?: boolean } = {},
 ) {
   const data = taskCreateSchema.parse(input);
   await teamAccess(actor, data.teamId, tx);
@@ -232,6 +233,7 @@ export async function createTaskTx(
       createdBy: actor,
     })
     .returning();
+  if (options.seedChecklist !== false && !issue.parentId) await seedTaskChecklistTx(tx, [issue.id], team.taskChecklistTemplate);
   if (options.notifyAssignees !== false) await enqueueAssignments(tx, actor, issue);
   if(options.recalculate!==false) await recalculateProjects(tx, actor, [issue.projectId]);
   const [persisted] = await tx.select().from(issues).where(eq(issues.id,issue.id));

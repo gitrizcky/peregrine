@@ -11,6 +11,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { GateWarningDialog } from "@/components/workflow/gate-warning-dialog";
 import { AppSidebar } from "@/components/workspace/app-sidebar";
 import { WorkspaceTopbar } from "@/components/workspace/workspace-topbar";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -103,6 +104,7 @@ export function WorkspaceFrame({
       </main>
       <IssueDetailPanel />
       <CommandMenu />
+      <GateWarningDialog />
     </div>
   );
 }

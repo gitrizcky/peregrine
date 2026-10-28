@@ -88,10 +88,15 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
     };
 
     try {
-      const created = includeSubIssue && subIssueTitle.trim()
+      const result = includeSubIssue && subIssueTitle.trim()
         ? await createIssueWithSubIssueAction({ issue, subIssue: { ...issue, title: subIssueTitle.trim() } })
-        : [await createIssueAction(issue)];
-      useWorkspaceStore.setState(state => ({ issues: [...created, ...state.issues.filter(i => !created.some(c => c.id === i.id))], selectedIssueId: created[0].id }));
+        : await createIssueAction(issue).then(({ issue, checklistItems }) => ({ issues: [issue], checklistItems }));
+      const created = result.issues;
+      useWorkspaceStore.setState(state => ({
+        issues: [...created, ...state.issues.filter(i => !created.some(c => c.id === i.id))],
+        checklistItems: [...state.checklistItems, ...result.checklistItems],
+        selectedIssueId: created[0].id,
+      }));
       resetForm(); setOpen(false);
     } catch { setError("Unable to create task. Check the dates and try again."); }
     finally { setPending(false); }

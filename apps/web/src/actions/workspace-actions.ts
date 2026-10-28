@@ -3,6 +3,7 @@
 import { getDb } from "@peregrine/database";
 import {
   attachments,
+  checklistItems,
   comments,
   cycleIssues,
   cycles,
@@ -26,7 +27,8 @@ import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/
 import { ServiceError } from "@/lib/server/mobile/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
-import { defaultLabels, defaultStatuses } from "@/lib/server/defaults";
+import { applyTemplateTx } from "@/lib/server/workflow-templates";
+import { defaultTemplateId } from "@/lib/workflow/templates";
 
 type CreateIssueInput = {
   teamId: string;
@@ -44,9 +46,12 @@ type CreateIssueInput = {
 
 export async function createIssueAction(input: CreateIssueInput) {
   const user = await requireUser();
-  const issue = await getDb().transaction((tx) => createTaskTx(tx, user.id, input));
+  const result = await getDb().transaction(async (tx) => {
+    const issue = await createTaskTx(tx, user.id, input);
+    return { issue, checklistItems: await seededChecklist(tx, issue.id) };
+  });
   revalidatePath("/", "layout");
-  return issue;
+  return result;
 }
 
 export async function createIssueWithSubIssueAction(input: {
@@ -57,10 +62,17 @@ export async function createIssueWithSubIssueAction(input: {
   const result = await getDb().transaction(async (tx) => {
     const parent = await createTaskTx(tx, user.id, input.issue);
     const child = await createTaskTx(tx, user.id, { ...input.subIssue, teamId: input.issue.teamId, parentId: parent.id });
-    return [parent, child];
+    return { issues: [parent, child], checklistItems: await seededChecklist(tx, parent.id) };
   });
   revalidatePath("/", "layout");
   return result;
+}
+
+function seededChecklist(tx: Pick<ReturnType<typeof getDb>, "select">, issueId: string) {
+  return tx
+    .select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked })
+    .from(checklistItems)
+    .where(eq(checklistItems.issueId, issueId));
 }
 
 export async function updateIssueAction(issueId: string, patch: import("@peregrine/types/mobile").TaskPatch) {
@@ -135,7 +147,7 @@ export async function saveFilterAction(teamId: string, name: string, filters: Re
   };
 }
 
-export async function createTeamAction(workspaceId: string, name: string, identifier: string) {
+export async function createTeamAction(workspaceId: string, name: string, identifier: string, templateId = defaultTemplateId) {
   const user = await requireUser();
   const result = await getDb().transaction(async (tx) => {
     const [createdTeam] = await tx.insert(teams).values({ workspaceId, name, identifier }).returning();
@@ -143,15 +155,8 @@ export async function createTeamAction(workspaceId: string, name: string, identi
       .insert(teamMembers)
       .values({ teamId: createdTeam.id, userId: user.id, role: "Admin" })
       .returning();
-    const createdStatuses = await tx
-      .insert(statuses)
-      .values(defaultStatuses.map((status) => ({ ...status, teamId: createdTeam.id })))
-      .returning();
-    const createdLabels = await tx
-      .insert(labels)
-      .values(defaultLabels.map((label) => ({ ...label, teamId: createdTeam.id })))
-      .returning();
-    return { team: createdTeam, teamMember: createdTeamMember, statuses: createdStatuses, labels: createdLabels };
+    const applied = await applyTemplateTx(tx, createdTeam.id, templateId);
+    return { ...applied, teamMember: createdTeamMember };
   });
   revalidatePath("/", "layout");
   return result;
