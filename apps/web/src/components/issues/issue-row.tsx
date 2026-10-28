@@ -15,6 +15,7 @@ import { relativeDate } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import { PriorityIcon, StatusChip } from "./issue-primitives";
+import { DeliverableProgress } from "@/components/workflow/issue-workflow";
 
 /**
  * One task row. The title button is the row's opening control and is stretched over the row for pointer users;
@@ -113,6 +114,7 @@ export function IssueRow({
               <span className="truncate">{project.name}</span>
             </span>
           )}
+          <DeliverableProgress issue={issue} className="md:hidden xl:inline-flex" />
           {visible.has("dueDate") && (
             <span className={cn("inline-flex items-center gap-1.5 md:w-[4.5rem]", !issue.dueDate && "max-md:hidden")}>
               <CalendarDays className="size-3.5 shrink-0" />

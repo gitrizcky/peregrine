@@ -6,12 +6,16 @@ import {
   cycleIssues,
   cycles,
   displayPreferences,
+  issueDeliverables,
+  issueFieldValues,
   issues,
   issueRelations,
   labels,
   projects,
   savedFilters,
   statuses,
+  teamDeliverables,
+  teamFields,
   teamMembers,
   teams,
   users,
@@ -21,6 +25,12 @@ import {
 import type { WorkspaceSeed } from "@peregrine/types";
 import { and, eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import {
+  serializeIssueDeliverable,
+  serializeIssueFieldValue,
+  serializeTeamDeliverable,
+  serializeTeamField,
+} from "./workflow-templates";
 
 export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
   const db = getDb();
@@ -69,6 +79,10 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
     workspacePreferences,
     workspaceAttachments,
     workspaceChecklists,
+    workspaceFields,
+    workspaceFieldValues,
+    workspaceDeliverables,
+    workspaceIssueDeliverables,
   ] = await Promise.all([
     db
       .select({
@@ -120,6 +134,12 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .where(inArray(issues.teamId, teamIds)),
     db.select({ id: checklistItems.id, issueId: checklistItems.issueId, text: checklistItems.text, checked: checklistItems.checked })
       .from(checklistItems).innerJoin(issues, eq(issues.id, checklistItems.issueId)).where(inArray(issues.teamId, teamIds)),
+    db.select().from(teamFields).where(inArray(teamFields.teamId, teamIds)),
+    db.select({ value: issueFieldValues }).from(issueFieldValues)
+      .innerJoin(issues, eq(issues.id, issueFieldValues.issueId)).where(inArray(issues.teamId, teamIds)),
+    db.select().from(teamDeliverables).where(inArray(teamDeliverables.teamId, teamIds)),
+    db.select({ deliverable: issueDeliverables }).from(issueDeliverables)
+      .innerJoin(issues, eq(issues.id, issueDeliverables.issueId)).where(inArray(issues.teamId, teamIds)),
   ]);
 
   const data: WorkspaceSeed = {
@@ -140,6 +160,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       name: team.name,
       identifier: team.identifier,
       archived: team.archived,
+      workflowTemplate: team.workflowTemplate,
     })),
     teamMembers: workspaceTeamMembers.map((member) => ({
       teamId: member.teamId,
@@ -240,6 +261,10 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       mimeType: row.attachments.mimeType,
       createdAt: row.attachments.createdAt.toISOString(),
     })),
+    teamFields: workspaceFields.map(serializeTeamField),
+    issueFieldValues: workspaceFieldValues.map((row) => serializeIssueFieldValue(row.value)),
+    teamDeliverables: workspaceDeliverables.map(serializeTeamDeliverable),
+    issueDeliverables: workspaceIssueDeliverables.map((row) => serializeIssueDeliverable(row.deliverable)),
   };
 
   return data;

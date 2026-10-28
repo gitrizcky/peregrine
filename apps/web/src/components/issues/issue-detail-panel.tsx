@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
 
 const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
-import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, File, Flag, FolderOpen, GitBranch, Link2, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, File, Flag, FolderOpen, GitBranch, Hash, Link2, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useRestoreFocus } from "@/hooks/use-restore-focus";
@@ -20,6 +20,7 @@ import { relativeDate } from "@/lib/domain";
 import { MentionTextarea } from "./mention-textarea";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import { DeliverablesSection, IssueFieldInput, useTeamWorkflow } from "@/components/workflow/issue-workflow";
 import { PriorityIcon, StatusChip } from "./issue-primitives";
 
 const relationTypes: RelationType[] = ["blocks", "blocked_by", "duplicate", "related"];
@@ -67,6 +68,7 @@ export function IssueDetailPanel() {
   const restoreFocus = useRestoreFocus();
 
   const issue = issues.find((c) => c.id === selectedIssueId);
+  const workflow = useTeamWorkflow(issue?.teamId);
   const status = issue ? statuses.find((c) => c.id === issue.statusId) : null;
   const linkedCycleIds = new Set(cycleIssues.filter((link) => link.issueId === issue?.id).map((link) => link.cycleId));
   const linkedCycles = cycles.filter((cycle) => linkedCycleIds.has(cycle.id));
@@ -308,6 +310,11 @@ export function IssueDetailPanel() {
                         </DropdownMenu>
                       </div>
                     </PropCell>
+                    {workflow.fields.map((field) => (
+                      <PropCell key={field.id} icon={<Hash className="size-4" />} label={field.name} htmlFor={`detail-field-${field.id}`}>
+                        <IssueFieldInput issueId={issue.id} field={field} id={`detail-field-${field.id}`} />
+                      </PropCell>
+                    ))}
                   </section>
 
                   <section aria-labelledby="detail-description">
@@ -318,6 +325,8 @@ export function IssueDetailPanel() {
                       onChange={(text) => issue && updateIssue(issue.id, { description: text })}
                     />
                   </section>
+
+                  <DeliverablesSection issue={issue} />
 
                   <section aria-labelledby="detail-subtasks">
                     <SectionTitle id="detail-subtasks" icon={<GitBranch className="size-4" />} meta={`${childIssues.length}`}>Sub-tasks</SectionTitle>

@@ -99,6 +99,13 @@
       "when": 1793195824427,
       "tag": "0013_email_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793210453435,
+      "tag": "0014_workflow_templates",
+      "breakpoints": true
     }
   ]
 }

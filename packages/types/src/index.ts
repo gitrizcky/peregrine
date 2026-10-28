@@ -48,6 +48,7 @@ export const teamSchema = z.object({
   name: z.string(),
   identifier: z.string(),
   archived: z.boolean(),
+  workflowTemplate: z.string().nullable().optional(),
 });
 
 export const teamMemberSchema = z.object({
@@ -156,6 +157,47 @@ export const attachmentSchema = z.object({
   createdAt: z.string(),
 });
 
+export const deliverableStateSchema = z.enum(["missing", "in_progress", "ready", "signed"]);
+export const teamFieldTypeSchema = z.enum(["text", "select"]);
+
+export const teamFieldSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  type: teamFieldTypeSchema,
+  options: z.array(z.string()),
+  position: z.number(),
+  requiredFromStatusId: z.string().nullable(),
+});
+
+export const issueFieldValueSchema = z.object({
+  issueId: z.string(),
+  fieldId: z.string(),
+  value: z.string(),
+});
+
+export const deliverableConditionSchema = z.object({
+  fieldId: z.string(),
+  in: z.array(z.string()),
+});
+
+export const teamDeliverableSchema = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  position: z.number(),
+  readyFromStatusId: z.string().nullable(),
+  signedFromStatusId: z.string().nullable(),
+  condition: deliverableConditionSchema.nullable(),
+});
+
+export const issueDeliverableSchema = z.object({
+  issueId: z.string(),
+  deliverableId: z.string(),
+  state: deliverableStateSchema,
+  attachmentId: z.string().nullable(),
+});
+
 export const workspaceSeedSchema = z.object({
   checklistItems: z.array(z.object({ id: z.string(), issueId: z.string(), text: z.string(), checked: z.boolean() })).optional(),
   users: z.array(userSchema),
@@ -173,6 +215,10 @@ export const workspaceSeedSchema = z.object({
   savedFilters: z.array(savedFilterSchema),
   displayPreferences: z.array(displayPreferenceSchema),
   attachments: z.array(attachmentSchema),
+  teamFields: z.array(teamFieldSchema).optional(),
+  issueFieldValues: z.array(issueFieldValueSchema).optional(),
+  teamDeliverables: z.array(teamDeliverableSchema).optional(),
+  issueDeliverables: z.array(issueDeliverableSchema).optional(),
 });
 
 export type Role = z.infer<typeof roleSchema>;
@@ -195,6 +241,13 @@ export type SavedFilter = z.infer<typeof savedFilterSchema>;
 export type DisplayPreference = z.infer<typeof displayPreferenceSchema>;
 export type WorkspaceSeed = z.infer<typeof workspaceSeedSchema>;
 export type Attachment = z.infer<typeof attachmentSchema>;
+export type DeliverableState = z.infer<typeof deliverableStateSchema>;
+export type TeamFieldType = z.infer<typeof teamFieldTypeSchema>;
+export type TeamField = z.infer<typeof teamFieldSchema>;
+export type IssueFieldValue = z.infer<typeof issueFieldValueSchema>;
+export type DeliverableCondition = z.infer<typeof deliverableConditionSchema>;
+export type TeamDeliverable = z.infer<typeof teamDeliverableSchema>;
+export type IssueDeliverable = z.infer<typeof issueDeliverableSchema>;
 
 export type IssueFilters = {
   status?: string[];
