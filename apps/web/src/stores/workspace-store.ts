@@ -210,7 +210,6 @@ type WorkspaceState = WorkspaceSeed & {
   addChecklistItem: (issueId: string, text: string) => void;
   toggleChecklistItem: (itemId: string) => void;
   deleteChecklistItem: (itemId: string) => void;
-  addAttachment: (issueId: string, file: File) => void;
   addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
   deleteAttachment: (attachmentId: string) => void;
   mutationError: string | null;
@@ -275,11 +274,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       issueDeliverables: data.issueDeliverables ?? [],
       pendingStatusMove: null,
       currentUserId,
-      // Keep in-memory file attachments; replace persisted ones from server
-      attachments: [
-        ...data.attachments,
-        ...state.attachments.filter((a) => a.type === "file"),
-      ],
+      attachments: data.attachments,
       selectedIssueId:
         state.selectedIssueId && data.issues.some((issue) => issue.id === state.selectedIssueId)
           ? state.selectedIssueId
@@ -549,7 +544,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
   deleteIssue: (issueId) => {
     set((state) => {
-      state.attachments.filter((a) => a.issueId === issueId && a.type === "file").forEach((a) => URL.revokeObjectURL(a.url));
       return {
         issues: state.issues.filter((issue) => issue.id !== issueId),
         comments: state.comments.filter((comment) => comment.issueId !== issueId),
@@ -689,19 +683,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set(state => ({ checklistItems: [...state.checklistItems.filter(candidate => candidate.id !== itemId), item] }));
     });
   },
-  addAttachment: (issueId, file) => {
-    const attachment: Attachment = {
-      id: `att-${crypto.randomUUID()}`,
-      issueId,
-      type: "file",
-      name: file.name,
-      size: file.size,
-      mimeType: file.type,
-      url: URL.createObjectURL(file),
-      createdAt: new Date().toISOString(),
-    };
-    set((state) => ({ attachments: [...state.attachments, attachment] }));
-  },
   addOneDriveAttachment: (issueId, url, name) => {
     const optimistic: Attachment = {
       id: `att-${crypto.randomUUID()}`,
@@ -727,12 +708,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       });
   },
   deleteAttachment: (attachmentId) => {
-    const attachment = get().attachments.find((a) => a.id === attachmentId);
-    if (attachment?.type === "file") URL.revokeObjectURL(attachment.url);
     set((state) => ({ attachments: state.attachments.filter((a) => a.id !== attachmentId) }));
-    if (attachment?.type === "onedrive") {
-      deleteAttachmentAction(attachmentId).catch(() => undefined);
-    }
+    // Optimistic links have no server row yet.
+    if (!attachmentId.startsWith("att-")) deleteAttachmentAction(attachmentId).catch(recoverWorkspace);
   },
   saveFilter: (teamId, name, filters) => {
     const savedFilter: SavedFilter = {
@@ -848,9 +826,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   deleteTeam: (teamId) => {
     const teamIssueIds = new Set(get().issues.filter((i) => i.teamId === teamId).map((i) => i.id));
     const teamCycleIds = new Set(get().cycles.filter((c) => c.teamId === teamId).map((c) => c.id));
-    get().attachments
-      .filter((a) => a.type === "file" && teamIssueIds.has(a.issueId))
-      .forEach((a) => URL.revokeObjectURL(a.url));
     set((state) => ({
       teams: state.teams.filter((t) => t.id !== teamId),
       teamMembers: state.teamMembers.filter((m) => m.teamId !== teamId),

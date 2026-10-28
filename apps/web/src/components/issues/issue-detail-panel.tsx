@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
 
 const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
-import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, File, Flag, FolderOpen, GitBranch, Hash, Link2, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Flag, FolderOpen, GitBranch, Hash, Link2, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useRestoreFocus } from "@/hooks/use-restore-focus";
@@ -51,7 +51,6 @@ export function IssueDetailPanel() {
   const addChecklistItem = useWorkspaceStore((state) => state.addChecklistItem);
   const toggleChecklistItem = useWorkspaceStore((state) => state.toggleChecklistItem);
   const deleteChecklistItem = useWorkspaceStore((state) => state.deleteChecklistItem);
-  const addAttachment = useWorkspaceStore((state) => state.addAttachment);
   const addOneDriveAttachment = useWorkspaceStore((state) => state.addOneDriveAttachment);
   const deleteAttachment = useWorkspaceStore((state) => state.deleteAttachment);
   const [comment, setComment] = useState("");
@@ -565,25 +564,16 @@ export function IssueDetailPanel() {
                       <ul className="mb-3 overflow-hidden rounded-xl border border-border">
                         {issueAttachments.map((att) => (
                           <li key={att.id} className="flex min-h-12 items-center gap-2.5 border-b border-border px-3 py-1.5 last:border-b-0">
-                            {att.type === "onedrive" ? (
-                              <Cloud className="size-4 shrink-0 text-priority-low" />
-                            ) : (
-                              <File className="size-4 shrink-0 text-muted-foreground" />
-                            )}
+                            <Cloud className="size-4 shrink-0 text-priority-low" />
                             <a
                               href={att.url}
-                              {...(att.type === "file"
-                                ? { download: att.name }
-                                : { target: "_blank", rel: "noopener noreferrer" })}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               className="min-w-0 flex-1 truncate rounded-md text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               {att.name}
                             </a>
-                            {att.type === "onedrive" ? (
-                              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Document link</span>
-                            ) : att.size !== null ? (
-                              <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(att.size)}</span>
-                            ) : null}
+                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Document link</span>
                             <Button size="icon-sm" variant="ghost" aria-label={`Remove ${att.name}`} onClick={() => deleteAttachment(att.id)}>
                               <Trash2 className="size-4" />
                             </Button>
@@ -591,33 +581,16 @@ export function IssueDetailPanel() {
                         ))}
                       </ul>
                     )}
-                    <div className="flex flex-wrap gap-2">
-                      <label className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input px-3 text-sm text-muted-foreground transition-colors duration-150 focus-within:ring-3 focus-within:ring-ring/30 hover:bg-muted hover:text-foreground md:h-10">
-                        <Paperclip className="size-4 shrink-0" />
-                        Attach a file
-                        <input
-                          type="file"
-                          multiple
-                          className="sr-only"
-                          onChange={(e) => {
-                            for (const file of Array.from(e.target.files ?? [])) {
-                              addAttachment(issue.id, file);
-                            }
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="gap-2 border-dashed"
-                        aria-expanded={oneDriveFormOpen}
-                        onClick={() => setOneDriveFormOpen((v) => !v)}
-                      >
-                        <Cloud className="size-4" />
-                        Link document
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full justify-start gap-2 border-dashed text-muted-foreground"
+                      aria-expanded={oneDriveFormOpen}
+                      onClick={() => setOneDriveFormOpen((v) => !v)}
+                    >
+                      <Cloud className="size-4" />
+                      Link SharePoint document
+                    </Button>
                     {oneDriveFormOpen && (
                       <form
                         className="mt-3 space-y-2 rounded-xl border border-border bg-muted/40 p-3"
@@ -757,9 +730,3 @@ function PropCell({ icon, label, htmlFor, children }: {
 }
 
 const Select = NativeSelect;
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}

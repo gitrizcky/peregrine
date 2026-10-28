@@ -71,8 +71,8 @@ export function DeliverablesSection({ issue }: { issue: Issue }) {
 
   if (!deliverables.length) return null;
 
-  // In-browser file attachments are not persisted, so only saved document links can back a deliverable.
-  const linkable = attachments.filter((attachment) => attachment.issueId === issue.id && attachment.type === "onedrive" && !attachment.id.startsWith("att-"));
+  // Skip optimistic links until they have a server id.
+  const linkable = attachments.filter((attachment) => attachment.issueId === issue.id && !attachment.id.startsWith("att-"));
   const statusName = (id: string | null) => statuses.find((status) => status.id === id)?.name;
   const applicable = deliverables.filter((deliverable) => deliverableApplies(deliverable, issue.id, values));
   const done = applicable.filter((deliverable) => {
