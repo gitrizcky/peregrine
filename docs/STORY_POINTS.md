@@ -1,10 +1,36 @@
 # Story points and developer capacity
 
-Apply migration `0016_story_points_capacity.sql` before deploying the application.
+Apply migration `0016_story_points_capacity.sql` through `npm run db:migrate`,
+with `DATABASE_URL` configured for the target database, before starting the new
+application version. Render's pre-deploy command runs this migration workflow.
+Use the migration command rather than pasting the SQL file into Neon's editor:
+the command also records successful migrations in `drizzle.__drizzle_migrations`.
 It adds nullable task estimates and workspace job roles, JSON allocations, team
 member defaults, and sprint capacity records. Existing access roles, tasks, and
 task-count reports are preserved. Existing estimates, capacities, and job roles
 start unset; no production data is inferred.
+
+## Recovery after running 0016 manually
+
+If 0016 was executed in Neon's SQL Editor but Drizzle's latest recorded timestamp
+is `1793214495067` (migration 0015), the schema may already be installed while
+Drizzle still considers 0016 pending. The tracking table's serial `id` is not the
+migration filename number. Notices that the `drizzle` schema or tracking table
+already exist are normal; look for subsequent errors to confirm deployment failure.
+
+1. Cancel an in-progress Render deployment.
+2. Open the exact Neon branch and database used by Render's `DATABASE_URL`.
+3. Run the entire [recovery SQL](../scripts/sql/reconcile-0016-story-points.sql)
+   in the SQL Editor. It checks columns, constraint definitions, function bodies,
+   enabled history triggers, and task snapshots before adding the missing tracking
+   row. It changes no application data or schema. Failed checks abort the recovery;
+   inspect the reported mismatch before proceeding.
+4. On success, the result contains `created_at = 1793274035277`. Redeploy Render;
+   its normal migration command will skip 0016. Running the recovery again with
+   the correct row already present makes no changes.
+
+This script is specific to the checked-in versions of migrations 0015 and 0016;
+it is not a general migration-baselining command.
 
 ## Setup
 
