@@ -1,5 +1,7 @@
 "use client";
 
+import { EstimationFields, type EstimateValue } from "./task-estimation";
+import { canManageEstimation, canReceivePoints } from "@peregrine/types";
 import { createIssueAction, createIssueWithSubIssueAction } from "@/actions/workspace-actions";
 import { CalendarDays, Check, CircleDot, FolderKanban, GitBranch, Plus, Tags, UserRound } from "lucide-react";
 import type { IssuePriority, Team } from "@peregrine/types";
@@ -52,7 +54,9 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
   const [plannedStart, setPlannedStart] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [estimate, setEstimate] = useState<EstimateValue>({ storyPoints: null, storyPointAllocations: {} });
   const currentUserId = useWorkspaceStore((state) => state.currentUserId);
+  const canEstimate = canManageEstimation(users.find(user => user.id === currentUserId)?.jobRole);
   const teamStatuses = statuses.filter((status) => status.teamId === team?.id).sort((a, b) => a.position - b.position);
   const teamLabels = labels.filter((label) => label.teamId === team?.id);
   const teamProjects = projects.filter((project) => project.teamId === team?.id);
@@ -76,6 +80,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
     if (plannedStart && dueDate && plannedStart > dueDate) { setError("Start date must be on or before the due date."); return; }
     setError(""); setPending(true);
     const issue = {
+      ...(canEstimate ? estimate : {}),
       plannedStart: plannedStart || null,
       teamId: team.id,
       title: title.trim(),
@@ -89,7 +94,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
 
     try {
       const result = includeSubIssue && subIssueTitle.trim()
-        ? await createIssueWithSubIssueAction({ issue, subIssue: { ...issue, title: subIssueTitle.trim() } })
+        ? await createIssueWithSubIssueAction({ issue, subIssue: { ...issue, title: subIssueTitle.trim(), storyPoints: undefined, storyPointAllocations: undefined } })
         : await createIssueAction(issue).then(({ issue, checklistItems }) => ({ issues: [issue], checklistItems }));
       const created = result.issues;
       useWorkspaceStore.setState(state => ({
@@ -98,11 +103,12 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
         selectedIssueId: created[0].id,
       }));
       resetForm(); setOpen(false);
-    } catch { setError("Unable to create task. Check the dates and try again."); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to create task. Check the dates and estimate, then try again."); }
     finally { setPending(false); }
   }
 
   function resetForm() {
+    setEstimate({ storyPoints: null, storyPointAllocations: {} });
     setTitle("");
     setStatusId("");
     setPriority("Medium");
@@ -219,13 +225,13 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-60">
                   <DropdownMenuLabel>Assignee</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={() => setAssigneeId(null)}>
+                  <DropdownMenuItem onClick={() => { setAssigneeId(null); setEstimate(value => ({ ...value, storyPointAllocations: {} })); }}>
                     <UserAvatar size="xs" />
                     Unassigned
                     {!resolvedAssigneeId && <Check className="ml-auto size-3.5" />}
                   </DropdownMenuItem>
                   {teamUsers.map((user) => (
-                    <DropdownMenuItem key={user.id} onClick={() => setAssigneeId(user.id)}>
+                    <DropdownMenuItem key={user.id} onClick={() => { setAssigneeId(user.id); setEstimate(value => ({ ...value, storyPointAllocations: {} })); }}>
                       <UserAvatar user={user} size="xs" />
                       {user.name}
                       {resolvedAssigneeId === user.id && <Check className="ml-auto size-3.5" />}
@@ -331,6 +337,8 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
 
           <label className="block space-y-1 text-sm">Planned start<Input aria-label="Planned start" type="date" value={plannedStart} onChange={e => setPlannedStart(e.target.value)} /></label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {canEstimate && <EstimationFields value={estimate} onChange={setEstimate} eligible={teamUsers.filter(user => user.id === resolvedAssigneeId && canReceivePoints(user.jobRole) && teamUserIds.has(user.id))} />}
+
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="ghost">

@@ -2,6 +2,8 @@
 import { addChecklistItemAction, changeChecklistItemAction } from "@/actions/checklist-actions";
 import type {
   Attachment,
+  JobRole,
+  SprintCapacity,
   ChecklistItem,
   Comment,
   Cycle,
@@ -75,6 +77,7 @@ import {
   updateTeamDeliverableAction,
   updateTeamFieldAction,
 } from "@/actions/workflow-actions";
+import { setCapacityAction, setJobRoleAction } from "@/actions/estimation-actions";
 import { nextIssueIdentifier } from "@/lib/domain";
 import { describeRequirement, evaluateEntryRequirements, type UnmetRequirement } from "@/lib/workflow/gates";
 
@@ -85,6 +88,8 @@ export type PendingStatusMove = {
 };
 
 type CreateIssueInput = {
+  storyPoints?: number | null;
+  storyPointAllocations?: Record<string, number>;
   teamId: string;
   title: string;
   description?: string;
@@ -110,6 +115,11 @@ export type AppNotification = {
 };
 
 type WorkspaceState = WorkspaceSeed & {
+  sprintCapacities: SprintCapacity[];
+  saveEstimation: (issueId: string, value: { storyPoints: number | null; storyPointAllocations: Record<string, number> }) => Promise<void>;
+  saveIssueLabels: (issueId: string, labelIds: string[]) => Promise<void>;
+  saveJobRole: (userId: string, jobRole: JobRole | null) => Promise<void>;
+  saveCapacity: (input: { teamId: string; userId: string; capacity: number | null; cycleId?: string }) => Promise<void>;
   currentUserId: string;
   selectedIssueId: string | null;
   commandOpen: boolean;
@@ -238,6 +248,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     slug: "",
     createdBy: "",
   },
+  sprintCapacities: [],
   teams: [],
   teamMembers: [],
   statuses: [],
@@ -267,6 +278,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   hydrateWorkspace: (data, currentUserId) =>
     set((state) => ({
       ...data,
+      sprintCapacities: data.sprintCapacities ?? [],
       checklistItems: data.checklistItems ?? [],
       teamFields: data.teamFields ?? [],
       issueFieldValues: data.issueFieldValues ?? [],
@@ -302,6 +314,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       projectId: input.projectId ?? null,
       identifier: nextIssueIdentifier(team.identifier, state.issues),
       title: input.title,
+      storyPoints: input.storyPoints ?? null,
+      storyPointAllocations: input.storyPointAllocations ?? {},
       description: "",
       statusId: input.statusId || firstStatus.id,
       priority: input.priority,
@@ -932,9 +946,29 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
     deleteProjectAction(projectId).catch(recoverWorkspace);
   },
+  saveEstimation: async (issueId, value) => {
+    const persisted = await updateIssueAction(issueId, value);
+    set(state => ({ issues: state.issues.map(issue => issue.id === issueId ? persisted : issue) }));
+  },
+  saveJobRole: async (userId, jobRole) => {
+    await setJobRoleAction(get().workspace.id, userId, jobRole);
+    const data = await reloadWorkspaceAction(get().workspace.slug);
+    get().hydrateWorkspace(data, get().currentUserId);
+  },
+  saveIssueLabels: async (issueId, labelIds) => {
+    const persisted = await updateIssueAction(issueId, { labelIds });
+    set(state => ({ issues: state.issues.map(issue => issue.id === issueId ? persisted : issue) }));
+  },
+  saveCapacity: async (input) => {
+    await setCapacityAction(input);
+    const data = await reloadWorkspaceAction(get().workspace.slug);
+    get().hydrateWorkspace(data, get().currentUserId);
+  },
   createCycle: async (input) => {
     const created = await createCycleAction(input);
     set(state => ({ cycles: [created, ...state.cycles] }));
+    const data = await reloadWorkspaceAction(get().workspace.slug);
+    get().hydrateWorkspace(data, get().currentUserId);
   },
   updateCycle: async (cycleId, patch) => {
     const updated = await updateCycleAction(cycleId, patch);

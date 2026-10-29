@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import type { JobRole } from "@peregrine/types";
 import type { SchedulePlan } from "@peregrine/types/scheduling";
 
 export const peregrineSchema = pgSchema("peregrine");
@@ -116,12 +117,14 @@ export const workspaces = peregrineSchema.table("workspaces", {
 export const workspaceMembers = peregrineSchema.table(
   "workspace_members",
   {
+    jobRole: text("job_role").$type<JobRole>(),
     workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
     userId: uuid("user_id").notNull().references(() => users.id),
     role: roleEnum("role").notNull().default("Member"),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.workspaceId, table.userId] }),
+    jobRoleValid: check("workspace_member_job_role", sql`${table.jobRole} IS NULL OR ${table.jobRole} IN ('Project Manager','Solution Architect','Tech Lead','QA Lead','Developer','QA')`),
   }),
 );
 
@@ -147,6 +150,7 @@ export const teams = peregrineSchema.table(
 export const teamMembers = peregrineSchema.table(
   "team_members",
   {
+    defaultSprintCapacity: integer("default_sprint_capacity"),
     teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     userId: uuid("user_id").notNull().references(() => users.id),
     role: roleEnum("role").notNull().default("Member"),
@@ -154,6 +158,7 @@ export const teamMembers = peregrineSchema.table(
   (table) => ({
     pk: primaryKey({ columns: [table.teamId, table.userId] }),
     teamIdx: index("team_members_team_id_idx").on(table.teamId),
+    capacityNonnegative: check("member_capacity_nonnegative", sql`${table.defaultSprintCapacity} IS NULL OR ${table.defaultSprintCapacity} >= 0`),
   }),
 );
 
@@ -208,6 +213,8 @@ export const projects = peregrineSchema.table("projects", {
 export const issues = peregrineSchema.table(
   "issues",
   {
+    storyPoints: integer("story_points"),
+    storyPointAllocations: jsonb("story_point_allocations").$type<Record<string, number>>().notNull().default({}),
     id: uuid("id").primaryKey().defaultRandom(),
     teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     projectId: uuid("project_id").references(() => projects.id),
@@ -232,6 +239,9 @@ export const issues = peregrineSchema.table(
   },
   (table) => ({
     identifierUnique: unique().on(table.teamId, table.identifier),
+    pointsNonnegative: check("task_points_nonnegative", sql`${table.storyPoints} IS NULL OR ${table.storyPoints} >= 0`),
+    parentEstimates: check("parent_task_estimates", sql`${table.parentId} IS NULL OR (${table.storyPoints} IS NULL AND ${table.storyPointAllocations} = '{}'::jsonb)`),
+    validAllocations: check("valid_task_point_allocations", sql`peregrine.valid_point_allocations(${table.storyPoints}, ${table.storyPointAllocations})`),
     teamStatus: index("issues_team_status_idx").on(table.teamId, table.statusId),
     search: index("issues_search_idx").on(table.title),
     searchVectorIdx: index("issues_search_vector_idx").using("gin", table.searchVector),
@@ -298,6 +308,15 @@ export const cycleIssues = peregrineSchema.table(
     pk: primaryKey({ columns: [table.cycleId, table.issueId] }),
   }),
 );
+
+export const sprintCapacities = peregrineSchema.table("sprint_capacities", {
+  cycleId: uuid("cycle_id").notNull().references(() => cycles.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  capacity: integer("capacity"),
+}, (table) => [
+  primaryKey({ columns: [table.cycleId, table.userId] }),
+  check("sprint_capacity_nonnegative", sql`${table.capacity} IS NULL OR ${table.capacity} >= 0`),
+]);
 
 export const savedFilters = peregrineSchema.table(
   "saved_filters",

@@ -1,18 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { E2E_BROKEN_URL } from "../env";
-import { VIEWS, expectNoHorizontalOverflow, openView, uniqueName } from "./helpers";
+import { VIEWS, expectNoHorizontalOverflow, openView } from "./helpers";
+import { verifiedEmptyWorkspace } from "../verification-fixtures";
 
 test.describe("states and responsiveness", () => {
   test("a brand-new workspace shows contextual empty states", async ({ browser }) => {
     // A separate account so the shared demo session is untouched.
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
-    const email = `${uniqueName("empty").replace(/\s+/g, "-")}@example.com`;
-    await page.goto("/register");
-    await page.getByLabel("Display name").fill("Empty Tester");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill("password123");
-    await page.getByRole("button", { name: "Create account" }).click();
+    const account = await verifiedEmptyWorkspace();
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(account.email);
+    await page.getByLabel("Password", { exact: true }).fill(account.password);
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Tasks/ })).toBeVisible();
 
     await expect(page.getByText("No tasks yet")).toBeVisible();
@@ -51,7 +51,7 @@ test.describe("states and responsiveness", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openView(page, "Tasks");
     await openView(page, "Board");
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
     await page.getByRole("button", { name: "Create task" }).click();
     const duration = await page.getByRole("dialog").evaluate((node) => getComputedStyle(node).animationDuration);

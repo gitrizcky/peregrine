@@ -113,6 +113,13 @@
       "when": 1793214495067,
       "tag": "0015_checklist_position",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793274035277,
+      "tag": "0016_story_points_capacity",
+      "breakpoints": true
     }
   ]
 }

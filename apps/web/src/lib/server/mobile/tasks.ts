@@ -24,6 +24,7 @@ import {
 } from "@peregrine/types/mobile";
 import { ServiceError } from "./errors";
 import { lockScheduleTeam, recalculateProjects, seedScheduleTask } from "../scheduling";
+import { lockEstimationWorkspace, taskEstimation } from "../estimation";
 import { seedTaskChecklistTx } from "../workflow-templates";
 type Db = ReturnType<typeof getDb>;
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -211,9 +212,11 @@ export async function createTaskTx(
   options: { notifyAssignees?: boolean; recalculate?: boolean; seedChecklist?: boolean } = {},
 ) {
   const data = taskCreateSchema.parse(input);
-  await teamAccess(actor, data.teamId, tx);
+  const accessTeam = await teamAccess(actor, data.teamId, tx);
+  await lockEstimationWorkspace(tx, accessTeam.workspaceId);
   await lockScheduleTeam(tx, data.teamId);
   await validateReferences(tx, actor, data.teamId, data);
+  const estimation = await taskEstimation(tx, actor, data.teamId, data);
   const [team] = await tx
     .select()
     .from(teams)
@@ -228,6 +231,7 @@ export async function createTaskTx(
     .values({
       ...data,
       ...assignees(data),
+      ...estimation,
       sequenceNumber: team.nextIssueNumber,
       identifier: `${team.identifier}-${team.nextIssueNumber}`,
       createdBy: actor,
@@ -248,6 +252,8 @@ export async function updateTaskTx(
 ) {
   const patch = taskPatchSchema.parse(input);
   const accessible = await taskAccess(actor, id, tx);
+  const [accessTeam] = await tx.select().from(teams).where(eq(teams.id, accessible.teamId));
+  await lockEstimationWorkspace(tx, accessTeam.workspaceId);
   await lockScheduleTeam(tx, accessible.teamId);
   const [current] = await tx
     .select()
@@ -255,6 +261,7 @@ export async function updateTaskTx(
     .where(eq(issues.id, id))
     .for("update");
   await validateReferences(tx, actor, current.teamId, patch, current);
+  const estimation = await taskEstimation(tx, actor, current.teamId, patch, current);
   if (patch.projectId !== undefined && patch.projectId !== current.projectId) {
     if (current.parentId && patch.parentId !== null) {
       const [parent] = await tx.select().from(issues).where(eq(issues.id,current.parentId));
@@ -285,7 +292,7 @@ export async function updateTaskTx(
   }
   const [issue] = await tx
     .update(issues)
-    .set({ ...patch, ...assignees(patch) })
+    .set({ ...patch, ...assignees(patch), ...estimation })
     .where(eq(issues.id, id))
     .returning();
   await enqueueAssignments(

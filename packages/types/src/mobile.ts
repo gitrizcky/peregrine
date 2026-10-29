@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   issueSchema,
+  pointValueSchema,
+  pointAllocationsSchema,
   issuePrioritySchema,
   commentSchema,
   userSchema,
@@ -16,6 +18,8 @@ import {
 export const idSchema = z.uuid();
 export const dateOnlySchema = z.iso.date();
 const fields = {
+  storyPoints: pointValueSchema.nullable(),
+  storyPointAllocations: pointAllocationsSchema,
   title: z.string().trim().min(1).max(500),
   description: z.string().max(50000),
   statusId: idSchema,

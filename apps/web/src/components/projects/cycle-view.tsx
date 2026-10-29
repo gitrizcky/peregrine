@@ -1,5 +1,6 @@
 "use client";
 
+import { SprintCapacityPanel } from "./sprint-capacity";
 import type { Cycle } from "@peregrine/types";
 import { CalendarRange, CircleDot, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -174,6 +175,8 @@ export function CycleView({ teamId }: { teamId: string }) {
                 </div>
               </div>
             </Panel>
+
+            <SprintCapacityPanel cycle={currentCycle} />
 
             <Panel aria-labelledby="in-cycle-heading" className="overflow-clip">
               <PanelHeader

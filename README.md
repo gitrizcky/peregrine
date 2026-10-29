@@ -275,3 +275,5 @@ Project Schedule adds nested WBS drafting, manual/automatic dates, working calen
 The Expo/React Native companion is in `apps/mobile`, with versioned API endpoints in the existing web server and an independent notification worker. See [Android setup, API contract, and release runbook](docs/ANDROID.md) for migration, development, credential, offline-cache, and verification instructions. A physical-device push check and signed EAS build are required before pilot distribution.
 
 See the [Android implementation checklist and agent handoff](docs/ANDROID_IMPLEMENTATION_CHECKLIST.md) for verified work and outstanding device/deployment gates.
+
+Story points and developer capacity: see [setup, permissions, and reporting history](docs/STORY_POINTS.md). Run migration `0016_story_points_capacity.sql` before deploying this feature.

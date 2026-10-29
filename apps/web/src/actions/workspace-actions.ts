@@ -28,9 +28,13 @@ import { ServiceError } from "@/lib/server/mobile/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
 import { applyTemplateTx } from "@/lib/server/workflow-templates";
+import { copySprintCapacities, lockEstimationWorkspace } from "@/lib/server/estimation";
 import { defaultTemplateId } from "@/lib/workflow/templates";
 
 type CreateIssueInput = {
+  storyPoints?: number | null;
+  storyPointAllocations?: Record<string, number>;
+  assigneeIds?: string[];
   teamId: string;
   title: string;
   description?: string;
@@ -361,7 +365,13 @@ export async function createCycleAction(input: {
 }) {
   await requireTeamAccess(input.teamId);
   validateDates(input.startsAt, input.endsAt);
-  const [cycle] = await getDb().insert(cycles).values(input).returning();
+  const cycle = await getDb().transaction(async tx => {
+    const [team] = await tx.select().from(teams).where(eq(teams.id, input.teamId));
+    await lockEstimationWorkspace(tx, team.workspaceId);
+    const [created] = await tx.insert(cycles).values(input).returning();
+    await copySprintCapacities(tx, team.id, created.id);
+    return created;
+  });
   revalidatePath("/", "layout");
   return cycle;
 }
@@ -470,7 +480,10 @@ export async function bulkUpdateIssuesAction(
     const updatedIssues = await getDb().transaction(async (tx) => {
       const result = [];
       const original=await tx.select({projectId:issues.projectId,teamId:issues.teamId}).from(issues).where(inArray(issues.id,issueIds));
-      for(const teamId of [...new Set(original.map(t=>t.teamId))].sort()) await lockScheduleTeam(tx,teamId);
+      const teamIds = [...new Set(original.map(task => task.teamId))].sort();
+      const selectedTeams = teamIds.length ? await tx.select({ workspaceId: teams.workspaceId }).from(teams).where(inArray(teams.id, teamIds)) : [];
+      for (const workspaceId of [...new Set(selectedTeams.map(team => team.workspaceId))].sort()) await lockEstimationWorkspace(tx, workspaceId);
+      for(const teamId of teamIds) await lockScheduleTeam(tx,teamId);
       let ordered=[...new Set(issueIds)].sort();
       if("projectId" in patch) {
         // Moving a task carries its subtree, so ancestors go first; a selected subtask is then already in the target project.
@@ -571,6 +584,7 @@ export async function updateDisplayPreferenceAction(input: {
       | "project"
       | "priority"
       | "comments"
+      | "storyPoints"
     )[],
   };
 }

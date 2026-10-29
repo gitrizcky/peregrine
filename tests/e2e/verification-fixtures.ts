@@ -20,3 +20,23 @@ export async function pendingRegistration(state: "active" | "expired" | "unsent"
   } finally { await sql.end(); }
 }
 
+/** Verified, empty workspace for UI-state tests; registration/email delivery is tested separately. */
+export async function verifiedEmptyWorkspace() {
+  const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+  const key = randomBytes(8).toString("hex");
+  const email = `empty-${key}@example.com`;
+  try {
+    await sql.begin(async tx => {
+      const [user] = await tx`insert into peregrine.users(email,name,password_hash,email_verified_at)
+        select ${email}, 'Empty Tester', password_hash, now() from peregrine.users where email=${MAYA.email} returning id`;
+      const [workspace] = await tx`insert into peregrine.workspaces(name,slug,created_by)
+        values('Empty workspace',${"empty-" + key},${user.id}) returning id`;
+      await tx`insert into peregrine.workspace_members(workspace_id,user_id,role) values(${workspace.id},${user.id},'Admin')`;
+      const [team] = await tx`insert into peregrine.teams(workspace_id,name,identifier) values(${workspace.id},'Engineering','ENG') returning id`;
+      await tx`insert into peregrine.team_members(team_id,user_id,role) values(${team.id},${user.id},'Admin')`;
+      await tx`insert into peregrine.statuses(team_id,name,color,type,position) values(${team.id},'Backlog','#888888','backlog',0)`;
+    });
+    return { email, password: MAYA.password };
+  } finally { await sql.end(); }
+}
+

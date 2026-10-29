@@ -5,6 +5,10 @@ export type Filters = {
   assignee?: string;
 };
 export type TaskSnapshot = {
+  storyPoints?: number | null;
+  storyPointAllocations?: Record<string, number>;
+  completionStoryPoints?: number | null;
+  completionPointAllocations?: Record<string, number> | null;
   id: string;
   identifier: string;
   title: string;

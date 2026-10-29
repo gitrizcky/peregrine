@@ -50,7 +50,7 @@ export function IssueRow({
   const teamStatuses = statuses.filter((candidate) => candidate.teamId === issue.teamId).sort((a, b) => a.position - b.position);
   const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
   const commentCount = comments.filter((comment) => comment.issueId === issue.id).length;
-  const visible = new Set(visibleProperties ?? ["status", "labels", "assignee", "dueDate", "comments"]);
+  const visible = new Set(visibleProperties ?? ["status", "labels", "assignee", "dueDate", "comments", "storyPoints"]);
   const isOpen = selectedIssueId === issue.id;
   const isDone = status?.type === "completed" || status?.type === "cancelled";
 
@@ -121,6 +121,7 @@ export function IssueRow({
               {relativeDate(issue.dueDate)}
             </span>
           )}
+          {visible.has("storyPoints") && !issue.parentId && <span className="tabular-nums md:w-16" aria-label={"Story points: " + (issue.storyPoints == null ? "unestimated" : issue.storyPoints)}>{issue.storyPoints == null ? "— SP" : String(issue.storyPoints) + " SP"}</span>}
           {visible.has("comments") && (
             <span className={cn("inline-flex items-center gap-1.5 tabular-nums md:w-9", commentCount === 0 && "max-md:hidden")} aria-label={`${commentCount} comments`}>
               <MessageSquare className="size-3.5 shrink-0" />

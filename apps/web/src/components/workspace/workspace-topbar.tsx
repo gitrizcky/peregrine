@@ -42,6 +42,7 @@ const propertyOptions = [
   { value: "project", label: "Project" },
   { value: "dueDate", label: "Due date" },
   { value: "comments", label: "Comments" },
+  { value: "storyPoints", label: "Story points" },
 ] as const;
 
 /** 64px global bar: workspace/team context on the left, global actions on the right. */

@@ -88,7 +88,9 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   await page.waitForLoadState('networkidle');await page.reload();await taskRow(page,`Import root ${suffix}`).click();
   await expect(editor.locator('ul > li')).toHaveCount(2);await expect(editor).toContainText('Updated');
   await page.waitForLoadState('networkidle');expect(descriptionSaves).toHaveLength(1);
-  const check=detail.getByRole('checkbox',{name:'Review: Check implementation',exact:true});await check.click();
+  const check=detail.getByRole('checkbox',{name:'Review: Check implementation',exact:true});
+  const checklistSaved=page.waitForResponse(response=>response.request().method()==='POST'&&response.url()===page.url());
+  await check.click();await checklistSaved;
   await expect(check).toBeChecked();await page.waitForLoadState('networkidle');await page.reload();await taskRow(page,`Import root ${suffix}`).click();await expect(check).toBeChecked();
   await expect(detail.getByText('Original source comment',{exact:false})).toBeVisible();
   // A regular team member cannot replay an administrator's import action.

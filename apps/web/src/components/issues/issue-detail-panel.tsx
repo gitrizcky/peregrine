@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskEstimation } from "./task-estimation";
 import { ScheduleFields } from "@/components/planning/schedule-fields";
 import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
@@ -56,6 +57,7 @@ export function IssueDetailPanel() {
   const addOneDriveAttachment = useWorkspaceStore((state) => state.addOneDriveAttachment);
   const deleteAttachment = useWorkspaceStore((state) => state.deleteAttachment);
   const [comment, setComment] = useState("");
+  const [labelsPending, setLabelsPending] = useState(false);
   const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
   const [oneDriveFormOpen, setOneDriveFormOpen] = useState(false);
   const [oneDriveUrl, setOneDriveUrl] = useState("");
@@ -299,11 +301,17 @@ export function IssueDetailPanel() {
                               <DropdownMenuCheckboxItem
                                 key={label.id}
                                 checked={issue.labelIds.includes(label.id)}
-                                onCheckedChange={(checked) => updateIssue(issue.id, {
-                                  labelIds: checked
-                                    ? [...issue.labelIds, label.id]
-                                    : issue.labelIds.filter((id) => id !== label.id),
-                                })}
+                                disabled={labelsPending}
+                                onCheckedChange={async (checked) => {
+                                  setLabelsPending(true);
+                                  try {
+                                    const state = useWorkspaceStore.getState();
+                                    const current = state.issues.find(task => task.id === issue.id)?.labelIds ?? [];
+                                    await state.saveIssueLabels(issue.id, checked ? [...new Set([...current, label.id])] : current.filter(id => id !== label.id));
+                                  } catch (error) {
+                                    useWorkspaceStore.setState({ mutationError: error instanceof Error ? error.message : "Unable to save labels." });
+                                  } finally { setLabelsPending(false); }
+                                }}
                                 onSelect={(event) => event.preventDefault()}
                               >
                                 <span className="size-2 rounded-full" style={{ backgroundColor: label.color }} />
@@ -314,6 +322,9 @@ export function IssueDetailPanel() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
+                    </PropCell>
+                    <PropCell icon={<Hash className="size-4" />} label="Story points">
+                      <TaskEstimation issue={issue} />
                     </PropCell>
                     {workflow.fields.map((field) => (
                       <PropCell key={field.id} icon={<Hash className="size-4" />} label={field.name} htmlFor={`detail-field-${field.id}`}>

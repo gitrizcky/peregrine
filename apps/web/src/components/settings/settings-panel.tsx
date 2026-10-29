@@ -4,6 +4,7 @@ import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } 
 import { Archive, Building2, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
+import { MemberJobRole } from "./member-job-role";
 import { StatusOrder } from "./status-order";
 import { ApplyTemplateButton, CustomFieldsEditor, DeliverablesEditor, TemplateSelect } from "./workflow-settings";
 import { defaultTemplateId, findWorkflowTemplate } from "@/lib/workflow/templates";
@@ -136,14 +137,15 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
             />
             <Panel className="overflow-clip">
               <ul>
-                {users.map((user, index) => (
-                  <li key={user.id} className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0 sm:px-5">
+                {users.map((user) => (
+                  <li key={user.id} className="flex min-h-14 flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0 sm:px-5">
                     <UserAvatar user={user} size="md" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{user.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                     </div>
-                    <RoleBadge role={index === 0 ? "Admin" : "Member"} />
+                    <RoleBadge role={user.workspaceRole ?? "Member"} />
+                    <MemberJobRole user={user} />
                   </li>
                 ))}
               </ul>

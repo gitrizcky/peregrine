@@ -3,10 +3,11 @@ import { getDb } from "@peregrine/database";
 import { attachments, checklistItems, clickupImportTasks, comments, cycleIssues, cycles, issues, labels, projects, statuses, teamMembers, teams, users, workspaceMembers } from "@peregrine/database/schema";
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
-import { previewClickUp, MAX_IMPORT_BYTES } from "@/lib/import/clickup";
-import { importedDescriptionHtml, legacyImportedDescriptionCandidates } from "@/lib/import/clickup-content";
+import { previewClickUp, MAX_IMPORT_BYTES } from "../import/clickup";
+import { importedDescriptionHtml, legacyImportedDescriptionCandidates } from "../import/clickup-content";
 import { recalculateProjects } from "./scheduling";
 import { createTaskTx, type Transaction } from "./mobile/tasks";
+import { lockEstimationWorkspace } from "./estimation";
 export class ImportError extends Error {}
 export const importRequest = z.object({
   repairDescriptions: z.boolean().default(false),
@@ -32,6 +33,8 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
   const db = getDb();
   return db.transaction(async tx => {
     const team = await authorize(actor, request.teamId, tx);
+    // Match task mutations: workspace estimation lock before the team row lock.
+    await lockEstimationWorkspace(tx, team.workspaceId);
     // Serializes imports and task numbering for this destination, including repeat concurrent uploads.
     await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, team.id)).for("update");
     const existing = await tx.select().from(clickupImportTasks).where(eq(clickupImportTasks.teamId, team.id));

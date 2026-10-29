@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+export const jobRoleSchema = z.enum(["Project Manager", "Solution Architect", "Tech Lead", "QA Lead", "Developer", "QA"]);
+export type JobRole = z.infer<typeof jobRoleSchema>;
+export const pointValueSchema = z.number().int().min(0).max(2147483647);
+export const pointAllocationsSchema = z.record(z.uuid(), pointValueSchema);
+export const canManageEstimation = (role?: JobRole | null) =>
+  role === "Project Manager" || role === "Solution Architect" || role === "Tech Lead";
+export const canReceivePoints = (role?: JobRole | null) => role === "Tech Lead" || role === "Developer";
+
 export const roleSchema = z.enum(["Admin", "Member"]);
 export const issuePrioritySchema = z.enum([
   "Urgent",
@@ -33,6 +41,8 @@ export const userSchema = z.object({
   name: z.string(),
   avatarUrl: z.string().optional(),
   timezone: z.string(),
+  workspaceRole: roleSchema.optional(),
+  jobRole: jobRoleSchema.nullable().optional(),
 });
 
 export const workspaceSchema = z.object({
@@ -52,6 +62,7 @@ export const teamSchema = z.object({
 });
 
 export const teamMemberSchema = z.object({
+  defaultSprintCapacity: pointValueSchema.nullable().optional(),
   teamId: z.string(),
   userId: z.string(),
   role: roleSchema,
@@ -85,6 +96,8 @@ export const projectSchema = z.object({
 });
 
 export const issueSchema = z.object({
+  storyPoints: pointValueSchema.nullable().optional(),
+  storyPointAllocations: pointAllocationsSchema.optional(),
   id: z.string(),
   teamId: z.string(),
   projectId: z.string().nullable(),
@@ -142,7 +155,7 @@ export const displayPreferenceSchema = z.object({
   grouping: z.enum(["status", "assignee", "project", "none"]),
   ordering: z.enum(["priority", "dueDate", "createdAt"]),
   visibleProperties: z.array(
-    z.enum(["status", "labels", "assignee", "dueDate", "project", "priority", "comments"]),
+    z.enum(["status", "labels", "assignee", "dueDate", "project", "priority", "comments", "storyPoints"]),
   ),
 });
 
@@ -198,7 +211,13 @@ export const issueDeliverableSchema = z.object({
   attachmentId: z.string().nullable(),
 });
 
+export const sprintCapacitySchema = z.object({
+  cycleId: z.string(), userId: z.string(), capacity: pointValueSchema.nullable(),
+});
+export type SprintCapacity = z.infer<typeof sprintCapacitySchema>;
+
 export const workspaceSeedSchema = z.object({
+  sprintCapacities: z.array(sprintCapacitySchema).optional(),
   checklistItems: z.array(z.object({ id: z.string(), issueId: z.string(), text: z.string(), checked: z.boolean(), position: z.number() })).optional(),
   users: z.array(userSchema),
   workspace: workspaceSchema,

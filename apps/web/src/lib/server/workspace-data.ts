@@ -13,6 +13,7 @@ import {
   labels,
   projects,
   savedFilters,
+  sprintCapacities,
   statuses,
   teamDeliverables,
   teamFields,
@@ -61,7 +62,8 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
   const teamIds = workspaceTeams.map((team) => team.id);
 
   if (!teamIds.length) {
-    return emptyWorkspaceData(workspaceRow);
+    const members = await db.select({ id: users.id, email: users.email, name: users.name, avatarUrl: users.avatarUrl, timezone: users.timezone, workspaceRole: workspaceMembers.role, jobRole: workspaceMembers.jobRole }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(eq(workspaceMembers.workspaceId, workspaceRow.id));
+    return { ...emptyWorkspaceData(workspaceRow), users: members.map(member => ({ ...member, avatarUrl: member.avatarUrl ?? initials(member.name) })) };
   }
 
   const [
@@ -83,6 +85,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
     workspaceFieldValues,
     workspaceDeliverables,
     workspaceIssueDeliverables,
+    workspaceSprintCapacities,
   ] = await Promise.all([
     db
       .select({
@@ -91,6 +94,8 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
         name: users.name,
         avatarUrl: users.avatarUrl,
         timezone: users.timezone,
+        workspaceRole: workspaceMembers.role,
+        jobRole: workspaceMembers.jobRole,
       })
       .from(workspaceMembers)
       .innerJoin(users, eq(users.id, workspaceMembers.userId))
@@ -141,9 +146,11 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
     db.select().from(teamDeliverables).where(inArray(teamDeliverables.teamId, teamIds)),
     db.select({ deliverable: issueDeliverables }).from(issueDeliverables)
       .innerJoin(issues, eq(issues.id, issueDeliverables.issueId)).where(inArray(issues.teamId, teamIds)),
+    db.select({ cycleId: sprintCapacities.cycleId, userId: sprintCapacities.userId, capacity: sprintCapacities.capacity }).from(sprintCapacities).innerJoin(cycles, eq(cycles.id, sprintCapacities.cycleId)).where(inArray(cycles.teamId, teamIds)),
   ]);
 
   const data: WorkspaceSeed = {
+    sprintCapacities: workspaceSprintCapacities,
     checklistItems: workspaceChecklists,
     users: workspaceUsers.map((user) => ({
       ...user,
@@ -167,6 +174,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       teamId: member.teamId,
       userId: member.userId,
       role: member.role,
+      defaultSprintCapacity: member.defaultSprintCapacity,
     })),
     statuses: workspaceStatuses.map((status) => ({
       id: status.id,
@@ -198,6 +206,8 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       projectId: issue.projectId,
       identifier: issue.identifier,
       title: issue.title,
+      storyPoints: issue.storyPoints,
+      storyPointAllocations: issue.storyPointAllocations,
       description: issue.description,
       statusId: issue.statusId,
       priority: issue.priority,
@@ -250,6 +260,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
         | "project"
         | "priority"
         | "comments"
+        | "storyPoints"
       )[],
     })),
     attachments: workspaceAttachments.map((row) => ({
