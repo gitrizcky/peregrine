@@ -1,5 +1,5 @@
 // Screenshots of the app with the E2E demo data, for the marketing site (apps/web/public/screenshots).
-// Start the throwaway database first (npm run e2e:db), then: npx tsx scripts/capture-marketing.ts [--board]
+// Start the throwaway database first (npm run e2e:db), then: npx tsx scripts/capture-marketing.ts
 // It reseeds that database and runs its own dev server on :3300, so your dev database is never touched.
 import { chromium, type Browser, type BrowserContextOptions } from "@playwright/test";
 import { spawn } from "node:child_process";
@@ -27,7 +27,11 @@ async function waitForServer() {
 
 async function session(browser: Browser, options: BrowserContextOptions) {
   const context = await browser.newContext(options);
-  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
+  await context.addInitScript(() => {
+    localStorage.setItem("moovit-analytics-consent", "denied");
+    // The marketing site is light, so the screenshots use the app's light theme.
+    localStorage.setItem("peregrine-theme", "light");
+  });
   const page = await context.newPage();
   await page.goto(`${base}/login`);
   await page.getByLabel("Email").fill(MAYA.email);
@@ -66,9 +70,9 @@ async function main() {
       await context.close();
     }
 
-    if (process.argv.includes("--board")) {
+    {
       const { context, page } = await session(browser, desktop);
-      await shot(page, "board", new URL(page.url()).pathname.replace(/\/issues$/, "/board"));
+      await shot(page, "board-light", new URL(page.url()).pathname.replace(/\/issues$/, "/board"));
       await context.close();
     }
 
