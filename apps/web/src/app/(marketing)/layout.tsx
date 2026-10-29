@@ -14,7 +14,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <a href="#konten" className="skip-link">Langsung ke konten</a>
     <header className="mk-header"><Link className="mk-logo" href="/" aria-label="Moovit beranda"><span>mv</span> Moovit</Link>
       <nav aria-label="Navigasi utama"><Link href="/fitur">Fitur</Link><Link href="/panduan">Panduan</Link><Link href="/template">Template</Link></nav>
-      <div className="mk-auth"><Link href="/login">Masuk</Link><Link className="mk-button" href="/register">Buat akun <span aria-hidden>↗</span></Link></div>
+      <div className="mk-auth"><Link className="mk-button secondary" href="/login">Masuk</Link><Link className="mk-button" href="/register">Buat akun <span aria-hidden>↗</span></Link></div>
     </header>
     <main id="konten">{children}</main>
     <footer className="mk-footer"><div><Link className="mk-logo" href="/">Moovit<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.<br />Dikelola oleh Rizcky Ramadhan.</p></div>
