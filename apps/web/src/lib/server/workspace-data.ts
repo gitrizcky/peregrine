@@ -97,7 +97,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .where(eq(workspaceMembers.workspaceId, workspaceRow.id)),
     db.select().from(teamMembers).where(inArray(teamMembers.teamId, teamIds)),
     db.select().from(statuses).where(inArray(statuses.teamId, teamIds)),
-    db.select().from(labels).where(inArray(labels.teamId, teamIds)),
+    db.select().from(labels).where(inArray(labels.teamId, teamIds)).orderBy(labels.name),
     db.select().from(projects).where(inArray(projects.teamId, teamIds)),
     db.select().from(issues).where(inArray(issues.teamId, teamIds)),
     db

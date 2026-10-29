@@ -154,7 +154,7 @@ export async function applyTemplateTx(
   return {
     team,
     statuses: created,
-    labels: await tx.select().from(labels).where(eq(labels.teamId, teamId)),
+    labels: await tx.select().from(labels).where(eq(labels.teamId, teamId)).orderBy(labels.name),
     fields: (await tx.select().from(teamFields).where(eq(teamFields.teamId, teamId))).map(serializeTeamField),
     deliverables: (await tx.select().from(teamDeliverables).where(eq(teamDeliverables.teamId, teamId))).map(serializeTeamDeliverable),
   };
