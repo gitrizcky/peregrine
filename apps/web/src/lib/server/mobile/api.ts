@@ -167,7 +167,7 @@ export async function dispatch(request: Request, path: string[]) {
               .orderBy(asc(statuses.position))
           : [],
         labels: ids.length
-          ? await db.select().from(labels).where(inArray(labels.teamId, ids))
+          ? await db.select().from(labels).where(inArray(labels.teamId, ids)).orderBy(labels.name)
           : [],
       };
     }
