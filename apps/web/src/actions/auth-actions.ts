@@ -2,7 +2,7 @@
 
 import { getDb } from "@peregrine/database";
 import { users, workspaceMembers, workspaces, teams } from "@peregrine/database/schema";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { clearSession, createSession, verifyPassword } from "@/lib/server/auth";
@@ -40,11 +40,14 @@ export async function loginAction(formData: FormData) {
     .select({ slug: workspaces.slug, teamId: teams.id })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-    .innerJoin(teams, eq(teams.workspaceId, workspaces.id))
+    .leftJoin(teams, eq(teams.workspaceId, workspaces.id))
     .where(eq(workspaceMembers.userId, user.id))
+    .orderBy(isNull(teams.id))
     .limit(1);
 
-  redirect(workspace ? `/${workspace.slug}/team/${workspace.teamId}/issues` : "/");
+  if (!workspace) redirect("/");
+  // A workspace whose teams were all deleted still opens, at settings where a new team can be created.
+  redirect(workspace.teamId ? `/${workspace.slug}/team/${workspace.teamId}/issues` : `/${workspace.slug}/settings#teams`);
 }
 
 export async function logoutAction() {

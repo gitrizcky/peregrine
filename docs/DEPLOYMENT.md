@@ -400,6 +400,12 @@ From `/login`, **Forgot password?** leads to `/forgot-password`. Submitting an e
 
 For database integration tests, point `PASSWORD_RESET_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/password-reset.integration.test.ts`. Same requirements as the email verification integration tests above.
 
+### Removing workspace members
+
+Workspace admins can remove anyone except themselves from **Settings → Members**. No migration is needed. Removal deletes the person's workspace membership and their memberships in that workspace's teams, and unassigns them (and clears their story point allocation) on that workspace's tasks that are not completed or cancelled. The account itself, other workspaces, completed task history, created tasks, and comments are kept, so the person can be invited again later.
+
+For database integration tests, point `MEMBERS_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/members.integration.test.ts`. Same requirements as the email verification integration tests above.
+
 ### Team invitation email setup
 
 The Resend sending domain is `moovit.work`, the same domain the application is hosted at. Use the sender `Moovit <invites@moovit.work>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.

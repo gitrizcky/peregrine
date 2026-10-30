@@ -34,6 +34,7 @@ jobs:
       SCHEDULE_TEST_DATABASE_URL: postgres://peregrine:peregrine@localhost:5433/peregrine_e2e
       E2E_DATABASE_URL: postgres://peregrine:peregrine@localhost:5433/peregrine_e2e
       ESTIMATION_TEST_DATABASE_URL: postgres://peregrine:peregrine@localhost:5433/peregrine_e2e
+      MEMBERS_TEST_DATABASE_URL: postgres://peregrine:peregrine@localhost:5433/peregrine_e2e
       E2E_WEBPACK: "1"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:

@@ -45,6 +45,7 @@ import {
   createStatusAction,
   createTeamAction,
   inviteTeamMemberAction,
+  removeWorkspaceMemberAction,
   deleteCycleAction,
   deleteIssueAction,
   deleteIssueRelationAction,
@@ -189,6 +190,7 @@ type WorkspaceState = WorkspaceSeed & {
     patch: { state?: DeliverableState; attachmentId?: string | null },
   ) => void;
   inviteTeamMember: (input: { teamId: string; name: string; email: string; role?: Role }) => Promise<void>;
+  removeWorkspaceMember: (userId: string) => Promise<void>;
   updateTeam: (teamId: string, patch: Partial<Pick<Team, "name" | "identifier" | "archived">>) => void;
   deleteTeam: (teamId: string) => void;
   createStatus: (input: { teamId: string; name: string; color: string; type: StatusType }) => void;
@@ -830,6 +832,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   inviteTeamMember: async (input) => {
     const result = await inviteTeamMemberAction(input);
     if (result.error) throw new Error(result.error);
+  },
+  removeWorkspaceMember: async (userId) => {
+    const result = await removeWorkspaceMemberAction(get().workspace.id, userId);
+    if (result.error) throw new Error(result.error);
+    const data = await reloadWorkspaceAction(get().workspace.slug);
+    get().hydrateWorkspace(data, get().currentUserId);
   },
   updateTeam: (teamId, patch) => {
     set((state) => ({

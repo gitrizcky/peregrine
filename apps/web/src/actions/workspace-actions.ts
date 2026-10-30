@@ -26,6 +26,7 @@ import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
 import { ServiceError } from "@/lib/server/mobile/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
+import { removeWorkspaceMember } from "@/lib/server/members";
 import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
 import { applyTemplateTx } from "@/lib/server/workflow-templates";
 import { copySprintCapacities, lockEstimationWorkspace } from "@/lib/server/estimation";
@@ -174,6 +175,12 @@ export async function inviteTeamMemberAction(input: {
   role?: Role;
 }) {
   return inviteToTeam(input);
+}
+
+export async function removeWorkspaceMemberAction(workspaceId: string, userId: string) {
+  const result = await removeWorkspaceMember({ workspaceId, userId });
+  if (!("error" in result)) revalidatePath("/", "layout");
+  return result;
 }
 
 export async function deleteTeamAction(teamId: string) {

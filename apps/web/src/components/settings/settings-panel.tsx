@@ -5,6 +5,7 @@ import { Archive, Building2, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, Shie
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
 import { MemberJobRole } from "./member-job-role";
+import { RemoveMember } from "./remove-member";
 import { StatusOrder } from "./status-order";
 import { ApplyTemplateButton, CustomFieldsEditor, DeliverablesEditor, TemplateSelect } from "./workflow-settings";
 import { defaultTemplateId, findWorkflowTemplate } from "@/lib/workflow/templates";
@@ -146,6 +147,7 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
                     </div>
                     <RoleBadge role={user.workspaceRole ?? "Member"} />
                     <MemberJobRole user={user} />
+                    <RemoveMember user={user} />
                   </li>
                 ))}
               </ul>
