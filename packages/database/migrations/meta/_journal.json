@@ -120,6 +120,13 @@
       "when": 1793274035277,
       "tag": "0016_story_points_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793343129926,
+      "tag": "0017_narrow_johnny_storm",
+      "breakpoints": true
     }
   ]
 }

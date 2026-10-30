@@ -6,6 +6,6 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { error, verified } = await searchParams;
-  return <AuthCard mode="login" error={normalizeAuthError("login", error)} verified={verified === "1"} />;
+  const { error, verified, reset } = await searchParams;
+  return <AuthCard mode="login" error={normalizeAuthError("login", error)} verified={verified === "1"} reset={reset === "1"} />;
 }

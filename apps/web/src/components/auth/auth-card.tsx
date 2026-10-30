@@ -8,7 +8,7 @@ import { FeatureTour } from "./feature-tour";
 
 const ERROR_ID = "auth-error";
 
-export function AuthCard({ mode, error, verified = false }: { mode: AuthMode; error?: AuthErrorCode; verified?: boolean }) {
+export function AuthCard({ mode, error, verified = false, reset = false }: { mode: AuthMode; error?: AuthErrorCode; verified?: boolean; reset?: boolean }) {
   const isRegister = mode === "register";
   const describedBy = error ? ERROR_ID : undefined;
   const nameInvalid = error === "invalid-registration";
@@ -40,6 +40,12 @@ export function AuthCard({ mode, error, verified = false }: { mode: AuthMode; er
             {verified && !isRegister && (
               <p role="status" className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-3 text-sm">
                 Your email is verified. Log in to continue.
+              </p>
+            )}
+
+            {reset && !isRegister && (
+              <p role="status" className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-3 text-sm">
+                Your password has been reset. Log in with your new password.
               </p>
             )}
 
@@ -99,9 +105,19 @@ export function AuthCard({ mode, error, verified = false }: { mode: AuthMode; er
                 />
               </div>
               <div className="space-y-2">
-                <label htmlFor="auth-password" className="block text-sm font-medium">
-                  Password
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="auth-password" className="block text-sm font-medium">
+                    Password
+                  </label>
+                  {!isRegister && (
+                    <Link
+                      href="/forgot-password"
+                      className="rounded-sm text-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
+                    >
+                      Forgot password?
+                    </Link>
+                  )}
+                </div>
                 <PasswordField
                   autoComplete={isRegister ? "new-password" : "current-password"}
                   invalid={passwordInvalid}

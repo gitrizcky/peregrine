@@ -392,6 +392,14 @@ After deployment, register with a controlled test inbox, confirm the verificatio
 
 For database integration tests, point `EMAIL_VERIFICATION_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/email-verification.integration.test.ts`. The role must be able to create databases: tests create and remove their own temporary database, apply the real migrations, and mock email delivery.
 
+### Password reset
+
+Apply migration `0017_narrow_johnny_storm` through the same Pre-Deploy Command; it adds the `password_resets` table. Reset uses the same `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` configuration as verification and invitations, and the same Resend sending domain.
+
+From `/login`, **Forgot password?** leads to `/forgot-password`. Submitting an email always shows the same confirmation message, whether or not an account exists for it, so the response never reveals which emails are registered; requests are limited to one per minute and five per hour per email, same as verification resends. The link at `/reset-password?token=...` expires in 1 hour and can only be used once. Successfully resetting a password signs out every other browser session for that account; mobile sessions are unaffected.
+
+For database integration tests, point `PASSWORD_RESET_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/password-reset.integration.test.ts`. Same requirements as the email verification integration tests above.
+
 ### Team invitation email setup
 
 The Resend sending domain is `moovit.work`, the same domain the application is hosted at. Use the sender `Moovit <invites@moovit.work>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
