@@ -36,7 +36,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: Moovit <invites@send.rizcky.com>
+        value: Moovit <invites@moovit.work>
   - type: worker
     name: peregrine-notifications
     runtime: node

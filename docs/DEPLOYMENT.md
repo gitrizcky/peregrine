@@ -375,7 +375,7 @@ After deployment, verify these in order:
 | `BETTER_AUTH_SECRET` | ✅ Yes | Random 32-byte secret for signing session tokens. Generate: `openssl rand -base64 32` |
 | `APP_URL` | For registration and invitations | Public origin used in verification and invitation links: `https://moovit.work`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
 | `RESEND_API_KEY` | For registration and invitations | Server-only Resend API key with sending access to the verified sending domain. |
-| `EMAIL_FROM` | For registration and invitations | Sender on the verified domain: `Moovit <invites@send.rizcky.com>`. |
+| `EMAIL_FROM` | For registration and invitations | Sender on the verified domain: `Moovit <invites@moovit.work>`. |
 | `NODE_ENV` | ⬜ Auto-set | Set to `production` by hosting platforms automatically. Affects DB pool size (20 in prod, 10 in dev). |
 
 ### Registration email verification
@@ -394,13 +394,13 @@ For database integration tests, point `EMAIL_VERIFICATION_TEST_DATABASE_URL` at 
 
 ### Team invitation email setup
 
-The Resend sending domain is `send.rizcky.com`; the application is hosted at `https://moovit.work`. These serve different purposes and do not need to match. Use the sender `Moovit <invites@send.rizcky.com>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
+The Resend sending domain is `moovit.work`, the same domain the application is hosted at. Use the sender `Moovit <invites@moovit.work>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
 
 In Render, select **pmflow-web → Environment**, add `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` from the table above, and save. Keep the API key in Render's environment settings; do not commit it. Set **Settings → Pre-Deploy Command** to match the build layout: `cd .deploy/web && npm run db:migrate` for the isolated build (as in the blueprint), or `npm run db:migrate` for the original root build. Deploy the updated code to apply migration `0010_team_invitations` and enable the invitation page.
 
 Only team or workspace administrators can send invitations. Click **Invite** in the team's settings and wait for the sent confirmation. Invitees appear in the members list after accepting. Links expire after seven days and can be accepted once. New users create a password; existing users enter their current password. Accounts created by the previous invite implementation without a password can set one through a new invitation. Existing membership roles and passwords are preserved. Re-enter the person's details and invite them again to resend; this creates a new link.
 
-If sending fails, the form shows the error and keeps the entered details. Check Resend's email logs for rejected, bounced, or delivered messages and confirm the API key can send from `send.rizcky.com`. A sent confirmation means Resend accepted the request, not that the recipient's inbox has received it. Browser tests disable real email sending; verify real delivery with a test address after deployment.
+If sending fails, the form shows the error and keeps the entered details. Check Resend's email logs for rejected, bounced, or delivered messages and confirm the API key can send from `moovit.work`. A sent confirmation means Resend accepted the request, not that the recipient's inbox has received it. Browser tests disable real email sending; verify real delivery with a test address after deployment.
 
 ---
 

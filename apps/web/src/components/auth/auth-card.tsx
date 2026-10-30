@@ -23,7 +23,7 @@ export function AuthCard({ mode, error, verified = false }: { mode: AuthMode; er
           <div className="auth-panel mx-auto w-full max-w-[28rem] rounded-2xl border p-6 sm:p-8">
             <div className="flex items-center gap-3">
               <span className="grid size-9 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
-                PF
+                MV
               </span>
               <span className="text-[15px] font-semibold tracking-tight">Moovit</span>
             </div>
