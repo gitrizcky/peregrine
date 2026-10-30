@@ -73,7 +73,13 @@ export function WorkspaceFrame({
         setCommandOpen(false);
       }
 
-      if (!isTyping && event.key.toLowerCase() === "c") {
+      if (
+        !isTyping &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "c"
+      ) {
         event.preventDefault();
         document.querySelector<HTMLButtonElement>("[data-create-issue-trigger='true']")?.click();
       }
