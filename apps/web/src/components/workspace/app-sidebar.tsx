@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Plus,
   Search,
   Settings,
 } from "lucide-react";
@@ -61,7 +62,7 @@ export function SidebarContent({
     isDesktop && (isCollapsed ? "w-[76px]" : "w-[264px]"),
   );
 
-  if (!workspace.slug || !activeTeam) {
+  if (!workspace.slug) {
     return (
       <aside className={shellClassName} aria-label="Workspace navigation" aria-busy="true">
         <div className="flex h-16 items-center gap-3 px-4">
@@ -77,12 +78,18 @@ export function SidebarContent({
     );
   }
 
+  // Team views need a team; a workspace whose teams were all deleted shows only workspace views.
+  const teamItems = activeTeam
+    ? [
+        { href: `${teamBase}/issues`, icon: ListChecks, label: "Tasks" },
+        { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
+        { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
+        { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
+      ]
+    : [];
   const items = [
     { href: `${base}/my-issues`, icon: Inbox, label: "My Tasks" },
-    { href: `${teamBase}/issues`, icon: ListChecks, label: "Tasks" },
-    { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
-    { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
-    { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
+    ...teamItems,
     { href: `${base}/timeline`, icon: CalendarRange, label: "Timeline" },
     { href: `${base}/reports`, icon: ChartNoAxesCombined, label: "Reports" },
     { href: `${base}/settings`, icon: Settings, label: "Settings" },
@@ -151,6 +158,16 @@ export function SidebarContent({
               onNavigate={onNavigate}
             />
           ))}
+          {!teams.length && (
+            <SidebarLink
+              collapsed={isCollapsed}
+              href={`${base}/settings#teams`}
+              icon={Plus}
+              label="Create a team"
+              active={false}
+              onNavigate={onNavigate}
+            />
+          )}
         </SidebarSection>
 
         {projects.length > 0 && (
