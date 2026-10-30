@@ -1,12 +1,13 @@
 "use server";
 
 import { getDb } from "@peregrine/database";
-import { users, workspaceMembers, workspaces, teams } from "@peregrine/database/schema";
-import { eq, isNull } from "drizzle-orm";
+import { users } from "@peregrine/database/schema";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { clearSession, createSession, verifyPassword } from "@/lib/server/auth";
 import { registerUser, RegistrationError } from "@/lib/server/registration";
+import { lastWorkspaceCookie, listUserWorkspaces, workspaceHomePath } from "@/lib/server/workspaces";
 
 export async function signupAction(formData: FormData) {
   let created;
@@ -36,18 +37,11 @@ export async function loginAction(formData: FormData) {
   // Each browser keeps its own session so signing in on another device stays independent.
   await createSession(user.id);
 
-  const [workspace] = await db
-    .select({ slug: workspaces.slug, teamId: teams.id })
-    .from(workspaceMembers)
-    .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-    .leftJoin(teams, eq(teams.workspaceId, workspaces.id))
-    .where(eq(workspaceMembers.userId, user.id))
-    .orderBy(isNull(teams.id))
-    .limit(1);
-
-  if (!workspace) redirect("/");
-  // A workspace whose teams were all deleted still opens, at settings where a new team can be created.
-  redirect(workspace.teamId ? `/${workspace.slug}/team/${workspace.teamId}/issues` : `/${workspace.slug}/settings#teams`);
+  // Reopen the workspace this browser used last; people without one can create their own.
+  const memberships = await listUserWorkspaces(user.id);
+  const lastSlug = (await cookies()).get(lastWorkspaceCookie)?.value;
+  const workspace = memberships.find((item) => item.slug === lastSlug) ?? memberships[0];
+  redirect(workspace ? await workspaceHomePath(workspace.slug, user.id) : "/workspaces/new");
 }
 
 export async function logoutAction() {

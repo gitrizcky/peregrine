@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { logoutAction } from "@/actions/auth-actions";
+import { createWorkspaceAction } from "@/actions/workspace-actions";
+import { SubmitButton } from "@/components/auth/auth-form-controls";
+import { Input } from "@/components/ui/input";
+import { requireUser } from "@/lib/server/auth";
+import { listUserWorkspaces } from "@/lib/server/workspaces";
+
+export const metadata: Metadata = { title: "Create a workspace | Moovit" };
+
+export default async function NewWorkspacePage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireUser();
+  const [memberships, { error }] = await Promise.all([listUserWorkspaces(user.id), searchParams]);
+  const current = memberships[0];
+  return (
+    <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
+      <section aria-labelledby="new-workspace-title" className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
+        <p className="text-sm font-semibold">Moovit</p>
+        <h1 id="new-workspace-title" className="mt-6 text-2xl font-semibold">
+          {current ? "Create a workspace" : "You're not in a workspace yet"}
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {current
+            ? "Start a separate workspace with its own teams, tasks, and members. You stay a member of your other workspaces."
+            : "Ask a workspace admin to invite you, or create your own workspace to start planning with your team."}
+        </p>
+        {error === "name" && (
+          <p role="alert" className="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-3 text-sm">
+            Enter a workspace name of up to 80 characters.
+          </p>
+        )}
+        <form action={createWorkspaceAction} className="mt-6 space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="workspace-name" className="block text-sm font-medium">
+              Workspace name
+            </label>
+            <Input
+              id="workspace-name"
+              className="auth-input h-12 px-3.5 text-base md:h-12 md:text-[15px]"
+              name="name"
+              defaultValue={`${user.name.split(" ")[0] || "My"} Workspace`}
+              maxLength={80}
+              required
+            />
+          </div>
+          <SubmitButton label="Create workspace" pendingLabel="Creating workspace…" />
+        </form>
+        <div className="mt-6 flex items-center justify-between text-sm">
+          {current ? (
+            <Link href={`/${current.slug}`} className="text-primary underline">Back to {current.name}</Link>
+          ) : (
+            <span className="text-muted-foreground">Signed in as {user.email}</span>
+          )}
+          <form action={logoutAction}>
+            <button type="submit" className="text-primary underline">Log out</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  );
+}

@@ -12,7 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { GateWarningDialog } from "@/components/workflow/gate-warning-dialog";
-import { AppSidebar } from "@/components/workspace/app-sidebar";
+import { AppSidebar, type WorkspaceSummary } from "@/components/workspace/app-sidebar";
 import { WorkspaceTopbar } from "@/components/workspace/workspace-topbar";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
@@ -20,10 +20,12 @@ export function WorkspaceFrame({
   children,
   currentUserId,
   initialData,
+  workspaces,
 }: {
   children: React.ReactNode;
   currentUserId: string;
   initialData: WorkspaceSeed;
+  workspaces: WorkspaceSummary[];
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = usePathname();
@@ -54,6 +56,11 @@ export function WorkspaceFrame({
   useEffect(() => {
     hydrateWorkspace(initialData, currentUserId);
   }, [currentUserId, hydrateWorkspace, initialData]);
+
+  // Login reopens the workspace this browser used last.
+  useEffect(() => {
+    document.cookie = `moovit_workspace=${encodeURIComponent(initialData.workspace.slug)}; path=/; max-age=${365 * 86400}; samesite=lax`;
+  }, [initialData.workspace.slug]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -91,14 +98,14 @@ export function WorkspaceFrame({
 
   return (
     <div className="app-shell-bg flex h-dvh overflow-hidden bg-background text-foreground">
-      <AppSidebar />
+      <AppSidebar workspaces={workspaces} />
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <SheetContent side="left" className="w-[min(88vw,320px)] gap-0 border-r-0 p-0" showCloseButton={false}>
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <SheetDescription className="sr-only">
             Navigate between Peregrine workspace views, teams, and projects.
           </SheetDescription>
-          <AppSidebar variant="mobile" onNavigate={() => setMobileNavOpen(false)} />
+          <AppSidebar variant="mobile" workspaces={workspaces} onNavigate={() => setMobileNavOpen(false)} />
         </SheetContent>
       </Sheet>
       <main className="flex min-w-0 flex-1 flex-col">

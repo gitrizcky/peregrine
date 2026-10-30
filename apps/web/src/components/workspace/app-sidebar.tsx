@@ -4,6 +4,8 @@ import {
   ChevronsLeft,
   CalendarRange,
   ChartNoAxesCombined,
+  Check,
+  ChevronsUpDown,
   ChevronsRight,
   CircleDot,
   FolderKanban,
@@ -21,15 +23,26 @@ import { logoutAction } from "@/actions/auth-actions";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
+export type WorkspaceSummary = { slug: string; name: string; role: "Admin" | "Member" };
+
 export function AppSidebar(props: {
   onNavigate?: () => void;
   variant?: "desktop" | "mobile";
+  workspaces: WorkspaceSummary[];
 }) {
   return <SidebarContent {...props} />;
 }
@@ -37,9 +50,11 @@ export function AppSidebar(props: {
 export function SidebarContent({
   onNavigate,
   variant = "desktop",
+  workspaces,
 }: {
   onNavigate?: () => void;
   variant?: "desktop" | "mobile";
+  workspaces: WorkspaceSummary[];
 }) {
   const pathname = usePathname();
   const workspace = useWorkspaceStore((state) => state.workspace);
@@ -97,16 +112,50 @@ export function SidebarContent({
 
   return (
     <aside className={shellClassName} aria-label="Workspace navigation">
-      <div className={cn("flex h-16 shrink-0 items-center gap-3 px-4", isCollapsed && "justify-center px-0")}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground uppercase">
-          {workspace.name.slice(0, 2)}
-        </span>
-        {!isCollapsed && (
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold tracking-tight">{workspace.name}</p>
-            <p className="truncate text-xs text-muted-foreground">Workspace</p>
-          </div>
-        )}
+      <div className={cn("flex h-16 shrink-0 items-center px-2", isCollapsed && "justify-center")}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Switch workspace, current: ${workspace.name}`}
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/40",
+                isCollapsed && "flex-none justify-center px-1",
+              )}
+            >
+              <WorkspaceBadge name={workspace.name} />
+              {!isCollapsed && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold tracking-tight">{workspace.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">Workspace</p>
+                  </div>
+                  <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+                </>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-64">
+            <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+            {workspaces.map((item) => (
+              <DropdownMenuItem key={item.slug} asChild>
+                <Link href={`/${item.slug}`} onClick={onNavigate} className="gap-2.5">
+                  <WorkspaceBadge name={item.name} small />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <span className="text-xs text-muted-foreground">{item.role}</span>
+                  {item.slug === workspace.slug && <Check className="size-4 text-primary" aria-label="Current workspace" />}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/workspaces/new" onClick={onNavigate} className="gap-2.5">
+                <Plus className="size-4" />
+                Create workspace
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className={cn("px-3", isCollapsed && "px-2")}>
@@ -243,6 +292,19 @@ function SidebarIconButton({ label, collapsed, children }: { label: string; coll
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+function WorkspaceBadge({ name, small = false }: { name: string; small?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center rounded-lg bg-primary font-semibold text-primary-foreground uppercase",
+        small ? "size-6 rounded-md text-[10px]" : "size-9 text-[13px]",
+      )}
+    >
+      {name.slice(0, 2)}
+    </span>
   );
 }
 

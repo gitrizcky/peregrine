@@ -50,11 +50,8 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       .where(eq(workspaceMembers.userId, userId))
       .limit(1);
 
-    if (firstWorkspace) {
-      redirect(`/${firstWorkspace.slug}/team/eng/issues`);
-    }
-
-    redirect("/login");
+    // Not a member here (for example, removed): open another workspace, or offer to create one.
+    redirect(firstWorkspace ? `/${firstWorkspace.slug}` : "/workspaces/new");
   }
 
   const workspaceRow = workspace.workspaces;

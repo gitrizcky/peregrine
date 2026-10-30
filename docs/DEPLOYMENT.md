@@ -406,6 +406,12 @@ Workspace admins can remove anyone except themselves from **Settings → Members
 
 For database integration tests, point `MEMBERS_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/members.integration.test.ts`. Same requirements as the email verification integration tests above.
 
+### Multiple workspaces
+
+Anyone signed in can create their own workspace at `/workspaces/new`, reachable from the workspace switcher at the top of the sidebar (**Create workspace**). A new workspace gets the same starter "Engineering" team, workflow, labels, and "Sprint 1" as registration, with the creator as Admin. People who joined only by invitation, or who were removed from every workspace, are sent to that page after login instead of the homepage. The switcher lists every workspace the person belongs to; login reopens the workspace the browser used last (the `moovit_workspace` cookie), falling back to the oldest one. No migration is needed.
+
+For database integration tests, point `WORKSPACES_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/workspaces.integration.test.ts`. Same requirements as the email verification integration tests above.
+
 ### Team invitation email setup
 
 The Resend sending domain is `moovit.work`, the same domain the application is hosted at. Use the sender `Moovit <invites@moovit.work>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.

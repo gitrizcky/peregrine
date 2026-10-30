@@ -20,6 +20,8 @@ import {
 import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } from "@peregrine/types";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { safeDocumentUrl } from "@/lib/import/clickup";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
@@ -27,6 +29,7 @@ import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/
 import { ServiceError } from "@/lib/server/mobile/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { removeWorkspaceMember } from "@/lib/server/members";
+import { createStarterWorkspace, lastWorkspaceCookie, workspaceNameSchema } from "@/lib/server/workspaces";
 import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
 import { applyTemplateTx } from "@/lib/server/workflow-templates";
 import { copySprintCapacities, lockEstimationWorkspace } from "@/lib/server/estimation";
@@ -175,6 +178,17 @@ export async function inviteTeamMemberAction(input: {
   role?: Role;
 }) {
   return inviteToTeam(input);
+}
+
+export async function createWorkspaceAction(formData: FormData) {
+  const user = await requireUser();
+  const name = workspaceNameSchema.safeParse(formData.get("name"));
+  if (!name.success) redirect("/workspaces/new?error=name");
+  const { workspace, team } = await getDb().transaction((tx) =>
+    createStarterWorkspace(tx, user, { name: name.data, slugBase: name.data }),
+  );
+  (await cookies()).set(lastWorkspaceCookie, workspace.slug, { sameSite: "lax", path: "/", maxAge: 365 * 86400 });
+  redirect(`/${workspace.slug}/team/${team.id}/issues`);
 }
 
 export async function removeWorkspaceMemberAction(workspaceId: string, userId: string) {
