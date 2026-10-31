@@ -55,7 +55,10 @@ test.describe("workflow templates", () => {
     await details.getByRole("combobox", { name: "IFA state" }).selectOption("ready");
     await expect(details.getByRole("heading", { name: "Deliverables" })).toContainText("1/6 ready");
 
-    // Checking "Request CRQ number" drafts the WhatsApp message for the customer admin.
+    // Checking "Request CRQ number" drafts the WhatsApp message for the customer admin. On a phone the
+    // dialog is taller than the screen: it must scroll, and its close button must stay reachable.
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 640 });
     await details.getByRole("checkbox", { name: "Request CRQ number" }).click();
     const crq = page.getByRole("dialog", { name: "Request CRQ number" });
     const preview = crq.getByLabel("Message preview");
@@ -64,9 +67,16 @@ test.describe("workflow templates", () => {
     await expect(preview).toContainText("BR Number : BR0000000149406");
     await crq.getByLabel("BR Number").fill("BR0000000150000");
     await expect(preview).toContainText("BR Number : BR0000000150000");
-    await expect(crq.getByRole("link", { name: "Open WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Judul%20release/);
-    await page.keyboard.press("Escape");
+    const whatsapp = crq.getByRole("link", { name: "Open WhatsApp" });
+    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Judul%20release/);
+    const box = (await crq.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(640);
+    await whatsapp.scrollIntoViewIfNeeded();
+    await expect(whatsapp).toBeInViewport();
+    await crq.getByRole("button", { name: "Close" }).click();
     await expect(crq).toBeHidden();
+    await page.setViewportSize(desktop);
 
     // Checked items keep the template order, including after a reload.
     await details.getByRole("checkbox", { name: "LLD completed" }).click();

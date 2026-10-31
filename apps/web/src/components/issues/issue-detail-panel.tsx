@@ -106,7 +106,7 @@ export function IssueDetailPanel() {
       <DialogContent
         showCloseButton={false}
         {...restoreFocus}
-        className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 sm:max-w-none md:h-[min(88dvh,920px)] md:w-[calc(100vw-3rem)] md:max-w-[1120px]"
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 sm:max-w-none md:h-[min(88dvh,920px)] md:w-[calc(100vw-3rem)] md:max-w-[1120px]"
       >
         {!issue ? (
           <>

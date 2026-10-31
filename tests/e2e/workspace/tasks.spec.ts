@@ -157,6 +157,40 @@ test.describe("task lists", () => {
     await expect(taskRow(page, title)).toBeFocused();
   });
 
+  test("the description box resizes by dragging or keyboard and remembers its height", async ({ page }) => {
+    await openView(page, "Tasks");
+    const title = uniqueName("Resizable description");
+    await createTask(page, title);
+    await taskRow(page, title).click();
+
+    const details = page.getByRole("dialog", { name: title });
+    const editor = details.getByLabel("Task description", { exact: true });
+    const handle = details.getByRole("separator", { name: "Resize description" });
+    const box = editor.locator("xpath=../..");
+    const before = (await box.boundingBox())!.height;
+
+    const grip = (await handle.boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 150, { steps: 5 });
+    await page.mouse.up();
+    const dragged = (await box.boundingBox())!.height;
+    expect(dragged).toBeGreaterThan(before + 120);
+
+    await handle.focus();
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(async () => (await box.boundingBox())!.height).toBeLessThan(dragged - 20);
+    const chosen = (await box.boundingBox())!.height;
+
+    // The chosen height carries over to other tasks; double-clicking fits the content again.
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await taskRow(page, title).click();
+    await expect.poll(async () => Math.round((await box.boundingBox())!.height)).toBe(Math.round(chosen));
+    await handle.dblclick();
+    await expect.poll(async () => (await box.boundingBox())!.height).toBeLessThan(chosen);
+  });
+
   test("long titles truncate inside the row without widening the page", async ({ page }) => {
     await openView(page, "Tasks");
     const row = taskRow(page, LONG_TITLE);
