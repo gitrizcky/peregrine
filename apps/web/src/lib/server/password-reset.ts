@@ -1,10 +1,11 @@
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
-import { loginLimits, passwordResets, sessions, users } from "@peregrine/database/schema";
+import { passwordResets, sessions, users } from "@peregrine/database/schema";
 import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { normalizedEmailSchema } from "../registration-validation";
 import { hashPassword, hashSessionToken } from "./auth";
 import { emailConfig } from "./email";
+import { reserveEmailAttempt } from "./login-limits";
 import { sendPasswordResetEmail } from "./password-reset-email";
 
 export class PasswordResetError extends Error {}
@@ -26,23 +27,10 @@ export async function canResetPassword(token: string) {
   return !!row;
 }
 
-/** Limits survive restarts and are shared by all web instances. */
 async function reserveAttempt(email: string) {
-  const key = createHash("sha256").update(email).digest("hex");
-  const error = await getDb().transaction(async (tx) => {
-    for (const [window, duration, maximum, message] of [
-      ["minute", 60_000, 1, "Wait one minute before requesting another password reset email."],
-      ["hour", 3_600_000, 5, "Too many password reset attempts. Try again in an hour."],
-    ] as const) {
-      const [limit] = await tx.insert(loginLimits).values({
-        key: `password-reset:${window}:${key}`, attempts: 1, resetsAt: new Date(Date.now() + duration),
-      }).onConflictDoUpdate({ target: loginLimits.key, set: {
-        attempts: sql`case when ${loginLimits.resetsAt} <= now() then 1 else ${loginLimits.attempts} + 1 end`,
-        resetsAt: sql`case when ${loginLimits.resetsAt} <= now() then now() + ${duration} * interval '1 millisecond' else ${loginLimits.resetsAt} end`,
-      } }).returning();
-      if (limit.attempts > maximum) return message;
-    }
-    return null;
+  const error = await reserveEmailAttempt("password-reset", email, {
+    minute: "Wait one minute before requesting another password reset email.",
+    hour: "Too many password reset attempts. Try again in an hour.",
   });
   // Throw after committing, so rejected attempts cannot roll back their limit.
   if (error) throw new PasswordResetError(error);

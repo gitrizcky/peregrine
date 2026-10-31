@@ -37,29 +37,3 @@ services:
         sync: false
       - key: EMAIL_FROM
         value: Moovit <invites@moovit.work>
-  - type: worker
-    name: peregrine-notifications
-    runtime: node
-    plan: starter
-    buildCommand: node scripts/build-deployment.mjs worker
-    startCommand: cd .deploy/worker && npm run start -w @peregrine/notification-worker
-    buildFilter:
-      paths:
-        - apps/notification-worker/**
-        - packages/database/**
-        - packages/types/**
-        - scripts/**
-        - package.json
-        - package-lock.json
-        - turbo.json
-        - render.yaml
-        - .gitignore
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: DATABASE_URL
-        sync: false
-      - key: PUSH_ENABLED
-        value: "false"
-      - key: EXPO_ACCESS_TOKEN
-        sync: false

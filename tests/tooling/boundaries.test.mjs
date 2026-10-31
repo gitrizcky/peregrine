@@ -13,7 +13,6 @@ function check(t, files) {
   const manifests = {
     "package.json": { private: true },
     "apps/web/package.json": { name: "@peregrine/web", dependencies: { "@peregrine/types": "0.1.0", "@peregrine/database": "0.1.0" } },
-    "apps/mobile/package.json": { name: "@peregrine/mobile", dependencies: { "@peregrine/types": "0.1.0" } },
     "packages/types/package.json": { name: "@peregrine/types", exports: "./src/index.ts" },
     "packages/database/package.json": { name: "@peregrine/database", exports: "./src/index.ts" },
   };
@@ -35,28 +34,28 @@ test("allows shared types and Server Actions from a web client", t => {
   assert.equal(result.status, 0, result.stderr);
 });
 
-test("rejects a database dependency in mobile, even if declared", t => {
+test("rejects a database dependency in shared types, even if declared", t => {
   const result = check(t, {
-    "apps/mobile/package.json": { name: "@peregrine/mobile", dependencies: { "@peregrine/database": "0.1.0" } },
-    "apps/mobile/src/task.ts": 'import { db } from "@peregrine/database";',
+    "packages/types/package.json": { name: "@peregrine/types", exports: "./src/index.ts", dependencies: { "@peregrine/database": "0.1.0" } },
+    "packages/types/src/index.ts": 'import { db } from "@peregrine/database";',
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Forbidden workspace dependency/);
 });
 
-test("rejects relative imports across apps", t => {
+test("rejects relative imports across workspaces", t => {
   const result = check(t, {
-    "apps/mobile/src/task.ts": 'import "../../web/src/private";',
-    "apps/web/src/private.ts": "export {};",
+    "apps/web/src/task.ts": 'import "../../../packages/database/src/private";',
+    "packages/database/src/private.ts": "export {};",
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /leaves its workspace/);
 });
 
-test("rejects Next.js in mobile even when added to its manifest", t => {
+test("rejects Next.js in the database package even when added to its manifest", t => {
   const result = check(t, {
-    "apps/mobile/package.json": { name: "@peregrine/mobile", dependencies: { next: "16.4.2" } },
-    "apps/mobile/src/task.ts": 'import "next/headers";',
+    "packages/database/package.json": { name: "@peregrine/database", exports: "./src/index.ts", dependencies: { next: "16.4.2" } },
+    "packages/database/src/index.ts": 'import "next/headers";',
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Platform dependency next does not belong/);

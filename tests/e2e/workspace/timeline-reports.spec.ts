@@ -18,8 +18,13 @@ test("timeline schedules a task, keeps invalid input, and supports agenda naviga
     "2026-11-05",
   );
   await dialog.getByLabel("Task due date", { exact: true }).fill("2026-11-10");
-  await dialog.getByRole("button", { name: "Save dates" }).click();
-  await page.waitForLoadState("networkidle");
+  // Wait for the save itself: waitForLoadState("networkidle") returns at once on an
+  // already-idle page, so under load the timeline could load before the dates commit.
+  await Promise.all([
+    page.waitForResponse((response) => response.request().method() === "POST" && response.ok()),
+    dialog.getByRole("button", { name: "Save dates" }).click(),
+  ]);
+  await expect(dialog.getByRole("button", { name: "Save dates" })).toBeEnabled();
   await dialog.getByRole("button", { name: "Close task details" }).click();
   await page.goto("/acme/timeline?date=2026-11-01");
   await expect(

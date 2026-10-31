@@ -6,8 +6,6 @@ import { fileURLToPath } from "node:url";
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const targets = {
   web: "@peregrine/web",
-  mobile: "@peregrine/mobile",
-  worker: "@peregrine/notification-worker",
 };
 
 export function run(command, args, cwd = root) {
@@ -17,7 +15,7 @@ export function run(command, args, cwd = root) {
 }
 
 export function targetDirectory(target) {
-  if (!Object.hasOwn(targets, target)) throw new Error("Choose web, mobile, or worker.");
+  if (!Object.hasOwn(targets, target)) throw new Error(`Choose one of: ${Object.keys(targets).join(", ")}.`);
   return join(root, ".deploy", target);
 }
 

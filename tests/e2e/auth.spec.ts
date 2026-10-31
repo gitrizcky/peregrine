@@ -304,11 +304,8 @@ test.describe("registration email verification", () => {
     finally { await sql.end(); }
   });
 
-  test("requires confirmation before web/mobile login and does not sign in from the link", async ({ page, context }) => {
+  test("requires confirmation before login and does not sign in from the link", async ({ page, context }) => {
     const user = await pendingRegistration();
-    const pendingLogin = await page.request.post("/api/v1/auth/login", { data: { email: user.email, password: MAYA.password } });
-    expect(pendingLogin.status()).toBe(403);
-    expect((await pendingLogin.json()).error.code).toBe("EMAIL_NOT_VERIFIED");
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill(user.email);
     await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
@@ -334,8 +331,6 @@ test.describe("registration email verification", () => {
       await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
       await page.getByRole("button", { name: "Log in", exact: true }).click();
       await expect(page).toHaveURL(/\/acme\/team\/.+\/issues/);
-      const mobile = await page.request.post("/api/v1/auth/login", { data: { email: user.email, password: MAYA.password } });
-      expect(mobile.status()).toBe(200);
     } finally { await sql.end(); }
   });
 

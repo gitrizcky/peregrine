@@ -155,28 +155,8 @@ test("workspace roles, manual allocation, sprint capacity, and read-only develop
     await page.setViewportSize({ width: 1280, height: 900 });
 
     // The regular seed intentionally gives colleagues no password. Enable this
-    // disposable fixture account for API and browser authorization checks.
+    // disposable fixture account for the browser authorization check below.
     await sql`update peregrine.users n set password_hash=m.password_hash from peregrine.users m where n.email='nolan@example.com' and m.email='maya@example.com'`;
-    // A real API request cannot bypass the job-role restriction; old-client edits preserve estimates.
-    const response = await page.request.post("/api/v1/auth/login", {
-      data: { email: "nolan@example.com", password: "password123" },
-    });
-    expect(response.ok()).toBeTruthy();
-    const session = await response.json();
-    const [task] =
-      await sql`select id from peregrine.issues where title=${title}`;
-    const headers = { Authorization: `Bearer ${session.token}` };
-    const denied = await page.request.patch(`/api/v1/tasks/${task.id}`, {
-      headers,
-      data: { storyPoints: 99 },
-    });
-    expect(denied.status()).toBe(403);
-    const ordinary = await page.request.patch(`/api/v1/tasks/${task.id}`, {
-      headers,
-      data: { description: "Updated by an older client" },
-    });
-    expect(ordinary.ok()).toBeTruthy();
-    expect(await ordinary.json()).toMatchObject({ storyPoints: 8 });
 
     const context = await browser.newContext({
       baseURL,

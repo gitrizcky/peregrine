@@ -3,7 +3,7 @@ import { getDb } from "@peregrine/database";
 import { cycles, labels, statuses, teamMembers, teams, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Transaction } from "./mobile/tasks";
+import type { Transaction } from "./tasks";
 import { defaultLabels, defaultStatuses, slugify } from "./defaults";
 
 /** Cookie holding the slug of the workspace a browser opened last; login reopens it. */

@@ -10,7 +10,7 @@ import {
   type User,
   type WorkflowStatus,
 } from "@peregrine/types";
-import { taskPatchSchema } from "@peregrine/types/mobile";
+import { taskPatchSchema } from "@peregrine/types/tasks";
 import { sprintWorkload, utilization } from "./estimation";
 
 const user = (id: string): User => ({

@@ -20,7 +20,7 @@ import {
   setCapacityTx,
   setJobRoleTx,
 } from "./estimation";
-import { createTaskTx, updateTaskTx, type Transaction } from "./mobile/tasks";
+import { createTaskTx, updateTaskTx, type Transaction } from "./tasks";
 import { importClickUp } from "./clickup-import";
 
 const url = process.env.ESTIMATION_TEST_DATABASE_URL;
@@ -123,7 +123,7 @@ describe.skipIf(!url)("PostgreSQL story points and capacity", () => {
     vi.unstubAllEnvs();
   });
 
-  it("enforces the job-role matrix on shared web/mobile task mutations", () =>
+  it("enforces the job-role matrix on task mutations", () =>
     run(async (tx, f) => {
       for (const person of [f.pm, f.architect, f.lead])
         expect((await createTaskTx(tx, person.id, f.input)).storyPoints).toBe(
@@ -408,7 +408,7 @@ describe.skipIf(!url)("PostgreSQL story points and capacity", () => {
     const f = await db.transaction((tx) => fixture(tx));
     try {
       const task = await db.transaction((tx) =>
-        createTaskTx(tx, f.pm.id, f.input, { notifyAssignees: false }),
+        createTaskTx(tx, f.pm.id, f.input),
       );
       const results = await Promise.allSettled([
         importClickUp(

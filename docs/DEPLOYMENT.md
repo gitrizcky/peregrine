@@ -83,13 +83,11 @@ Use Render for the web service and Neon for a free PostgreSQL database.
 
    The script prunes the monorepo to the web app and its shared packages before installing dependencies. It checks import boundaries, builds Next.js, and copies `.next/static` and `public` beside the standalone server so CSS, JavaScript, fonts, and public assets are served correctly. The bootstrap uses the Turbo version pinned in the lockfile. If the service was configured manually, update **both Build Command and Start Command** in Render Settings before redeploying.
 
-   For the notification worker, use Build Command `node scripts/build-deployment.mjs worker` and Start Command `cd .deploy/worker && npm run start -w @peregrine/notification-worker`.
-
-   On Render, run migrations from the prepared web workspace: `cd .deploy/web && npm run db:migrate`. Use this same command if configuring Render's Pre-Deploy Command; the worker does not own migrations. The prepared workspace reads Render's `DATABASE_URL`; local environment files are not copied. Root-level migration commands elsewhere in this guide apply to a normal local checkout with dependencies installed.
+   On Render, run migrations from the prepared web workspace: `cd .deploy/web && npm run db:migrate`. Use this same command if configuring Render's Pre-Deploy Command. The prepared workspace reads Render's `DATABASE_URL`; local environment files are not copied. Root-level migration commands elsewhere in this guide apply to a normal local checkout with dependencies installed.
 
    **Existing services using the original root build:** If your Build Command starts with `npm ci --include=dev && npm run build -w @peregrine/web`, use Pre-Deploy Command `npm run db:migrate` and Start Command `node apps/web/.next/standalone/apps/web/server.js`. That build does not create `.deploy/web`. Keep its existing static/public asset copy commands. When switching to the isolated build above, update all three commands (Build, Pre-Deploy, and Start) together.
 
-   See [monorepo boundaries and isolated pipelines](MONOREPO.md) for CI, mobile builds, and build isolation details.
+   See [monorepo boundaries and isolated pipelines](MONOREPO.md) for CI and build isolation details.
 
 4. **Do not deploy yet** — set environment variables first.
 
@@ -380,11 +378,11 @@ After deployment, verify these in order:
 
 ### Registration email verification
 
-Apply migration `0013_email_verification` through the web service's existing Pre-Deploy Command before running the updated application. It marks all accounts already in the database as verified, preserving their browser and mobile sessions. New accounts start unverified. The development seed explicitly verifies demo accounts.
+Apply migration `0013_email_verification` through the web service's existing Pre-Deploy Command before running the updated application. It marks all accounts already in the database as verified, preserving their browser sessions. New accounts start unverified. The development seed explicitly verifies demo accounts.
 
 Registration requires the same `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` configuration as invitations. Production links require HTTPS. Missing configuration blocks registration before an account is created. A delivery failure after account creation keeps the account and workspace pending, with no session, so the user can recover at `/verify-email` using their email and password.
 
-Verification links expire after 24 hours. Opening a link displays a confirmation page; the user must select **Verify email**, then log in with their password. Each link works once. Pending accounts cannot log in on the web or mobile, and cannot use existing sessions. Mobile login returns HTTP 403 with code `EMAIL_NOT_VERIFIED`. Accepting a delivered team invitation also verifies its email address.
+Verification links expire after 24 hours. Opening a link displays a confirmation page; the user must select **Verify email**, then log in with their password. Each link works once. Pending accounts cannot log in and cannot use existing sessions. Accepting a delivered team invitation also verifies its email address.
 
 The resend form requires the account's password. Requests are limited in the database to one attempt per minute and five per hour, including the initial verification email. Failed password checks and delivery attempts consume limits; requests blocked by the minute limit do not consume the hourly allowance. A successful resend replaces previous links; a failed send preserves the previous working link. Check spam folders and Resend logs when delivery is delayed. Provider acceptance does not guarantee inbox delivery.
 
@@ -396,7 +394,7 @@ For database integration tests, point `EMAIL_VERIFICATION_TEST_DATABASE_URL` at 
 
 Apply migration `0017_narrow_johnny_storm` through the same Pre-Deploy Command; it adds the `password_resets` table. Reset uses the same `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` configuration as verification and invitations, and the same Resend sending domain.
 
-From `/login`, **Forgot password?** leads to `/forgot-password`. Submitting an email always shows the same confirmation message, whether or not an account exists for it, so the response never reveals which emails are registered; requests are limited to one per minute and five per hour per email, same as verification resends. The link at `/reset-password?token=...` expires in 1 hour and can only be used once. Successfully resetting a password signs out every other browser session for that account; mobile sessions are unaffected.
+From `/login`, **Forgot password?** leads to `/forgot-password`. Submitting an email always shows the same confirmation message, whether or not an account exists for it, so the response never reveals which emails are registered; requests are limited to one per minute and five per hour per email, same as verification resends. The link at `/reset-password?token=...` expires in 1 hour and can only be used once. Successfully resetting a password signs out every other browser session for that account.
 
 For database integration tests, point `PASSWORD_RESET_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/password-reset.integration.test.ts`. Same requirements as the email verification integration tests above.
 

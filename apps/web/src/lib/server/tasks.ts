@@ -9,23 +9,20 @@ import {
   projects,
   comments,
   commentMentions,
-  notificationOutbox,
-  apiIdempotency,
   taskSchedules,
 } from "@peregrine/database/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { createHash, randomUUID } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   taskCreateSchema,
   taskPatchSchema,
   commentCreateSchema,
   type TaskCreate,
   type TaskPatch,
-} from "@peregrine/types/mobile";
+} from "@peregrine/types/tasks";
 import { ServiceError } from "./errors";
-import { lockScheduleTeam, recalculateProjects, seedScheduleTask } from "../scheduling";
-import { lockEstimationWorkspace, taskEstimation } from "../estimation";
-import { seedTaskChecklistTx } from "../workflow-templates";
+import { lockScheduleTeam, recalculateProjects, seedScheduleTask } from "./scheduling";
+import { lockEstimationWorkspace, taskEstimation } from "./estimation";
+import { seedTaskChecklistTx } from "./workflow-templates";
 type Db = ReturnType<typeof getDb>;
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Connection = Db | Transaction;
@@ -178,38 +175,11 @@ async function validateReferences(
       "Start date must be on or before due date.",
     );
 }
-async function enqueueAssignments(
-  tx: Transaction,
-  actor: string,
-  issue: typeof issues.$inferSelect,
-  previous: string[] = [],
-) {
-  const event = randomUUID();
-  const recipients = (
-    issue.assigneeIds.length
-      ? issue.assigneeIds
-      : issue.assigneeId
-        ? [issue.assigneeId]
-        : []
-  ).filter((id) => id !== actor && !previous.includes(id));
-  if (recipients.length)
-    await tx
-      .insert(notificationOutbox)
-      .values(
-        recipients.map((userId) => ({
-          userId,
-          issueId: issue.id,
-          kind: "assignment" as const,
-          eventKey: `${event}:${userId}`,
-        })),
-      )
-      .onConflictDoNothing();
-}
 export async function createTaskTx(
   tx: Transaction,
   actor: string,
   input: TaskCreate,
-  options: { notifyAssignees?: boolean; recalculate?: boolean; seedChecklist?: boolean } = {},
+  options: { recalculate?: boolean; seedChecklist?: boolean } = {},
 ) {
   const data = taskCreateSchema.parse(input);
   const accessTeam = await teamAccess(actor, data.teamId, tx);
@@ -238,7 +208,6 @@ export async function createTaskTx(
     })
     .returning();
   if (options.seedChecklist !== false && !issue.parentId) await seedTaskChecklistTx(tx, [issue.id], team.taskChecklistTemplate);
-  if (options.notifyAssignees !== false) await enqueueAssignments(tx, actor, issue);
   if(options.recalculate!==false) await recalculateProjects(tx, actor, [issue.projectId]);
   const [persisted] = await tx.select().from(issues).where(eq(issues.id,issue.id));
   return serializeTask(persisted);
@@ -295,12 +264,6 @@ export async function updateTaskTx(
     .set({ ...patch, ...assignees(patch), ...estimation })
     .where(eq(issues.id, id))
     .returning();
-  await enqueueAssignments(
-    tx,
-    actor,
-    issue,
-    serializeTask(current).assigneeIds,
-  );
   if(options.recalculate!==false && ["title","parentId","projectId","plannedStart","dueDate"].some(key=>key in patch)) await recalculateProjects(tx, actor, [current.projectId, issue.projectId]);
   const [persisted] = await tx.select().from(issues).where(eq(issues.id,id));
   return serializeTask(persisted);
@@ -340,59 +303,5 @@ export async function commentTx(
     await tx
       .insert(commentMentions)
       .values(ids.map((userId) => ({ commentId: comment.id, userId })));
-  const recipients = ids.filter((id) => id !== actor);
-  if (recipients.length)
-    await tx
-      .insert(notificationOutbox)
-      .values(
-        recipients.map((userId) => ({
-          userId,
-          issueId,
-          kind: "mention" as const,
-          eventKey: `comment:${comment.id}:${userId}`,
-        })),
-      );
   return { ...comment, createdAt: comment.createdAt.toISOString() };
-}
-export async function idempotent<T>(
-  actor: string,
-  key: string,
-  scope: string,
-  body: unknown,
-  operation: (tx: Transaction) => Promise<T>,
-): Promise<T> {
-  if (!/^[A-Za-z0-9_-]{16,128}$/.test(key))
-    throw new ServiceError(
-      400,
-      "IDEMPOTENCY_REQUIRED",
-      "Supply an Idempotency-Key of 16–128 characters.",
-    );
-  const hash = createHash("sha256")
-    .update(JSON.stringify([scope, body]))
-    .digest("hex");
-  return getDb().transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${actor + key}, 0))`,
-    );
-    const [existing] = await tx
-      .select()
-      .from(apiIdempotency)
-      .where(
-        and(eq(apiIdempotency.userId, actor), eq(apiIdempotency.key, key)),
-      );
-    if (existing) {
-      if (existing.requestHash !== hash)
-        throw new ServiceError(
-          409,
-          "KEY_REUSED",
-          "This retry key was already used for a different request.",
-        );
-      return existing.response as T;
-    }
-    const response = await operation(tx);
-    await tx
-      .insert(apiIdempotency)
-      .values({ userId: actor, key, requestHash: hash, response });
-    return response;
-  });
 }

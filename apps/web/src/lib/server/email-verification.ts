@@ -1,11 +1,12 @@
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
-import { emailVerifications, loginLimits, users } from "@peregrine/database/schema";
+import { emailVerifications, users } from "@peregrine/database/schema";
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { normalizedEmailSchema } from "../registration-validation";
 import { hashSessionToken, verifyPassword } from "./auth";
 import { emailConfig } from "./email";
+import { reserveEmailAttempt } from "./login-limits";
 import { sendVerificationEmail } from "./verification-email";
 
 export class EmailVerificationError extends Error {}
@@ -48,23 +49,10 @@ export async function verifyEmail(token: string) {
   });
 }
 
-/** Limits survive restarts and are shared by all web instances. */
 async function reserveAttempt(email: string) {
-  const key = createHash("sha256").update(email).digest("hex");
-  const error = await getDb().transaction(async (tx) => {
-    for (const [window, duration, maximum, message] of [
-      ["minute", 60_000, 1, "Wait one minute before requesting another verification email."],
-      ["hour", 3_600_000, 5, "Too many verification attempts. Try again in an hour."],
-    ] as const) {
-      const [limit] = await tx.insert(loginLimits).values({
-        key: `email-verification:${window}:${key}`, attempts: 1, resetsAt: new Date(Date.now() + duration),
-      }).onConflictDoUpdate({ target: loginLimits.key, set: {
-        attempts: sql`case when ${loginLimits.resetsAt} <= now() then 1 else ${loginLimits.attempts} + 1 end`,
-        resetsAt: sql`case when ${loginLimits.resetsAt} <= now() then now() + ${duration} * interval '1 millisecond' else ${loginLimits.resetsAt} end`,
-      } }).returning();
-      if (limit.attempts > maximum) return message;
-    }
-    return null;
+  const error = await reserveEmailAttempt("email-verification", email, {
+    minute: "Wait one minute before requesting another verification email.",
+    hour: "Too many verification attempts. Try again in an hour.",
   });
   // Throw after committing, so rejected attempts cannot roll back their limit.
   if (error) throw new EmailVerificationError(error);

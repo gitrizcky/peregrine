@@ -20,7 +20,7 @@ import {
   type PrivateScheduleDraft,
   type ScheduleTask,
 } from "@peregrine/scheduling";
-import { ServiceError } from "./mobile/errors";
+import { ServiceError } from "./errors";
 type Db = ReturnType<typeof getDb>;
 export type ScheduleTransaction = Parameters<
   Parameters<Db["transaction"]>[0]

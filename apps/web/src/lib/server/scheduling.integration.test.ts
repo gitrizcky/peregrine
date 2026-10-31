@@ -23,7 +23,7 @@ import {
   recalculateProjects,
   persistSchedule,
 } from "./scheduling";
-import { createTaskTx, updateTaskTx } from "./mobile/tasks";
+import { createTaskTx, updateTaskTx } from "./tasks";
 const testUrl = process.env.SCHEDULE_TEST_DATABASE_URL;
 const actors: string[] = [],
   workspaceIds: string[] = [],

@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./mobile": "./src/mobile.ts",
+    "./tasks": "./src/tasks.ts",
     "./scheduling": "./src/scheduling.ts"
   },
   "scripts": {

@@ -66,7 +66,7 @@ The manual-auth implementation plan is now functionally complete for the MVP bou
 
 - Runtime/app: Next.js 16.2.6 App Router, React 19.2.4, TypeScript 5, Server Components, Server Actions, and Route Handlers.
 - Monorepo/tooling: npm workspaces, Turborepo 2.6, `tsx`, ESLint 9, and Drizzle Kit.
-- Styling/UI: Tailwind CSS v4, shadcn CLI, Radix UI primitives, Geist font, Lucide icons, switchable dark/light theme, `class-variance-authority`, `clsx`, `tailwind-merge`, and `tw-animate-css`.
+- Styling/UI: Tailwind CSS v4, shadcn components (add new ones with `npx shadcn@latest add <name>`; the CLI is not a project dependency), Radix UI primitives, Geist font, Lucide icons, switchable dark/light theme, `class-variance-authority`, `clsx`, `tailwind-merge`, and `tw-animate-css`.
 - Client state/data: Zustand 5 for UI and optimistic state, TanStack Query 5 for interactive client surfaces, and URL query params for shareable filters.
 - Product UI libraries: Tiptap 3 for task descriptions, `@dnd-kit` for board drag-and-drop, and `cmdk` for the command palette.
 - Database: PostgreSQL, Drizzle ORM 0.45, `postgres` driver, `tsvector`/GIN search indexes, and an isolated `peregrine` schema.
@@ -76,7 +76,7 @@ The manual-auth implementation plan is now functionally complete for the MVP bou
 
 ## Project Structure
 
-See [monorepo boundaries and isolated pipelines](docs/MONOREPO.md) for import rules, separate web/mobile/worker builds, and Render commands.
+See [monorepo boundaries and isolated pipelines](docs/MONOREPO.md) for import rules, the isolated web build, and Render commands.
 
 ```text
 .
@@ -269,11 +269,5 @@ Summary:
 ## Project scheduling
 
 Project Schedule adds nested WBS drafting, manual/automatic dates, working calendars, dependencies, Gantt, and private drafts applied to existing tasks. Run migration `0012_project_scheduling.sql` before deploying. See [scheduling behavior, JSON format, limits, and verification](docs/SCHEDULING.md).
-
-## Android companion
-
-The Expo/React Native companion is in `apps/mobile`, with versioned API endpoints in the existing web server and an independent notification worker. See [Android setup, API contract, and release runbook](docs/ANDROID.md) for migration, development, credential, offline-cache, and verification instructions. A physical-device push check and signed EAS build are required before pilot distribution.
-
-See the [Android implementation checklist and agent handoff](docs/ANDROID_IMPLEMENTATION_CHECKLIST.md) for verified work and outstanding device/deployment gates.
 
 Story points and developer capacity: see [setup, permissions, and reporting history](docs/STORY_POINTS.md). Run migration `0016_story_points_capacity.sql` before deploying this feature.

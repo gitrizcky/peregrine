@@ -16,9 +16,9 @@ import {
   cycles,
 } from "@peregrine/database/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { TaskCreate, TaskPatch } from "@peregrine/types/mobile";
-import type { Transaction } from "./mobile/tasks";
-import { ServiceError } from "./mobile/errors";
+import type { TaskCreate, TaskPatch } from "@peregrine/types/tasks";
+import type { Transaction } from "./tasks";
+import { ServiceError } from "./errors";
 
 export async function lockEstimationWorkspace(
   tx: Transaction,

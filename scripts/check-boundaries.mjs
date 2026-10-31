@@ -10,14 +10,11 @@ const option = name => {
 const root = resolve(option("--root") || join(dirname(fileURLToPath(import.meta.url)), ".."));
 const require = createRequire(join(resolve(option("--tools") || root), "package.json"));
 const ts = require("typescript");
-const portable = new Set(["@peregrine/types", "@peregrine/api-client", "@peregrine/scheduling"]);
+const portable = new Set(["@peregrine/types", "@peregrine/scheduling"]);
 const allowed = {
-  "@peregrine/web": ["@peregrine/scheduling", "@peregrine/types", "@peregrine/api-client", "@peregrine/database"],
-  "@peregrine/mobile": ["@peregrine/types", "@peregrine/api-client"],
-  "@peregrine/notification-worker": ["@peregrine/types", "@peregrine/database"],
+  "@peregrine/web": ["@peregrine/scheduling", "@peregrine/types", "@peregrine/database"],
   "@peregrine/scheduling": ["@peregrine/types"],
   "@peregrine/types": [],
-  "@peregrine/api-client": ["@peregrine/types"],
   "@peregrine/database": ["@peregrine/types"],
 };
 const readJson = file => JSON.parse(readFileSync(file, "utf8"));
@@ -43,8 +40,7 @@ const isPlatform = spec => isBuiltin(spec) || /^(next|react|react-dom|react-nati
 const nativeModule = spec => /^(expo|react-native)(\/|$|-)/.test(spec) || /^@(expo|react-native|react-native-community)\//.test(spec);
 const forbiddenPlatform = (name, spec) => {
   if (name === "@peregrine/web") return nativeModule(spec);
-  if (name === "@peregrine/mobile") return /^(next|react-dom|postgres|drizzle-orm)(\/|$)/.test(spec) || spec === "server-only";
-  if (name === "@peregrine/database" || name === "@peregrine/notification-worker") return nativeModule(spec) || /^(next|react|react-dom)(\/|$)/.test(spec);
+  if (name === "@peregrine/database") return nativeModule(spec) || /^(next|react|react-dom)(\/|$)/.test(spec);
   return false;
 };
 
@@ -127,7 +123,6 @@ for (const [file, data] of files) {
     }
     if (dependency && dependency !== data.workspace && !spec.startsWith("@peregrine/")) report(file, `Cross-workspace import ${spec} must use a package export.`);
     if (portable.has(name) && isPlatform(spec)) report(file, `Shared client code cannot import platform module ${spec}.`);
-    if (name === "@peregrine/mobile" && isBuiltin(spec)) report(file, `Mobile application code cannot import Node module ${spec}.`);
     if (forbiddenPlatform(name, spec)) report(file, `Platform import ${spec} does not belong in ${name}.`);
     if (!spec.startsWith(".") && !spec.startsWith("@/") && !isBuiltin(spec) && spec !== "server-only" && !deps[packageName(spec)]) report(file, `Undeclared dependency ${packageName(spec)}.`);
   }

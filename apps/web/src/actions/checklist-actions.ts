@@ -5,7 +5,7 @@ import { checklistItems } from "@peregrine/database/schema";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/server/auth";
-import { taskAccess } from "@/lib/server/mobile/tasks";
+import { taskAccess } from "@/lib/server/tasks";
 export async function addChecklistItemAction(issueId: string, text: string) {
   const actor = await requireUser();
   z.uuid().parse(issueId); const value = z.string().trim().min(1).max(2000).parse(text);

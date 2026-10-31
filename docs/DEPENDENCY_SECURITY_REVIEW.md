@@ -1,5 +1,7 @@
 # Dependency security review — 22 October 2026
 
+> **Update, 31 October 2026:** the Expo mobile app, its API client and the notification worker were removed (preserved in the git tag `mobile-archive`), so the Expo, React Native and Jest advisories below no longer apply. Render only builds the pruned web tree; on that date its audit showed no mobile packages, and its two high findings came from development tools (`shadcn` CLI → express → body-parser, and `vitest` → vite) that the standalone server does not load.
+
 The reported Render installation warning covers the entire npm workspace, including mobile dependencies and development tools. It does not by itself establish which vulnerabilities are reachable in the deployed web server.
 
 ## Evidence and limitations

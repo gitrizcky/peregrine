@@ -14,7 +14,7 @@ import {
   workspaces,
 } from "@peregrine/database/schema";
 import { eq, inArray } from "drizzle-orm";
-import { createTaskTx } from "./mobile/tasks";
+import { createTaskTx } from "./tasks";
 import { applyTemplateTx } from "./workflow-templates";
 
 const testUrl = process.env.WORKFLOW_TEST_DATABASE_URL;

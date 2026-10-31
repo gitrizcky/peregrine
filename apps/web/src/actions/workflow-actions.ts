@@ -17,7 +17,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess } from "@/lib/server/planning-access";
-import { taskAccess } from "@/lib/server/mobile/tasks";
+import { taskAccess } from "@/lib/server/tasks";
 import {
   applyTemplateTx,
   serializeIssueDeliverable,

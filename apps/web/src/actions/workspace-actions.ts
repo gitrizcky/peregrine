@@ -25,8 +25,8 @@ import { redirect } from "next/navigation";
 import { safeDocumentUrl } from "@/lib/import/clickup";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
-import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/mobile/tasks";
-import { ServiceError } from "@/lib/server/mobile/errors";
+import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/tasks";
+import { ServiceError } from "@/lib/server/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { removeWorkspaceMember } from "@/lib/server/members";
 import { createStarterWorkspace, lastWorkspaceCookie, workspaceNameSchema } from "@/lib/server/workspaces";
@@ -84,7 +84,7 @@ function seededChecklist(tx: Pick<ReturnType<typeof getDb>, "select">, issueId: 
     .orderBy(checklistItems.position);
 }
 
-export async function updateIssueAction(issueId: string, patch: import("@peregrine/types/mobile").TaskPatch) {
+export async function updateIssueAction(issueId: string, patch: import("@peregrine/types/tasks").TaskPatch) {
   const user = await requireUser();
   const issue = await getDb().transaction((tx) => updateTaskTx(tx, user.id, issueId, patch));
   revalidatePath("/", "layout");

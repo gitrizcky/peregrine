@@ -17,7 +17,6 @@ import { hashPassword, hashSessionToken, verifyPassword, createSession, getCurre
 import { canVerifyEmail, resendVerification, sendInitialVerification, verifyEmail } from "./email-verification";
 import { registerUser } from "./registration";
 import { acceptInvitation } from "./invitations";
-import { loginMobile, mobileActor } from "./mobile/auth";
 
 const testUrl = process.env.EMAIL_VERIFICATION_TEST_DATABASE_URL;
 const password = "verification-password-123";
@@ -52,7 +51,6 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
     const [legacy] = await sql`insert into peregrine.users (email, name, password_hash) values ('legacy@test.invalid', 'Legacy', ${passwordHash}) returning id`;
     legacyId = legacy.id;
     await sql`insert into peregrine.sessions (user_id, token_hash, expires_at) values (${legacyId}, ${hashSessionToken(legacyToken)}, now() + interval '1 day')`;
-    await sql`insert into peregrine.mobile_sessions (user_id, token_hash, expires_at) values (${legacyId}, ${hashSessionToken(legacyToken)}, now() + interval '1 day')`;
     for (const entry of journal.entries.filter(e => e.idx >= 13)) await migrate(entry.tag);
   }, 60_000);
   beforeEach(() => {
@@ -93,13 +91,11 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
     return registerUser({ name: "New Guest", email: `register-${randomBytes(8).toString("hex")}@example.com`, password });
   }
 
-  it("backfills existing accounts and preserves browser and mobile sessions", async () => {
+  it("backfills existing accounts and preserves browser sessions", async () => {
     const [user] = await sql`select email_verified_at from peregrine.users where id=${legacyId}`;
     expect(user.email_verified_at).toBeInstanceOf(Date);
     mocks.cookie = legacyToken;
     expect((await getCurrentUser())?.id).toBe(legacyId);
-    expect((await mobileActor(new Request("https://moovit.work", { headers: { authorization: `Bearer ${legacyToken}` } }))).userId).toBe(legacyId);
-    expect((await loginMobile({ email: "legacy@test.invalid", password })).user.id).toBe(legacyId);
   });
   it("validates registration before accessing email or creating records", async () => {
     const email = `invalid-${randomBytes(8).toString("hex")}`;
@@ -174,20 +170,16 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
       await expect(verifyEmail(token)).rejects.toThrow("verification link is invalid");
     }
   });
-  it("denies pending browser/mobile access including previously issued sessions", async () => {
+  it("denies pending browser access including previously issued sessions", async () => {
     const user = await pending(); const token = randomBytes(32).toString("base64url");
     await expect(createSession(user.id)).rejects.toThrow("Verify your email");
     expect(mocks.set).not.toHaveBeenCalled();
-    await expect(loginMobile({ email: user.email, password })).rejects.toMatchObject({ status: 403, code: "EMAIL_NOT_VERIFIED" });
     await sql`insert into peregrine.sessions (user_id,token_hash,expires_at) values (${user.id},${hashSessionToken(token)},now()+interval '1 day')`;
-    await sql`insert into peregrine.mobile_sessions (user_id,token_hash,expires_at) values (${user.id},${hashSessionToken(token)},now()+interval '1 day')`;
     mocks.cookie = token;
     expect(await getCurrentUser()).toBeNull();
-    await expect(mobileActor(new Request("https://moovit.work", { headers: { authorization: `Bearer ${token}` } }))).rejects.toMatchObject({ status: 401 });
     await verifyEmail(await tokenFor(user.id));
     await createSession(user.id);
     expect(mocks.set).toHaveBeenCalled();
-    expect((await loginMobile({ email: user.email, password })).user.id).toBe(user.id);
   });
   it("requires credentials and preserves the working link after failed delivery", async () => {
     const user = await pending(); const old = await tokenFor(user.id);

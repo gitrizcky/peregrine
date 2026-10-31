@@ -13,7 +13,7 @@ import {
 import type { IssueDeliverable, IssueFieldValue, TeamDeliverable, TeamField } from "@peregrine/types";
 import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { findWorkflowTemplate } from "../workflow/templates";
-import type { Transaction } from "./mobile/tasks";
+import type { Transaction } from "./tasks";
 
 export function serializeTeamField(row: typeof teamFields.$inferSelect): TeamField {
   return {

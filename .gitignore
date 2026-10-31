@@ -15,15 +15,9 @@ npm-debug.log*
 test-results/playwright
 tests/e2e/.auth
 
-# Mobile generated native projects, credentials and bundles
-.expo/
-apps/mobile/android/
-apps/mobile/ios/
-apps/mobile/google-services.json
+# Signing keys (never commit)
 *.jks
 *.keystore
-.maestro/tests/
-!apps/mobile/.env.example
 .csv
 project_plan_qcash_import.csv
 /promo/*
