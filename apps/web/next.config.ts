@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
         destination: "https://moovit.work/:path*",
         permanent: true,
       })),
+      { source: "/pricing", destination: "/harga", permanent: true },
       // Guides renamed when the site moved from "tim software" to "tim kecil" (October 2026).
       ...[
         ["memulai-tim-software", "memulai-project-management-tim-kecil"],

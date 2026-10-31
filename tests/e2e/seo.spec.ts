@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { MAYA } from "./env";
 import { pendingRegistration } from "./verification-fixtures";
-const paths = ["/", "/fitur", "/panduan", "/template", "/tentang", "/privasi", "/ketentuan", "/panduan/sprint-planning-tim-kecil"];
+const paths = ["/", "/fitur", "/harga", "/panduan", "/template", "/tentang", "/privasi", "/ketentuan", "/panduan/sprint-planning-tim-kecil"];
 test("public pages are crawlable, localized, canonical and usable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage(); const titles = new Set<string>();
@@ -18,6 +18,7 @@ test("public pages are crawlable, localized, canonical and usable without JavaSc
 test("sitemap contains only public pages and downloadable templates require no account", async ({ request }) => {
   const sitemap=await request.get('/sitemap.xml');expect(sitemap.ok()).toBe(true);const xml=await sitemap.text();
   expect(xml).toContain('/panduan/sprint-planning-tim-kecil');
+  expect(xml).toContain('https://moovit.work/harga');
   for (const privatePath of ['/login','/register','/verify-email','/invite','/acme','/api/']) expect(xml).not.toContain(privatePath);
   const robots=await request.get('/robots.txt');expect(await robots.text()).toContain('Sitemap: https://moovit.work/sitemap.xml');
   for (const file of ['sprint-planning','backlog-produk']) {const response=await request.get(`/downloads/${file}.csv`);expect(response.status()).toBe(200);expect((await response.text()).split('\n').length).toBeGreaterThan(2);}
@@ -31,7 +32,7 @@ test("authentication and private workspace pages are excluded from indexing", as
 });
 test("public pages fit phone screens and structured data is valid JSON", async ({ page }) => {
   await page.setViewportSize({width:375,height:812});
-  for (const path of ['/', '/template','/panduan/sprint-planning-tim-kecil']) {
+  for (const path of ['/', '/harga', '/template','/panduan/sprint-planning-tim-kecil']) {
     await page.goto(path);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     for (const text of await page.locator('script[type="application/ld+json"]').allTextContents()) expect(JSON.parse(text)['@context']).toBe('https://schema.org');
@@ -108,7 +109,7 @@ test("renamed guides redirect permanently and every guide is listed, linked, and
   const slugs=[...sitemap.matchAll(/\/panduan\/([a-z0-9-]+)</g)].map(match=>match[1]);
   expect(slugs.length).toBeGreaterThanOrEqual(14);
   for (const slug of slugs) {expect(index).toContain(`href="/panduan/${slug}"`);const page=await request.get(`/panduan/${slug}`);expect(page.status()).toBe(200);expect(await page.text()).toContain('Panduan terkait');}
-  expect(sitemap.match(/<lastmod>/g)?.length).toBe(slugs.length+7);
+  expect(sitemap.match(/<lastmod>/g)?.length).toBe(slugs.length+8);
 });
 test("old PMFlow domain and www redirect permanently to the same path on moovit.work", async ({ request }) => {
   for (const host of ['pmflow.rizcky.com','www.moovit.work']) {
@@ -116,4 +117,18 @@ test("old PMFlow domain and www redirect permanently to the same path on moovit.
     expect(response.status()).toBe(308);expect(response.headers().location).toBe('https://moovit.work/panduan/apa-itu-scrum?ref=x');
   }
   expect((await request.get('/fitur',{maxRedirects:0})).status()).toBe(200);
+});
+
+test("pricing lists every plan without JavaScript and /pricing redirects to it", async ({ browser, baseURL, request }) => {
+  const redirect = await request.get("/pricing", { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+  expect(redirect.headers().location).toMatch(/\/harga$/);
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/harga");
+  for (const plan of ["Gratis", "Tim", "Tumbuh", "Skala", "50+"]) await expect(page.getByRole("heading", { level: 2, name: plan, exact: true })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Tim" })).toContainText("Rp 149.000");
+  await expect(page.getByRole("article", { name: "Tim" }).getByRole("link", { name: "Hubungi kami" })).toHaveAttribute("href", /^mailto:support@rizcky\.com\?subject=/);
+  await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Harga" })).toHaveAttribute("href", "/harga");
+  await context.close();
 });
