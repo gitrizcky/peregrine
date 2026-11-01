@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { GateWarningDialog } from "@/components/workflow/gate-warning-dialog";
+import { ProductTour } from "@/components/workspace/product-tour";
 import { AppSidebar, type WorkspaceSummary } from "@/components/workspace/app-sidebar";
 import { WorkspaceTopbar } from "@/components/workspace/workspace-topbar";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -20,14 +21,17 @@ export function WorkspaceFrame({
   children,
   currentUserId,
   initialData,
+  tourCompleted,
   workspaces,
 }: {
   children: React.ReactNode;
   currentUserId: string;
   initialData: WorkspaceSeed;
+  tourCompleted: boolean;
   workspaces: WorkspaceSummary[];
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [tourRunning, setTourRunning] = useState(!tourCompleted);
   const pathname = usePathname();
   const mutationError=useWorkspaceStore(state=>state.mutationError);
   const setCommandOpen = useWorkspaceStore((state) => state.setCommandOpen);
@@ -99,7 +103,8 @@ export function WorkspaceFrame({
   return (
     <div className="app-shell-bg flex h-dvh overflow-hidden bg-background text-foreground">
       <AppSidebar workspaces={workspaces} />
-      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+      {/* A modal drawer would hide the tour card from assistive tech, so it is non-modal while the tour runs. */}
+      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen} modal={!tourRunning}>
         <SheetContent side="left" className="w-[min(88vw,320px)] gap-0 border-r-0 p-0" showCloseButton={false}>
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <SheetDescription className="sr-only">
@@ -118,6 +123,7 @@ export function WorkspaceFrame({
       <IssueDetailPanel />
       <CommandMenu />
       <GateWarningDialog />
+      {tourRunning && <ProductTour onMobileNavChange={setMobileNavOpen} onFinish={() => setTourRunning(false)} />}
     </div>
   );
 }

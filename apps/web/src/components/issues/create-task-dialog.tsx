@@ -165,6 +165,7 @@ export function CreateTaskDialog({ team, initialType = "task" }: { team?: Team; 
             </label>
             <Input
               id="create-task-title"
+              data-tour="create-title"
               autoFocus
               placeholder="What needs to be done?"
               value={title}
@@ -350,7 +351,7 @@ export function CreateTaskDialog({ team, initialType = "task" }: { team?: Team; 
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={pending || !title.trim()}>
+            <Button type="submit" data-tour="create-submit" disabled={pending || !title.trim()}>
               Create {team?.identifier ?? ""} task
             </Button>
           </DialogFooter>

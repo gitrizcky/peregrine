@@ -9,6 +9,8 @@ import { LONG_TITLE } from "./env";
 async function main() {
   const db = getDb();
   const [team] = await db.select().from(teams).where(eq(teams.identifier, "ENG")).limit(1);
+  // Seeded users have already "seen" the product tour so it doesn't cover workspace tests.
+  await db.update(users).set({ tourCompletedAt: new Date() });
   const people = await db.select().from(users);
   const teamStatuses = await db.select().from(statuses).where(eq(statuses.teamId, team.id));
   const teamLabels = await db.select().from(labels).where(eq(labels.teamId, team.id));

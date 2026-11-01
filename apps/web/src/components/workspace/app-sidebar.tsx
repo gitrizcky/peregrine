@@ -190,6 +190,7 @@ export function SidebarContent({
               href={item.href}
               icon={item.icon}
               label={item.label}
+              tourId={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
               active={pathname === item.href}
               onNavigate={onNavigate}
             />
@@ -318,6 +319,7 @@ function SidebarLink({
   icon: Icon,
   label,
   onNavigate,
+  tourId,
 }: {
   active: boolean;
   badge?: string;
@@ -327,10 +329,12 @@ function SidebarLink({
   icon?: React.ComponentType<{ className?: string }>;
   label: string;
   onNavigate?: () => void;
+  tourId?: string;
 }) {
   const link = (
     <Link
       href={href}
+      data-tour={tourId}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
