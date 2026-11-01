@@ -18,7 +18,7 @@ export default async function WorkspaceLayout({
   const [initialData, workspaces] = await Promise.all([loadWorkspaceData(workspace, user.id), listUserWorkspaces(user.id)]);
 
   return (
-    <WorkspaceFrame currentUserId={user.id} initialData={initialData} workspaces={workspaces}>
+    <WorkspaceFrame currentUserId={user.id} tourCompleted={user.tourCompletedAt !== null} initialData={initialData} workspaces={workspaces}>
       <ActivationMetrics userId={user.id} registeredAt={user.createdAt.toISOString()} signup={(await cookies()).get("moovit_signup")?.value === user.id} />
       {children}
     </WorkspaceFrame>

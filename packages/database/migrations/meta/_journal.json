@@ -134,6 +134,13 @@
       "when": 1793509335442,
       "tag": "0018_work_classification",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793533588576,
+      "tag": "0019_user_tour_completed",
+      "breakpoints": true
     }
   ]
 }

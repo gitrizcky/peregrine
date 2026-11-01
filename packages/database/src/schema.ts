@@ -69,6 +69,7 @@ export const users = peregrineSchema.table("users", {
   linearId: text("linear_id").unique(),
   timezone: text("timezone").notNull().default("UTC"),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  tourCompletedAt: timestamp("tour_completed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
