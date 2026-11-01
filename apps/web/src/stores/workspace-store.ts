@@ -89,6 +89,7 @@ export type PendingStatusMove = {
 };
 
 type CreateIssueInput = {
+  workType?: import("@peregrine/types").WorkType;
   storyPoints?: number | null;
   storyPointAllocations?: Record<string, number>;
   teamId: string;
@@ -312,6 +313,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const resolvedAssigneeIds = input.assigneeIds ?? (input.assigneeId ? [input.assigneeId] : []);
     const issue: Issue = {
       id: `iss-${crypto.randomUUID()}`,
+      workType: input.workType,
       teamId: input.teamId,
       projectId: input.projectId ?? null,
       identifier: nextIssueIdentifier(team.identifier, state.issues),
@@ -448,7 +450,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   updateIssue: (issueId, patch) => {
     const state = get();
     const current = state.issues.find((issue) => issue.id === issueId);
-    if (current && patch.statusId && patch.statusId !== current.statusId) {
+    if (current && current.workType !== "epic" && patch.statusId && patch.statusId !== current.statusId) {
       const missing = evaluateEntryRequirements({
         issueId,
         targetStatusId: patch.statusId,
@@ -463,6 +465,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         return;
       }
     }
+    if (current?.workType === "epic" && patch.statusId && state.statuses.find(s => s.id === patch.statusId)?.type === "completed" && state.issues.some(i => i.parentId === issueId && !["completed", "cancelled"].includes(state.statuses.find(s => s.id === i.statusId)?.type ?? "")) && !window.confirm("This Epic has unfinished delivery items. Mark the Epic Done anyway?")) return;
     commitIssuePatch(issueId, patch);
   },
   confirmStatusMove: () => {
@@ -559,6 +562,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       .catch(recoverWorkspace);
   },
   deleteIssue: (issueId) => {
+    const children = get().issues.filter(i => i.parentId === issueId);
+    if (!window.confirm(`Delete this item? ${children.length} children will be kept${children.length ? ": " + children.map(i => i.identifier + (i.workType === "subtask" ? " → Task (sprints retained)" : " → standalone")).join(", ") : ""}.`)) return;
     set((state) => {
       return {
         issues: state.issues.filter((issue) => issue.id !== issueId),
@@ -574,7 +579,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         selectedIssueId: state.selectedIssueId === issueId ? null : state.selectedIssueId,
       };
     });
-    deleteIssueAction(issueId).catch(recoverWorkspace);
+    deleteIssueAction(issueId).then(refreshClassificationWorkspace).catch(recoverWorkspace);
   },
   bulkUpdateIssues: (issueIds, patch) => {
     if (!issueIds.length) {
@@ -595,6 +600,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return;
     }
 
+    const children = get().issues.filter(i => i.parentId && issueIds.includes(i.parentId) && !issueIds.includes(i.id));
+    if (!window.confirm(`Delete ${issueIds.length} items? Surviving children: ${children.map(i => i.identifier + (i.workType === "subtask" ? " → Task (sprints retained)" : " → standalone")).join(", ") || "none"}.`)) return;
     const issueIdSet = new Set(issueIds);
     set((state) => ({
       issues: state.issues.filter((issue) => !issueIdSet.has(issue.id)),
@@ -605,7 +612,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       ),
       selectedIssueId: state.selectedIssueId && issueIdSet.has(state.selectedIssueId) ? null : state.selectedIssueId,
     }));
-    bulkDeleteIssuesAction(issueIds).catch(recoverWorkspace);
+    bulkDeleteIssuesAction(issueIds).then(refreshClassificationWorkspace).catch(recoverWorkspace);
   },
   addComment: (issueId, body, mentionUserIds = []) => {
     const trimmed = body.trim();
@@ -990,20 +997,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     deleteCycleAction(cycleId).catch(() => undefined);
   },
   addIssueToCycle: (cycleId, issueId) => {
-    set((state) =>
-      state.cycleIssues.some((cycleIssue) => cycleIssue.cycleId === cycleId && cycleIssue.issueId === issueId)
-        ? state
-        : { cycleIssues: [...state.cycleIssues, { cycleId, issueId }] },
-    );
-    addIssueToCycleAction(cycleId, issueId).catch(() => undefined);
+    // Wait for the persisted membership before rendering it. A route refresh from
+    // an earlier assignment must not overwrite a newer optimistic assignment.
+    addIssueToCycleAction(cycleId, issueId).then(refreshClassificationWorkspace).catch(recoverWorkspace);
   },
   removeIssueFromCycle: (cycleId, issueId) => {
-    set((state) => ({
-      cycleIssues: state.cycleIssues.filter(
-        (cycleIssue) => cycleIssue.cycleId !== cycleId || cycleIssue.issueId !== issueId,
-      ),
-    }));
-    removeIssueFromCycleAction(cycleId, issueId).catch(() => undefined);
+    removeIssueFromCycleAction(cycleId, issueId).then(refreshClassificationWorkspace).catch(recoverWorkspace);
   },
   createIssueRelation: (input) => {
     if (input.issueId === input.relatedIssueId) {
@@ -1083,8 +1082,11 @@ function commitIssuePatch(issueId: string, patch: Partial<Omit<Issue, "identifie
       issue.id === issueId ? { ...issue, ...patch, identifier: issue.identifier } : issue,
     ),
   }));
-  updateIssueAction(issueId, patch)
-    .then((persisted) => useWorkspaceStore.setState((state) => ({ issues: state.issues.map((task) => (task.id === issueId ? persisted : task)) })))
+  updateIssueAction(issueId, { ...patch, workType: patch.workType ?? undefined })
+    .then(async (persisted) => {
+      useWorkspaceStore.setState((state) => ({ issues: state.issues.map((task) => (task.id === issueId ? persisted : task)) }));
+      if (patch.projectId !== undefined || patch.parentId !== undefined) await refreshClassificationWorkspace();
+    })
     .catch(recoverWorkspace);
 }
 
@@ -1093,4 +1095,10 @@ async function recoverWorkspace(error: unknown) {
   useWorkspaceStore.setState({mutationError:error instanceof Error?error.message:"Unable to save changes."});
   try { const data=await reloadWorkspaceAction(state.workspace.slug); useWorkspaceStore.getState().hydrateWorkspace(data,state.currentUserId); }
   catch { /* Keep the error visible if the server is unavailable. */ }
+}
+
+async function refreshClassificationWorkspace() {
+  const state = useWorkspaceStore.getState();
+  const data = await reloadWorkspaceAction(state.workspace.slug);
+  state.hydrateWorkspace(data, state.currentUserId);
 }

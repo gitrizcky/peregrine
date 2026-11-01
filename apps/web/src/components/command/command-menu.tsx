@@ -1,4 +1,5 @@
 "use client";
+import { WorkTypeBadge } from "@/components/issues/work-type-badge";
 
 import { Command } from "cmdk";
 import { FileText, FolderKanban, LayoutDashboard, Search, SearchX, Users } from "lucide-react";
@@ -87,7 +88,7 @@ export function CommandMenu() {
                   }}
                 >
                   <PriorityIcon priority={issue.priority} />
-                  <span className="w-[4.5rem] shrink-0 font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+                  <span className="w-[4.5rem] shrink-0 font-mono text-xs text-muted-foreground">{issue.identifier}</span><WorkTypeBadge type={issue.workType} />
                   <span className="min-w-0 flex-1 truncate">{issue.title}</span>
                 </Command.Item>
               ))}

@@ -1,4 +1,5 @@
 "use client";
+import { WorkTypeBadge } from "@/components/issues/work-type-badge";
 
 import {
   DndContext,
@@ -32,9 +33,9 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
   const statuses = useWorkspaceStore((state) => state.statuses);
   const moveIssue = useWorkspaceStore((state) => state.moveIssue);
   const teamStatuses = statuses
-    .filter((status) => status.teamId === teamId && status.type !== "cancelled")
+    .filter((status) => status.teamId === teamId && status.workflowScope !== "epic" && status.type !== "cancelled")
     .sort((a, b) => a.position - b.position);
-  const teamIssues = issues.filter((issue) => issue.teamId === teamId);
+  const teamIssues = issues.filter((issue) => issue.teamId === teamId && issue.workType !== "epic");
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   );
@@ -180,7 +181,7 @@ function KanbanCardContent({ issue }: { issue: Issue }) {
   return (
     <>
       <span className="flex items-center gap-2">
-        <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+        <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span><WorkTypeBadge type={issue.workType} />
         <UserAvatar user={assignee} size="sm" label={assignee ? `Assigned to ${assignee.name}` : "Unassigned"} className="ml-auto" />
       </span>
       <span className="mt-2 line-clamp-3 block text-sm leading-5 font-medium">{issue.title}</span>

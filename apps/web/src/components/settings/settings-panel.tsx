@@ -1,5 +1,6 @@
 "use client";
 
+import { ClassificationSettings } from "./classification-settings";
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
 import { Archive, Building2, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -128,6 +129,7 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
               </Field>
             </Panel>
             {reportingSettings}
+            <ClassificationSettings />
           </section>
 
           <section id="members" aria-labelledby="members-heading" className="scroll-mt-20 lg:scroll-mt-6">
@@ -190,7 +192,7 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
                 <TeamEditor
                   key={team.id}
                   team={team}
-                  statuses={statuses.filter((status) => status.teamId === team.id)}
+                  statuses={statuses.filter((status) => status.teamId === team.id && status.workflowScope !== "epic")}
                   labels={labels.filter((label) => label.teamId === team.id)}
                   teamMembers={teamMembers.filter((member) => member.teamId === team.id)}
                   users={users}

@@ -66,3 +66,7 @@ For production-built browser verification, set `E2E_DATABASE_URL` to a disposabl
 ## Boundaries
 
 This release does not include baselines, resource leveling, per-task/resource calendars, configurable work shifts, summary dependencies, earned value, execution-driven remaining-duration calculation, or Microsoft Project file import/export. Board status changes do not rewrite the planned schedule. No full Microsoft Project compatibility is claimed: independent fixtures are tested, but licensed desktop reference-plan verification remains outstanding.
+
+## Independent work hierarchy
+
+After classification activation, `issues.parent_id` represents Epic/delivery/Subtask relationships and `issues.wbs_parent_id` represents arbitrary-depth WBS grouping. Schedule v1 JSON retains its `parentId` key as the WBS parent. Applying a draft never changes work types or work parents. New schedule rows become standalone Tasks; work-subtree removal must include all linked relatives or first detach the work relationship. See [work classification](WORK_CLASSIFICATION.md) for migration and rollout.

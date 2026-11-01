@@ -100,6 +100,7 @@ export function SidebarContent({
         { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
         { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
         { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
+        ...(workspace.classificationActivatedAt ? [{ href: `${teamBase}/epics`, icon: FolderKanban, label: "Epics" }] : []),
       ]
     : [];
   const items = [

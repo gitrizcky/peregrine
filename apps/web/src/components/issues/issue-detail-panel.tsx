@@ -1,4 +1,8 @@
 "use client";
+import { validWorkParent } from "@peregrine/types";
+import { effectiveCycles, workflowScope } from "@/lib/work-classification";
+import { WorkTypeBadge } from "./work-type-badge";
+import { WorkClassificationEditor } from "./work-classification-editor";
 
 import { TaskEstimation } from "./task-estimation";
 import { ScheduleFields } from "@/components/planning/schedule-fields";
@@ -75,10 +79,10 @@ export function IssueDetailPanel() {
   const workflow = useTeamWorkflow(issue?.teamId);
   const workflowTemplate = useWorkspaceStore((state) => state.teams.find((team) => team.id === issue?.teamId)?.workflowTemplate);
   const status = issue ? statuses.find((c) => c.id === issue.statusId) : null;
-  const linkedCycleIds = new Set(cycleIssues.filter((link) => link.issueId === issue?.id).map((link) => link.cycleId));
+  const linkedCycleIds = new Set(issue ? effectiveCycles(issue, cycleIssues) : []);
   const linkedCycles = cycles.filter((cycle) => linkedCycleIds.has(cycle.id));
-  const availableCycles = cycles.filter((cycle) => cycle.teamId === issue?.teamId && !linkedCycleIds.has(cycle.id));
-  const teamStatuses = issue ? statuses.filter((c) => c.teamId === issue.teamId).sort((a, b) => a.position - b.position) : [];
+  const availableCycles = cycles.filter((cycle) => cycle.teamId === issue?.teamId && issue?.workType !== "epic" && issue?.workType !== "subtask" && !linkedCycleIds.has(cycle.id));
+  const teamStatuses = issue ? statuses.filter((c) => c.teamId === issue.teamId && (c.workflowScope ?? "delivery") === workflowScope(issue.workType)).sort((a, b) => a.position - b.position) : [];
   const teamUserIds = new Set(
     issue ? teamMembers.filter((m) => m.teamId === issue.teamId).map((m) => m.userId) : [],
   );
@@ -94,7 +98,7 @@ export function IssueDetailPanel() {
   const parentIssue = issue ? issues.find((c) => c.id === issue.parentId) : null;
   const childIssues = issue ? issues.filter((c) => c.parentId === issue.id) : [];
   const candidateParents = issue
-    ? issues.filter((c) => c.teamId === issue.teamId && c.id !== issue.id && c.projectId === issue.projectId)
+    ? issues.filter((c) => c.teamId === issue.teamId && c.id !== issue.id && c.projectId === issue.projectId && (!issue.workType || validWorkParent(issue.workType, c.workType ?? null)))
     : [];
   const relationRows = issue
     ? issueRelations.filter((r) => r.issueId === issue.id || r.relatedIssueId === issue.id)
@@ -114,11 +118,18 @@ export function IssueDetailPanel() {
             <DialogDescription className="sr-only">The selected task could not be found.</DialogDescription>
             <EmptyState className="flex-1" title="Task not found" description="It may have been deleted." />
           </>
+        ) : issue.id.startsWith("iss-") ? (
+          <div className="space-y-3 p-6" aria-busy="true">
+            <DialogTitle>{issue.title}</DialogTitle>
+            <DialogDescription>Saving your task…</DialogDescription>
+            <DialogClose asChild><Button variant="outline" aria-label="Close task details">Close</Button></DialogClose>
+          </div>
         ) : (
           <>
             {/* Header stays pinned so the close control is always reachable, including full-screen on phones. */}
             <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card pr-2 pl-4 sm:pl-6">
               <span className="font-mono text-xs font-medium text-muted-foreground">{issue.identifier}</span>
+              <WorkTypeBadge type={issue.workType} />
               {status && <StatusChip status={status} />}
               <DialogClose asChild>
                 <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label="Close task details">
@@ -248,7 +259,8 @@ export function IssueDetailPanel() {
                                   variant="ghost"
                                   size="icon-sm"
                                   aria-label={`Remove from ${cycle.name}`}
-                                  onClick={() => removeIssueFromCycle(cycle.id, issue.id)}
+                                  disabled={issue.workType === "subtask"}
+                            onClick={() => removeIssueFromCycle(cycle.id, issue.id)}
                                 >
                                   <X className="size-3.5" />
                                 </Button>
@@ -326,7 +338,7 @@ export function IssueDetailPanel() {
                     <PropCell icon={<Hash className="size-4" />} label="Story points">
                       <TaskEstimation issue={issue} />
                     </PropCell>
-                    {workflow.fields.map((field) => (
+                    {(issue.workType === "epic" ? [] : workflow.fields).map((field) => (
                       <PropCell key={field.id} icon={<Hash className="size-4" />} label={field.name} htmlFor={`detail-field-${field.id}`}>
                         <IssueFieldInput issueId={issue.id} field={field} id={`detail-field-${field.id}`} />
                       </PropCell>
@@ -342,14 +354,15 @@ export function IssueDetailPanel() {
                     />
                   </section>
 
-                  <DeliverablesSection issue={issue} />
+                  {issue.workType !== "epic" && <DeliverablesSection issue={issue} />}
+                  {issue.workType && <WorkClassificationEditor key={`${issue.id}:${issue.workType}:${issue.parentId}:${issue.statusId}`} issue={issue} />}
 
                   <section aria-labelledby="detail-subtasks">
-                    <SectionTitle id="detail-subtasks" icon={<GitBranch className="size-4" />} meta={`${childIssues.length}`}>Sub-tasks</SectionTitle>
+                    <SectionTitle id="detail-subtasks" icon={<GitBranch className="size-4" />} meta={`${childIssues.length}`}>{issue.workType === "epic" ? "Delivery items" : "Sub-tasks"}</SectionTitle>
                     {candidateParents.length > 0 && (
                       <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                         <Select aria-label="Parent task" value={parentCandidateId} onChange={(e) => setParentCandidateId(e.target.value)}>
-                          <option value="">Make this a sub-task of…</option>
+                          <option value="">Choose parent…</option>
                           {candidateParents.map((c) => (
                             <option key={c.id} value={c.id}>{c.identifier} {c.title}</option>
                           ))}
@@ -405,7 +418,7 @@ export function IssueDetailPanel() {
                                 size="icon-sm"
                                 variant="ghost"
                                 aria-label={`Detach ${child.identifier} from this task`}
-                                onClick={() => updateIssue(child.id, { parentId: null })}
+                                onClick={() => updateIssue(child.id, { parentId: null, ...(child.workType === "subtask" ? { workType: "task" as const } : {}) })}
                               >
                                 <X className="size-4" />
                               </Button>
@@ -414,11 +427,11 @@ export function IssueDetailPanel() {
                         })}
                       </ul>
                     )}
-                    <form
+                    {issue.workType !== "subtask" && <form
                       className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"
                       onSubmit={(event) => {
                         event.preventDefault();
-                        const backlog = teamStatuses.find((s) => s.type === "backlog") ?? teamStatuses[0];
+                        const backlog = statuses.find(s => s.teamId === issue.teamId && s.workflowScope !== "epic" && s.type === "backlog");
                         if (!subIssueTitle.trim() || !backlog) return;
                         createIssue({
                           teamId: issue.teamId,
@@ -428,6 +441,7 @@ export function IssueDetailPanel() {
                           assigneeId: issue.assigneeId,
                           projectId: issue.projectId,
                           parentId: issue.id,
+                          ...(issue.workType ? { workType: issue.workType === "epic" ? "story" as const : "subtask" as const } : {}),
                         });
                         setSubIssueTitle("");
                       }}
@@ -442,7 +456,7 @@ export function IssueDetailPanel() {
                         <Plus className="size-4" />
                         Add
                       </Button>
-                    </form>
+                    </form>}
                   </section>
 
                   <section aria-labelledby="detail-relations">

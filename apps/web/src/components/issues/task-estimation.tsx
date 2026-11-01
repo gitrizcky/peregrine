@@ -1,4 +1,5 @@
 "use client";
+import { canEstimateWork } from "@/lib/work-classification";
 
 import { useState } from "react";
 import {
@@ -110,10 +111,10 @@ export function EstimationFields({
 export function TaskEstimation({ issue }: { issue: Issue }) {
   const state = useWorkspaceStore();
   const [open, setOpen] = useState(false);
-  if (issue.parentId)
+  if (!canEstimateWork(issue))
     return (
       <p className="text-xs text-muted-foreground">
-        Estimated on the parent task.
+        {issue.workType === "epic" ? "Estimates roll up from delivery items." : "Estimated on the parent task."}
       </p>
     );
   const currentUser = state.users.find(

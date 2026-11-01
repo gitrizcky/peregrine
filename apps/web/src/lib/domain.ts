@@ -1,3 +1,4 @@
+import { isDeliveryWork } from "@peregrine/types";
 import type {
   Comment,
   Issue,
@@ -45,11 +46,14 @@ export function filterIssues(
   issues: Issue[],
   filters: IssueFilters,
   statuses: WorkflowStatus[],
+  hierarchyItems: Issue[] = issues,
 ) {
   const statusById = new Map(statuses.map((status) => [status.id, status]));
   const query = filters.q?.[0]?.trim().toLowerCase();
 
   return issues.filter((issue) => {
+    if (filters.workType?.length && !filters.workType.includes(issue.workType ?? (issue.parentId ? "subtask" : "task"))) return false;
+    if (filters.epic?.length && !filters.epic.includes(issue.workType === "subtask" ? hierarchyItems.find(i => i.id === issue.parentId)?.parentId ?? "none" : issue.parentId ?? "none")) return false;
     if (filters.status?.length && !filters.status.includes(issue.statusId)) {
       return false;
     }
@@ -106,7 +110,7 @@ export function parseFilters(params: URLSearchParams): IssueFilters {
 
     if (key === "priority") {
       filters.priority = values as IssuePriority[];
-    } else if (["status", "assignee", "label", "project", "due", "q"].includes(key)) {
+    } else if (["status", "assignee", "label", "project", "due", "q", "workType", "epic"].includes(key)) {
       filters[key as keyof IssueFilters] = values as never;
     }
   }
@@ -131,7 +135,7 @@ export function projectProgress(
   issues: Issue[],
   statuses: WorkflowStatus[],
 ) {
-  const projectIssues = issues.filter((issue) => issue.projectId === project.id);
+  const projectIssues = issues.filter((issue) => issue.projectId === project.id && isDeliveryWork(issue));
 
   if (!projectIssues.length) {
     return 0;

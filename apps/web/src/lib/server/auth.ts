@@ -5,9 +5,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { sessionCookieName } from "@/lib/route-access";
 
 const scrypt = promisify(scryptCallback);
-export const sessionCookieName = "peregrine_session";
+export { sessionCookieName };
 const sessionDurationMs = 1000 * 60 * 60 * 24 * 30;
 
 export async function hashPassword(password: string) {

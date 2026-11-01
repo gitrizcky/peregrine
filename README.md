@@ -271,3 +271,7 @@ Summary:
 Project Schedule adds nested WBS drafting, manual/automatic dates, working calendars, dependencies, Gantt, and private drafts applied to existing tasks. Run migration `0012_project_scheduling.sql` before deploying. See [scheduling behavior, JSON format, limits, and verification](docs/SCHEDULING.md).
 
 Story points and developer capacity: see [setup, permissions, and reporting history](docs/STORY_POINTS.md). Run migration `0016_story_points_capacity.sql` before deploying this feature.
+
+## Work classification
+
+Epics, Stories, Tasks, Bugs, and Subtasks are available after administrator-reviewed workspace activation. Apply migration `0018_work_classification.sql` using the normal migration workflow first. See [rollout, hierarchy rules, independent WBS, and historical reporting](docs/WORK_CLASSIFICATION.md) and the [technical plan and implementation checklist](docs/plans/work_clasification_and_hiraracy_plan.md).

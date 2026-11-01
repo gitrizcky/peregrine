@@ -1,4 +1,6 @@
 "use client";
+import { isDeliveryWork } from "@peregrine/types";
+import { WorkTypeBadge } from "@/components/issues/work-type-badge";
 
 import { CalendarDays, FolderKanban, MessageSquare, MoreHorizontal } from "lucide-react";
 import type { DisplayPreference, Issue } from "@peregrine/types";
@@ -47,7 +49,7 @@ export function IssueRow({
   const status = statuses.find((candidate) => candidate.id === issue.statusId);
   const assignee = users.find((user) => user.id === issue.assigneeId);
   const project = projects.find((candidate) => candidate.id === issue.projectId);
-  const teamStatuses = statuses.filter((candidate) => candidate.teamId === issue.teamId).sort((a, b) => a.position - b.position);
+  const teamStatuses = statuses.filter((candidate) => candidate.teamId === issue.teamId && (candidate.workflowScope ?? "delivery") === (issue.workType === "epic" ? "epic" : "delivery")).sort((a, b) => a.position - b.position);
   const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
   const commentCount = comments.filter((comment) => comment.issueId === issue.id).length;
   const visible = new Set(visibleProperties ?? ["status", "labels", "assignee", "dueDate", "comments", "storyPoints"]);
@@ -82,7 +84,7 @@ export function IssueRow({
       <div className={cn("flex min-w-0 flex-1 flex-col gap-1.5 py-2.5 md:flex-row md:items-center md:gap-3", !onToggleSelected && "pl-2 sm:pl-3")}>
         <div className="flex min-w-0 items-center gap-2.5 md:flex-1">
           {visible.has("priority") && <PriorityIcon priority={issue.priority} />}
-          <span className="hidden w-[4.75rem] shrink-0 font-mono text-xs text-muted-foreground md:inline">{issue.identifier}</span>
+          <span className="hidden w-[4.75rem] shrink-0 font-mono text-xs text-muted-foreground md:inline">{issue.identifier}</span><WorkTypeBadge type={issue.workType} />
           <button
             type="button"
             onClick={() => selectIssue(issue.id)}
@@ -121,7 +123,7 @@ export function IssueRow({
               {relativeDate(issue.dueDate)}
             </span>
           )}
-          {visible.has("storyPoints") && !issue.parentId && <span className="tabular-nums md:w-16" aria-label={"Story points: " + (issue.storyPoints == null ? "unestimated" : issue.storyPoints)}>{issue.storyPoints == null ? "— SP" : String(issue.storyPoints) + " SP"}</span>}
+          {visible.has("storyPoints") && isDeliveryWork(issue) && <span className="tabular-nums md:w-16" aria-label={"Story points: " + (issue.storyPoints == null ? "unestimated" : issue.storyPoints)}>{issue.storyPoints == null ? "— SP" : String(issue.storyPoints) + " SP"}</span>}
           {visible.has("comments") && (
             <span className={cn("inline-flex items-center gap-1.5 tabular-nums md:w-9", commentCount === 0 && "max-md:hidden")} aria-label={`${commentCount} comments`}>
               <MessageSquare className="size-3.5 shrink-0" />

@@ -1,4 +1,5 @@
 "use client";
+import { isDeliveryWork, workTypeLabels } from "@peregrine/types";
 
 import { Bookmark, Filter, Inbox, ListChecks, Plus, Search, SearchX, Trash2, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -67,12 +68,13 @@ export function IssueList({
   const scopedUsers = teamScopedUsers.length ? teamScopedUsers : users;
   const visibleIssues = useMemo(() => {
     const base = issues.filter((issue) => {
+      if (!filters.workType?.length && issue.workType && (mineOnly ? issue.workType === "epic" : !isDeliveryWork(issue))) return false;
       if (teamId && issue.teamId !== teamId) return false;
       if (mineOnly && issue.assigneeId !== currentUserId) return false;
       return true;
     });
 
-    return orderIssues(filterIssues(base, filters, statuses), activePreference.ordering);
+    return orderIssues(filterIssues(base, filters, statuses, issues), activePreference.ordering);
   }, [activePreference.ordering, currentUserId, filters, issues, mineOnly, statuses, teamId]);
   const groupedIssues = useMemo(
     () => groupIssues(visibleIssues, activePreference.grouping, { statuses, users, projects }),
@@ -243,6 +245,10 @@ export function IssueList({
         </div>
       </PageToolbar>
 
+      {useWorkspaceStore.getState().workspace.classificationActivatedAt && <div className="flex flex-wrap gap-2 px-4 py-2">
+        <select aria-label="Filter work type" className="rounded border bg-background p-2 text-sm" value={filters.workType?.[0] ?? ""} onChange={e => updateFilters({ workType: e.target.value ? [e.target.value] : [] })}><option value="">Delivery items</option>{Object.entries(workTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <select aria-label="Filter Epic" className="rounded border bg-background p-2 text-sm" value={filters.epic?.[0] ?? ""} onChange={e => updateFilters({ epic: e.target.value ? [e.target.value] : [] })}><option value="">All Epics</option><option value="none">No Epic</option>{issues.filter(i => i.workType === "epic" && (!teamId || i.teamId === teamId)).map(i => <option key={i.id} value={i.id}>{i.identifier} {i.title}</option>)}</select>
+      </div>}
       {hasFilters && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6" aria-label="Active filters">
           {filters.q?.length ? (
@@ -282,14 +288,16 @@ export function IssueList({
                       </h2>
                     )}
                     {group.issues.map((issue) => (
+                      <div key={issue.id}>
                       <IssueRow
-                        key={issue.id}
                         issue={issue}
                         bulkMode={selectedIds.length > 0}
                         selected={selectedIssueSet.has(issue.id)}
                         visibleProperties={activePreference.visibleProperties}
                         onToggleSelected={toggleSelected}
                       />
+                      {issue.workType && isDeliveryWork(issue) && issues.some(i => i.parentId === issue.id && !visibleIssues.some(v => v.id === i.id)) && <details className="ml-6 border-l pl-2"><summary className="cursor-pointer py-1 text-xs text-muted-foreground">Subtasks</summary>{issues.filter(i => i.parentId === issue.id && !visibleIssues.some(v => v.id === i.id)).map(child => <IssueRow key={child.id} issue={child} visibleProperties={activePreference.visibleProperties} />)}</details>}
+                      </div>
                     ))}
                   </section>
                 );

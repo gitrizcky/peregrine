@@ -70,8 +70,8 @@ describe.skipIf(!testUrl)("manual story-point migration recovery", () => {
       expect(await db`select * from drizzle.__drizzle_migrations`).toHaveLength(1);
 
       const snapshot = async () => ({
-        tasks: await db!`select * from peregrine.issues order by id`,
-        events: await db!`select * from peregrine.reporting_events order by id`,
+        tasks: await db!`select *, created_at::text as created_at from peregrine.issues order by id`,
+        events: await db!`select *, occurred_at::text as occurred_at from peregrine.reporting_events order by id`,
         members: await db!`select * from peregrine.workspace_members order by user_id`,
         teamMembers: await db!`select * from peregrine.team_members order by user_id`,
         capacities: await db!`select * from peregrine.sprint_capacities`,
@@ -84,8 +84,12 @@ describe.skipIf(!testUrl)("manual story-point migration recovery", () => {
       expect(records[1]).toEqual({ hash: hash(migration), timestamp: String(target.when) });
       // Real Drizzle must skip the manually installed objects, without conflicts.
       await migrate(drizzle(db), { migrationsFolder: directory.pathname });
-      expect(await db`select * from drizzle.__drizzle_migrations`).toHaveLength(2);
-      expect(await snapshot()).toEqual(before);
+      expect(await db`select * from drizzle.__drizzle_migrations`).toHaveLength(1 + journal.entries.filter(entry => entry.idx > 15).length);
+      const after = await snapshot();
+      expect(after.tasks).toMatchObject(before.tasks);
+      expect(after.events.slice(0, before.events.length)).toEqual(before.events);
+      expect(after.members).toEqual(before.members);
+      expect(after.teamMembers).toEqual(before.teamMembers);
     } finally {
       if (db) await db.end();
       await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);

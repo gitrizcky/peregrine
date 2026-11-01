@@ -1,5 +1,7 @@
 "use server";
 
+import { ensureEpicStatuses } from "@/lib/server/classification";
+import { detachDeletedChildren } from "@/lib/server/work-hierarchy";
 import { getDb } from "@peregrine/database";
 import {
   attachments,
@@ -16,6 +18,7 @@ import {
   statuses,
   teamMembers,
   teams,
+  workspaces,
 } from "@peregrine/database/schema";
 import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } from "@peregrine/types";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -25,7 +28,7 @@ import { redirect } from "next/navigation";
 import { safeDocumentUrl } from "@/lib/import/clickup";
 import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
-import { createTaskTx, updateTaskTx, commentTx, taskAccess } from "@/lib/server/tasks";
+import { createTaskTx, updateTaskTx, commentTx, taskAccess, workspaceAccess } from "@/lib/server/tasks";
 import { ServiceError } from "@/lib/server/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { removeWorkspaceMember } from "@/lib/server/members";
@@ -36,6 +39,7 @@ import { copySprintCapacities, lockEstimationWorkspace } from "@/lib/server/esti
 import { defaultTemplateId } from "@/lib/workflow/templates";
 
 type CreateIssueInput = {
+  workType?: import("@peregrine/types").WorkType;
   storyPoints?: number | null;
   storyPointAllocations?: Record<string, number>;
   assigneeIds?: string[];
@@ -99,12 +103,13 @@ export async function deleteIssueAction(issueId: string) {
     const [team] = await tx.select().from(teams).where(eq(teams.id,task.teamId));
     if (team.archived) throw new Error("Archived teams cannot be edited.");
     await lockScheduleTeam(tx,task.teamId);
+    await detachDeletedChildren(tx, [issueId]);
     await tx.delete(comments).where(eq(comments.issueId, issueId));
     await tx.delete(cycleIssues).where(eq(cycleIssues.issueId, issueId));
     await tx
       .delete(issueRelations)
       .where(or(eq(issueRelations.issueId, issueId), eq(issueRelations.relatedIssueId, issueId)));
-    await tx.update(issues).set({ parentId: null }).where(eq(issues.parentId, issueId));
+
     await tx.delete(issues).where(eq(issues.id, issueId));
     await recalculateProjects(tx,user.id,[task.projectId]);
   });
@@ -159,13 +164,19 @@ export async function saveFilterAction(teamId: string, name: string, filters: Re
 export async function createTeamAction(workspaceId: string, name: string, identifier: string, templateId = defaultTemplateId) {
   const user = await requireUser();
   const result = await getDb().transaction(async (tx) => {
+    const member = await workspaceAccess(user.id, workspaceId, tx);
+    if (member.role !== "Admin") throw new Error("Only workspace admins can create teams.");
+    await lockEstimationWorkspace(tx, workspaceId);
     const [createdTeam] = await tx.insert(teams).values({ workspaceId, name, identifier }).returning();
     const [createdTeamMember] = await tx
       .insert(teamMembers)
       .values({ teamId: createdTeam.id, userId: user.id, role: "Admin" })
       .returning();
     const applied = await applyTemplateTx(tx, createdTeam.id, templateId);
-    return { ...applied, teamMember: createdTeamMember };
+    const [workspace] = await tx.select().from(workspaces).where(eq(workspaces.id, workspaceId));
+    if (workspace.classificationActivatedAt) await ensureEpicStatuses(tx, createdTeam.id);
+    const allStatuses = await tx.select().from(statuses).where(eq(statuses.teamId, createdTeam.id));
+    return { ...applied, statuses: allStatuses, teamMember: createdTeamMember };
   });
   revalidatePath("/", "layout");
   return result;
@@ -219,7 +230,7 @@ export async function createStatusAction(input: {
   color: string;
   type: StatusType;
 }) {
-  await requireUser();
+  await requireTeamAccess(input.teamId);
   const db = getDb();
   const [{ position }] = await db
     .select({ position: sql<number>`coalesce(max(${statuses.position}), -1) + 1` })
@@ -237,13 +248,14 @@ export async function reorderStatusesAction(teamId: string, orderedIds: string[]
   }
   const result = await getDb().transaction(async (tx) => {
     await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).for("update");
-    const current = await tx.select().from(statuses).where(eq(statuses.teamId, teamId)).for("update");
+    const allStatuses = await tx.select().from(statuses).where(eq(statuses.teamId, teamId)).for("update");
+    const current = allStatuses.filter(s => s.workflowScope === "delivery");
     const ids = new Set(current.map((status) => status.id));
     if (current.length !== orderedIds.length || orderedIds.some((id) => !ids.has(id))) {
       throw new Error("Workflow statuses changed. Refresh the page and try again.");
     }
     // Vacate existing positions before assigning the new order: positions are unique per team.
-    const temporaryStart = Math.max(0, ...current.map((status) => status.position)) + 1;
+    const temporaryStart = Math.max(0, ...allStatuses.map((status) => status.position)) + 1;
     for (const [index, status] of current.entries()) {
       await tx.update(statuses).set({ position: temporaryStart + index }).where(eq(statuses.id, status.id));
     }
@@ -264,14 +276,18 @@ export async function updateStatusAction(
     type: StatusType;
   }>,
 ) {
-  await requireUser();
+  const [original] = await getDb().select().from(statuses).where(eq(statuses.id, statusId));
+  if (!original || original.workflowScope === "epic") throw new Error("Epic statuses are fixed.");
+  await requireTeamAccess(original.teamId);
   const [status] = await getDb().update(statuses).set(patch).where(eq(statuses.id, statusId)).returning();
   revalidatePath("/", "layout");
   return status;
 }
 
 export async function deleteStatusAction(statusId: string) {
-  await requireUser();
+  const [original] = await getDb().select().from(statuses).where(eq(statuses.id, statusId));
+  if (!original || original.workflowScope === "epic") throw new Error("Epic statuses are fixed.");
+  await requireTeamAccess(original.teamId);
   const [issue] = await getDb().select({ id: issues.id }).from(issues).where(eq(issues.statusId, statusId)).limit(1);
 
   if (issue) {
@@ -423,22 +439,25 @@ export async function deleteCycleAction(cycleId: string) {
   revalidatePath("/", "layout");
 }
 
-export async function addIssueToCycleAction(cycleId: string, issueId: string) {
-  await requireUser();
-  await getDb()
-    .insert(cycleIssues)
-    .values({ cycleId, issueId })
-    .onConflictDoNothing();
+async function changeCycleMembership(cycleId: string, issueId: string, add: boolean) {
+  const user = await requireUser();
+  await getDb().transaction(async tx => {
+    const task = await taskAccess(user.id, issueId, tx);
+    const [team] = await tx.select().from(teams).where(eq(teams.id, task.teamId));
+    await lockEstimationWorkspace(tx, team.workspaceId);
+    await lockScheduleTeam(tx, task.teamId);
+    const current = await taskAccess(user.id, issueId, tx);
+    const [cycle] = await tx.select().from(cycles).where(eq(cycles.id, cycleId));
+    const [lockedTeam] = await tx.select().from(teams).where(eq(teams.id, current.teamId));
+    if (lockedTeam.archived || !cycle || cycle.teamId !== current.teamId) throw new ServiceError(400, "INVALID_CYCLE", "Select a sprint from this active team.");
+    if (current.workType === "epic" || current.workType === "subtask") throw new ServiceError(400, "INVALID_CYCLE", "Only Stories, Tasks, and Bugs have direct sprint memberships.");
+    if (add) await tx.insert(cycleIssues).values({ cycleId, issueId }).onConflictDoNothing();
+    else await tx.delete(cycleIssues).where(and(eq(cycleIssues.cycleId, cycleId), eq(cycleIssues.issueId, issueId)));
+  });
   revalidatePath("/", "layout");
 }
-
-export async function removeIssueFromCycleAction(cycleId: string, issueId: string) {
-  await requireUser();
-  await getDb()
-    .delete(cycleIssues)
-    .where(and(eq(cycleIssues.cycleId, cycleId), eq(cycleIssues.issueId, issueId)));
-  revalidatePath("/", "layout");
-}
+export async function addIssueToCycleAction(cycleId: string, issueId: string) { await changeCycleMembership(cycleId, issueId, true); }
+export async function removeIssueFromCycleAction(cycleId: string, issueId: string) { await changeCycleMembership(cycleId, issueId, false); }
 
 export async function createIssueRelationAction(input: {
   issueId: string;
@@ -546,12 +565,13 @@ export async function bulkDeleteIssuesAction(issueIds: string[]) {
       const [team]=await tx.select().from(teams).where(eq(teams.id,teamId));
       if(team.archived) throw new Error("Archived teams cannot be edited.");
     }
+    await detachDeletedChildren(tx, issueIds);
     await tx.delete(comments).where(inArray(comments.issueId, issueIds));
     await tx.delete(cycleIssues).where(inArray(cycleIssues.issueId, issueIds));
     await tx
       .delete(issueRelations)
       .where(or(inArray(issueRelations.issueId, issueIds), inArray(issueRelations.relatedIssueId, issueIds)));
-    await tx.update(issues).set({ parentId: null }).where(inArray(issues.parentId, issueIds));
+
     await tx.delete(issues).where(inArray(issues.id, issueIds));
     await recalculateProjects(tx,user.id,tasks.map(t=>t.projectId));
   });
