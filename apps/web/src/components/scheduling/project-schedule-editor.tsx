@@ -1,4 +1,6 @@
 "use client";
+import { useWorkspaceStore } from "@/stores/workspace-store";
+import { WorkTypeBadge } from "@/components/issues/work-type-badge";
 import {
   useCallback,
   useEffect,
@@ -893,6 +895,7 @@ export function ProjectScheduleEditor({
                           <span className="shrink-0 text-[10px] text-muted-foreground">
                             {row.wbs}
                           </span>
+                          <ScheduleWorkBadge id={task.id} />
                           <Cell
                             label={`Task name ${row.row}`}
                             value={task.name}
@@ -1250,4 +1253,9 @@ export function ProjectScheduleEditor({
       </Dialog>
     </div>
   );
+}
+
+function ScheduleWorkBadge({ id }: { id: string }) {
+  const type = useWorkspaceStore(s => s.issues.find(i => i.id === id)?.workType);
+  return <WorkTypeBadge type={type} />;
 }

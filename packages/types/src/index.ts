@@ -8,6 +8,24 @@ export const canManageEstimation = (role?: JobRole | null) =>
   role === "Project Manager" || role === "Solution Architect" || role === "Tech Lead";
 export const canReceivePoints = (role?: JobRole | null) => role === "Tech Lead" || role === "Developer";
 
+export const workTypeSchema = z.enum(["epic", "story", "task", "bug", "subtask"]);
+export type WorkType = z.infer<typeof workTypeSchema>;
+export const workTypeLabels: Record<WorkType, string> = { epic: "Epic", story: "User Story", task: "Task", bug: "Bug", subtask: "Subtask" };
+export const isDeliveryType = (type: WorkType | null | undefined) => type === "story" || type === "task" || type === "bug";
+export const isDeliveryWork = (item: { workType?: WorkType | null; parentId: string | null }) => item.workType ? isDeliveryType(item.workType) : !item.parentId;
+export function validWorkParent(type: WorkType, parentType: WorkType | null) {
+  if (type === "epic") return parentType === null;
+  if (type === "subtask") return isDeliveryType(parentType);
+  return parentType === null || parentType === "epic";
+}
+export function epicRollup(epicId: string, items: Pick<Issue, "id" | "parentId" | "workType" | "statusId" | "storyPoints">[], statuses: Pick<WorkflowStatus, "id" | "type">[]) {
+  const categories = new Map(statuses.map(s => [s.id, s.type]));
+  const children = items.filter(i => i.parentId === epicId && isDeliveryWork(i) && categories.get(i.statusId) !== "cancelled");
+  const completed = children.filter(i => categories.get(i.statusId) === "completed").length;
+  return { total: children.length, completed, progress: children.length ? Math.round(completed / children.length * 100) : null,
+    points: children.reduce((n, i) => n + (i.storyPoints ?? 0), 0), unestimated: children.filter(i => i.storyPoints == null).length };
+}
+
 export const roleSchema = z.enum(["Admin", "Member"]);
 export const issuePrioritySchema = z.enum([
   "Urgent",
@@ -46,6 +64,7 @@ export const userSchema = z.object({
 });
 
 export const workspaceSchema = z.object({
+  classificationActivatedAt: z.string().nullable().optional(),
   id: z.string(),
   name: z.string(),
   slug: z.string(),
@@ -69,6 +88,7 @@ export const teamMemberSchema = z.object({
 });
 
 export const statusSchema = z.object({
+  workflowScope: z.enum(["delivery", "epic"]).optional(),
   id: z.string(),
   teamId: z.string(),
   name: z.string(),
@@ -96,6 +116,10 @@ export const projectSchema = z.object({
 });
 
 export const issueSchema = z.object({
+  workType: workTypeSchema.nullable().optional(),
+  wbsParentId: z.string().nullable().optional(),
+  effectiveCycleIds: z.array(z.string()).optional(),
+  epicRollup: z.object({ total: z.number(), completed: z.number(), progress: z.number().nullable(), points: z.number(), unestimated: z.number() }).optional(),
   storyPoints: pointValueSchema.nullable().optional(),
   storyPointAllocations: pointAllocationsSchema.optional(),
   id: z.string(),
@@ -269,6 +293,8 @@ export type TeamDeliverable = z.infer<typeof teamDeliverableSchema>;
 export type IssueDeliverable = z.infer<typeof issueDeliverableSchema>;
 
 export type IssueFilters = {
+  workType?: string[];
+  epic?: string[];
   status?: string[];
   assignee?: string[];
   label?: string[];

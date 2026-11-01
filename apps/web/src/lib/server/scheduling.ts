@@ -9,6 +9,7 @@ import {
   scheduleDependencies,
   scheduleDrafts,
   statuses,
+  workspaces,
 } from "@peregrine/database/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -21,6 +22,7 @@ import {
   type ScheduleTask,
 } from "@peregrine/scheduling";
 import { ServiceError } from "./errors";
+import { seedTaskChecklistTx } from "./workflow-templates";
 type Db = ReturnType<typeof getDb>;
 export type ScheduleTransaction = Parameters<
   Parameters<Db["transaction"]>[0]
@@ -72,7 +74,7 @@ export function seedScheduleTask(
   issue: Pick<
     typeof issues.$inferSelect,
     "id" | "title" | "parentId" | "plannedStart" | "dueDate"
-  >,
+  > & { wbsParentId?: string | null },
   position: number,
   start: string | null,
   holidays: string[],
@@ -91,7 +93,7 @@ export function seedScheduleTask(
   return {
     id: issue.id,
     name: issue.title,
-    parentId: issue.parentId,
+    parentId: issue.wbsParentId === undefined ? issue.parentId : issue.wbsParentId,
     order: position,
     mode: from ? "manual" : "auto",
     duration,
@@ -138,7 +140,7 @@ export async function readSchedule(
       tasks: tasks.map((task, i) => {
         const m = meta.get(task.id);
         const seeded = seedScheduleTask(
-          task,
+          { ...task, wbsParentId: project.scheduleCalendar || tasks.some(t => t.wbsParentId) ? task.wbsParentId : task.parentId },
           i,
           project.plannedStart,
           calendar.holidays,
@@ -392,8 +394,12 @@ export async function applySchedule(
       if (rows.some((t) => t.projectId !== plan.projectId))
         fail("Cross-project task IDs cannot be used.");
     }
+    const [workspace] = await tx.select().from(workspaces).innerJoin(teams, eq(teams.workspaceId, workspaces.id)).where(eq(teams.id, project.teamId));
+    const classified = !!workspace.workspaces.classificationActivatedAt;
     const keep = new Set(ids),
       removed = current.filter((t) => !keep.has(t.id));
+    if (classified && current.some(t => t.parentId && keep.has(t.id) !== keep.has(t.parentId)))
+      fail("Remove the complete linked work subtree together, or detach work parents first.");
     // Do not silently break parent relationships to tasks outside this project's inventory.
     if (removed.length) {
       const children = await tx
@@ -410,12 +416,14 @@ export async function applySchedule(
           "A removed task has children outside this project. Detach them explicitly first.",
         );
       const removedIds = new Set(removed.map((t) => t.id));
-      for (const task of removed)
-        if (task.parentId && !removedIds.has(task.parentId))
+      for (const task of removed) {
+        if (task.wbsParentId && !removedIds.has(task.wbsParentId)) await tx.update(issues).set({ wbsParentId: null }).where(eq(issues.id, task.id));
+        if (!classified && task.parentId && !removedIds.has(task.parentId))
           await tx
             .update(issues)
             .set({ parentId: null })
             .where(eq(issues.id, task.id));
+      }
       await tx
         .update(issues)
         .set({ projectId: null })
@@ -435,7 +443,7 @@ export async function applySchedule(
       const teamStatuses = await tx
         .select()
         .from(statuses)
-        .where(eq(statuses.teamId, team.id))
+        .where(and(eq(statuses.teamId, team.id), eq(statuses.workflowScope, "delivery")))
         .orderBy(statuses.position);
       const status =
         teamStatuses.find((s) => s.type === "backlog") ?? teamStatuses[0];
@@ -447,6 +455,7 @@ export async function applySchedule(
             teamId: team.id,
             projectId: project.id,
             title: task.name,
+            workType: classified ? "task" : null,
             statusId: status.id,
             priority: "No Priority",
             createdBy: actor,
@@ -455,6 +464,7 @@ export async function applySchedule(
           })
           .returning({ id: issues.id });
         mapping.set(task.id, created.id);
+        if (classified) await seedTaskChecklistTx(tx, [created.id], team.taskChecklistTemplate);
       }
       await tx
         .update(teams)
@@ -477,7 +487,7 @@ export async function applySchedule(
     for (const task of applied.tasks)
       await tx
         .update(issues)
-        .set({ title: task.name, parentId: task.parentId })
+        .set({ title: task.name, wbsParentId: task.parentId, ...(!classified ? { parentId: task.parentId } : {}) })
         .where(eq(issues.id, task.id));
     await tx
       .update(projects)
@@ -509,4 +519,22 @@ export async function recalculateProjects(
     const snapshot = await readSchedule(actor, id, tx);
     await persistSchedule(tx, snapshot.plan);
   }
+}
+
+/** Move scheduling metadata independently of work parents, preserving internal dependency links. */
+export async function moveScheduleRows(tx: ScheduleTransaction, ids: string[], projectId: string | null) {
+  if (!ids.length) return;
+  const metadata = await tx.select().from(taskSchedules).where(inArray(taskSchedules.issueId, ids));
+  const links = await tx.select().from(scheduleDependencies).where(and(inArray(scheduleDependencies.successorId, ids), inArray(scheduleDependencies.predecessorId, ids)));
+  await tx.delete(taskSchedules).where(inArray(taskSchedules.issueId, ids));
+  await tx.update(issues).set({ projectId }).where(inArray(issues.id, ids));
+  if (!projectId || !metadata.length) return;
+  const [project] = await tx.select().from(projects).where(eq(projects.id, projectId));
+  if (!project?.scheduleCalendar) return;
+  const existing = await tx.select().from(taskSchedules).where(eq(taskSchedules.projectId, projectId));
+  const start = Math.max(-1, ...existing.map(m => m.position)) + 1;
+  await tx.insert(taskSchedules).values(metadata.sort((a,b) => a.position-b.position).map((m,i) => ({ ...m, projectId, position: start+i })));
+  const movedIds = new Set(metadata.map(m => m.issueId));
+  const internal = links.filter(l => movedIds.has(l.successorId) && movedIds.has(l.predecessorId));
+  if (internal.length) await tx.insert(scheduleDependencies).values(internal.map(l => ({ ...l, projectId })));
 }

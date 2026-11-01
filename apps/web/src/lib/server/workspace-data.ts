@@ -1,3 +1,4 @@
+import { effectiveCycles } from "@/lib/work-classification";
 import { getDb } from "@peregrine/database";
 import {
   attachments,
@@ -23,7 +24,7 @@ import {
   workspaceMembers,
   workspaces,
 } from "@peregrine/database/schema";
-import type { WorkspaceSeed } from "@peregrine/types";
+import { epicRollup, type WorkspaceSeed } from "@peregrine/types";
 import { and, eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import {
@@ -154,6 +155,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       avatarUrl: user.avatarUrl ?? initials(user.name),
     })),
     workspace: {
+      classificationActivatedAt: workspaceRow.classificationActivatedAt?.toISOString() ?? null,
       id: workspaceRow.id,
       name: workspaceRow.name,
       slug: workspaceRow.slug,
@@ -174,6 +176,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       defaultSprintCapacity: member.defaultSprintCapacity,
     })),
     statuses: workspaceStatuses.map((status) => ({
+      workflowScope: status.workflowScope,
       id: status.id,
       teamId: status.teamId,
       name: status.name,
@@ -198,6 +201,10 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
       plannedStart: project.plannedStart,
     })),
     issues: workspaceIssues.map((issue) => ({
+      ...(issue.workType === "epic" ? { epicRollup: epicRollup(issue.id, workspaceIssues, workspaceStatuses) } : {}),
+      workType: issue.workType,
+      wbsParentId: issue.wbsParentId,
+      effectiveCycleIds: effectiveCycles(issue, workspaceCycleIssues),
       id: issue.id,
       teamId: issue.teamId,
       projectId: issue.projectId,
@@ -285,6 +292,7 @@ function emptyWorkspaceData(
   return {
     users: [],
     workspace: {
+      classificationActivatedAt: workspace.classificationActivatedAt?.toISOString() ?? null,
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,

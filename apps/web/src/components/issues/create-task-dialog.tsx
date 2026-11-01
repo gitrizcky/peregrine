@@ -1,7 +1,7 @@
 "use client";
 
 import { EstimationFields, type EstimateValue } from "./task-estimation";
-import { canManageEstimation, canReceivePoints } from "@peregrine/types";
+import { canManageEstimation, canReceivePoints, workTypeLabels, type WorkType, isDeliveryType } from "@peregrine/types";
 import { createIssueAction, createIssueWithSubIssueAction } from "@/actions/workspace-actions";
 import { CalendarDays, Check, CircleDot, FolderKanban, GitBranch, Plus, Tags, UserRound } from "lucide-react";
 import type { IssuePriority, Team } from "@peregrine/types";
@@ -35,7 +35,9 @@ const priorities: IssuePriority[] = ["Urgent", "High", "Medium", "Low", "No Prio
 
 const pillClassName = "rounded-full font-normal";
 
-export function CreateTaskDialog({ team }: { team?: Team }) {
+export function CreateTaskDialog({ team, initialType = "task" }: { team?: Team; initialType?: WorkType }) {
+  const [workType, setWorkType] = useState<WorkType>(initialType);
+  const active = useWorkspaceStore(state => !!state.workspace.classificationActivatedAt);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [statusId, setStatusId] = useState("");
@@ -56,8 +58,8 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
   const [pending, setPending] = useState(false);
   const [estimate, setEstimate] = useState<EstimateValue>({ storyPoints: null, storyPointAllocations: {} });
   const currentUserId = useWorkspaceStore((state) => state.currentUserId);
-  const canEstimate = canManageEstimation(users.find(user => user.id === currentUserId)?.jobRole);
-  const teamStatuses = statuses.filter((status) => status.teamId === team?.id).sort((a, b) => a.position - b.position);
+  const canEstimate = (!active || isDeliveryType(workType)) && canManageEstimation(users.find(user => user.id === currentUserId)?.jobRole);
+  const teamStatuses = statuses.filter((status) => status.teamId === team?.id && (status.workflowScope ?? "delivery") === (active && workType === "epic" ? "epic" : "delivery")).sort((a, b) => a.position - b.position);
   const teamLabels = labels.filter((label) => label.teamId === team?.id);
   const teamProjects = projects.filter((project) => project.teamId === team?.id);
   const teamUserIds = new Set(teamMembers.filter((member) => member.teamId === team?.id).map((member) => member.userId));
@@ -80,6 +82,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
     if (plannedStart && dueDate && plannedStart > dueDate) { setError("Start date must be on or before the due date."); return; }
     setError(""); setPending(true);
     const issue = {
+      ...(active ? { workType } : {}),
       ...(canEstimate ? estimate : {}),
       plannedStart: plannedStart || null,
       teamId: team.id,
@@ -94,7 +97,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
 
     try {
       const result = includeSubIssue && subIssueTitle.trim()
-        ? await createIssueWithSubIssueAction({ issue, subIssue: { ...issue, title: subIssueTitle.trim(), storyPoints: undefined, storyPointAllocations: undefined } })
+        ? await createIssueWithSubIssueAction({ issue, subIssue: { ...issue, workType: active ? "subtask" : undefined, title: subIssueTitle.trim(), storyPoints: undefined, storyPointAllocations: undefined } })
         : await createIssueAction(issue).then(({ issue, checklistItems }) => ({ issues: [issue], checklistItems }));
       const created = result.issues;
       useWorkspaceStore.setState(state => ({
@@ -136,9 +139,9 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button className="gap-2" data-create-issue-trigger="true" aria-label="Create task" aria-keyshortcuts="C" disabled={!team}>
+        <Button className="gap-2" data-create-issue-trigger="true" aria-label={initialType === "epic" ? "Create Epic" : "Create task"} aria-keyshortcuts="C" disabled={!team}>
           <Plus className="size-4" />
-          <span className="hidden sm:inline">New task</span>
+          <span className="hidden sm:inline">{initialType === "epic" ? "New Epic" : "New task"}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
@@ -155,6 +158,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
             onCreateIssue();
           }}
         >
+          {active && <label className="flex items-center gap-2 text-sm">Work type<select className="rounded border bg-background p-2" value={workType} onChange={e => { setWorkType(e.target.value as WorkType); setStatusId(""); setIncludeSubIssue(false); }}>{(["epic", "story", "task", "bug"] as WorkType[]).map(t => <option key={t} value={t}>{workTypeLabels[t]}</option>)}</select></label>}
           <div className="space-y-2">
             <label htmlFor="create-task-title" className="text-sm font-medium">
               Title
@@ -310,6 +314,7 @@ export function CreateTaskDialog({ team }: { team?: Team }) {
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={active && workType === "epic"}
                 aria-pressed={includeSubIssue}
                 className={cn(pillClassName, includeSubIssue && "border-primary/50 bg-accent text-accent-foreground hover:bg-accent")}
                 onClick={() => setIncludeSubIssue((value) => !value)}

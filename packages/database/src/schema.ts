@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   check,
   foreignKey,
@@ -114,6 +115,7 @@ export const sessions = peregrineSchema.table("sessions", {
 }));
 
 export const workspaces = peregrineSchema.table("workspaces", {
+  classificationActivatedAt: timestamp("classification_activated_at", { withTimezone: true }),
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
@@ -176,6 +178,7 @@ export const statuses = peregrineSchema.table(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    workflowScope: text("workflow_scope").$type<"delivery" | "epic">().notNull().default("delivery"),
     name: text("name").notNull(),
     color: text("color").notNull(),
     linearId: text("linear_id").unique(),
@@ -183,6 +186,7 @@ export const statuses = peregrineSchema.table(
     position: integer("position").notNull(),
   },
   (table) => ({
+    scopeValid: check("workflow_scope_valid", sql`${table.workflowScope} IN ('delivery','epic')`),
     teamPosition: unique().on(table.teamId, table.position),
     teamIdx: index("statuses_team_id_idx").on(table.teamId),
   }),
@@ -222,6 +226,8 @@ export const projects = peregrineSchema.table("projects", {
 export const issues = peregrineSchema.table(
   "issues",
   {
+    workType: text("work_type").$type<"epic" | "story" | "task" | "bug" | "subtask">(),
+    wbsParentId: uuid("wbs_parent_id").references((): AnyPgColumn => issues.id),
     storyPoints: integer("story_points"),
     storyPointAllocations: jsonb("story_point_allocations").$type<Record<string, number>>().notNull().default({}),
     id: uuid("id").primaryKey().defaultRandom(),
@@ -239,7 +245,7 @@ export const issues = peregrineSchema.table(
     priority: priorityEnum("priority").notNull().default("No Priority"),
     assigneeId: uuid("assignee_id").references(() => users.id),
     assigneeIds: jsonb("assignee_ids").$type<string[]>().notNull().default([]),
-    parentId: uuid("parent_id"),
+    parentId: uuid("parent_id").references((): AnyPgColumn => issues.id),
     dueDate: date("due_date"),
     plannedStart: date("planned_start"),
     labelIds: jsonb("label_ids").$type<string[]>().notNull().default([]),
@@ -248,8 +254,11 @@ export const issues = peregrineSchema.table(
   },
   (table) => ({
     identifierUnique: unique().on(table.teamId, table.identifier),
+    parentIdx: index("issues_parent_idx").on(table.parentId),
+    wbsParentIdx: index("issues_wbs_parent_idx").on(table.wbsParentId),
+    workTypeValid: check("work_type_valid", sql`${table.workType} IS NULL OR ${table.workType} IN ('epic','story','task','bug','subtask')`),
     pointsNonnegative: check("task_points_nonnegative", sql`${table.storyPoints} IS NULL OR ${table.storyPoints} >= 0`),
-    parentEstimates: check("parent_task_estimates", sql`${table.parentId} IS NULL OR (${table.storyPoints} IS NULL AND ${table.storyPointAllocations} = '{}'::jsonb)`),
+    parentEstimates: check("parent_task_estimates", sql`CASE WHEN ${table.workType} IS NULL THEN ${table.parentId} IS NULL OR (${table.storyPoints} IS NULL AND ${table.storyPointAllocations} = '{}'::jsonb) ELSE ${table.workType} IN ('story','task','bug') OR (${table.storyPoints} IS NULL AND ${table.storyPointAllocations} = '{}'::jsonb) END`),
     validAllocations: check("valid_task_point_allocations", sql`peregrine.valid_point_allocations(${table.storyPoints}, ${table.storyPointAllocations})`),
     teamStatus: index("issues_team_status_idx").on(table.teamId, table.statusId),
     search: index("issues_search_idx").on(table.title),
@@ -514,3 +523,11 @@ export const scheduleDrafts = peregrineSchema.table('schedule_drafts', {
   baseRevision: integer('base_revision').notNull(), draftRevision: integer('draft_revision').notNull().default(1),
   plan: jsonb('plan').$type<SchedulePlan>().notNull(), updatedAt: timestamp('updated_at', {withTimezone:true}).notNull().defaultNow(),
 }, table => [primaryKey({columns:[table.projectId,table.userId]})]);
+
+export const classificationMigrations = peregrineSchema.table("classification_migrations", {
+  workspaceId: uuid("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").notNull(),
+  previewHash: text("preview_hash").notNull(),
+  audit: jsonb("audit").notNull().$type<unknown>(),
+  appliedAt: timestamp("applied_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     .select({
       id: issues.id,
       identifier: issues.identifier,
+      workType: issues.workType,
       title: issues.title,
       description: issues.description,
       teamId: issues.teamId,

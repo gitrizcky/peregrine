@@ -42,7 +42,7 @@ it is not a general migration-baselining command.
 3. **Tech Leads** and **Developers** receive point allocations. They must be
    assigned to the task and belong to its team. QA Lead and QA roles are available
    for member management but do not participate in point allocation.
-4. Estimate a parent task during creation or through **Edit story points** in its
+4. Estimate a delivery task during creation or through **Edit story points** in its
    details. Allocate manually; for example, an 8-point task can be split 5/3.
    Subtasks are implementation steps and are not estimated separately.
 5. Open **Sprints → Developer capacity** to set this sprint's capacity and a
@@ -95,3 +95,7 @@ tests in `apps/web/src/lib/server/`. Pure capacity calculations are tested in
 `apps/web/src/lib/estimation.test.ts`. Browser coverage lives in
 `tests/e2e/workspace/story-points.spec.ts` and uses the existing disposable E2E
 setup. Never run these reset/migration tests against production Neon.
+
+## Work classification compatibility
+
+After migration 0018 and administrator-reviewed workspace activation, Stories, Tasks, and Bugs can carry direct estimates and allocations even when they belong to an Epic. Epics roll up those values; Subtasks remain implementation steps without separate estimates. Sprint capacity counts delivery items once and excludes Epic roll-ups and Subtasks. Unactivated workspaces retain the original parent-only estimation behavior. See [work classification](WORK_CLASSIFICATION.md) for rollout and conversion rules.

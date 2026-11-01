@@ -11,7 +11,7 @@ import {
   teams,
 } from "@peregrine/database/schema";
 import type { IssueDeliverable, IssueFieldValue, TeamDeliverable, TeamField } from "@peregrine/types";
-import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { sql, and, eq, inArray, notInArray } from "drizzle-orm";
 import { findWorkflowTemplate } from "../workflow/templates";
 import type { Transaction } from "./tasks";
 
@@ -71,8 +71,9 @@ export async function applyTemplateTx(
   if (!template) throw new Error("Unknown workflow template.");
   await tx.select({ id: teams.id }).from(teams).where(eq(teams.id, teamId)).for("update");
 
-  const current = await tx.select().from(statuses).where(eq(statuses.teamId, teamId)).for("update");
-  const temporaryStart = Math.max(-1, ...current.map((status) => status.position)) + 1;
+  const current = await tx.select().from(statuses).where(and(eq(statuses.teamId, teamId), eq(statuses.workflowScope, "delivery"))).for("update");
+  const allStatuses = await tx.select().from(statuses).where(eq(statuses.teamId, teamId));
+  const temporaryStart = Math.max(-1, ...allStatuses.map((status) => status.position)) + 1;
   const created = await tx
     .insert(statuses)
     .values(template.statuses.map(({ name, color, type }, index) => ({ name, color, type, teamId, position: temporaryStart + index })))
@@ -144,7 +145,7 @@ export async function applyTemplateTx(
       .from(issues)
       .where(and(
         eq(issues.teamId, teamId),
-        isNull(issues.parentId),
+        sql`((${issues.workType} IS NULL AND ${issues.parentId} IS NULL) OR ${issues.workType} IN ('story','task','bug'))`,
         inArray(issues.statusId, openStatusIds),
         notInArray(issues.id, withChecklist),
       ));
@@ -153,7 +154,7 @@ export async function applyTemplateTx(
 
   return {
     team,
-    statuses: created,
+    statuses: await tx.select().from(statuses).where(eq(statuses.teamId, teamId)),
     labels: await tx.select().from(labels).where(eq(labels.teamId, teamId)).orderBy(labels.name),
     fields: (await tx.select().from(teamFields).where(eq(teamFields.teamId, teamId))).map(serializeTeamField),
     deliverables: (await tx.select().from(teamDeliverables).where(eq(teamDeliverables.teamId, teamId))).map(serializeTeamDeliverable),

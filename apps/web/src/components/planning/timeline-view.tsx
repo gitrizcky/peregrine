@@ -67,7 +67,11 @@ export function TimelineView({
       </>
     );
   }
-  function rowContent(row: TimelineRow, child = false) {
+  function rowTree(row: TimelineRow, group: TimelineRow[], depth = 0, seen: string[] = []): React.ReactNode {
+    if (seen.includes(row.id)) return null;
+    return <div key={row.id}>{rowContent(row, depth)}{expanded.includes(row.id) && group.filter(child => child.parentId === row.id).map(child => rowTree(child, group, depth + 1, [...seen, row.id]))}</div>;
+  }
+  function rowContent(row: TimelineRow, depth = 0) {
     const from = row.start || row.end!,
       to = row.end || row.start!;
     const left = Math.max(0, offset(from)) * unit;
@@ -93,9 +97,9 @@ export function TimelineView({
         className="flex min-h-14 border-b border-border last:border-b-0"
       >
         <div
-          className={`sticky left-0 z-20 flex w-36 shrink-0 items-center gap-1 border-r border-border bg-card px-2 sm:w-64 ${child ? "pl-5" : ""}`}
+          className={`sticky left-0 z-20 flex w-36 shrink-0 items-center gap-1 border-r border-border bg-card px-2 sm:w-64 ${depth ? "pl-5" : ""}`}
         >
-          {!child && rows.some((r) => r.parentId === row.id) && (
+          {rows.some((r) => r.parentId === row.id) && (
             <button
               type="button"
               aria-label={`Show subtasks of ${row.name}`}
@@ -230,15 +234,7 @@ export function TimelineView({
                             !r.parentId ||
                             !group.some((p) => p.id === r.parentId),
                         )
-                        .map((row) => (
-                          <div key={row.id}>
-                            {rowContent(row)}
-                            {expanded.includes(row.id) &&
-                              group
-                                .filter((r) => r.parentId === row.id)
-                                .map((child) => rowContent(child, true))}
-                          </div>
-                        ))}
+                        .map((row) => rowTree(row, group))}
                     </details>
                   );
                 })}

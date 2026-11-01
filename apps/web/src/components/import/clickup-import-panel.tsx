@@ -20,7 +20,7 @@ export function ClickUpImportPanel() {
   const [validation,setValidation] = useState<{signature:string;result:Validation}|null>(null);
   const [completed,setCompleted] = useState<Validation|null>(null);
   const parsed = useMemo(()=>{try{return {rows:csv ? previewClickUp(csv,dates):[],error:""};}catch(e){return {rows:[],error:e instanceof Error?e.message:"Cannot read CSV."};}},[csv,dates]);
-  const teamStatuses=statuses.filter(status=>status.teamId===teamId);
+  const teamStatuses=statuses.filter(status=>status.teamId===teamId&&status.workflowScope!=="epic");
   const memberIds=new Set(memberships.filter(member=>member.teamId===teamId).map(member=>member.userId));
   const teamUsers=users.filter(user=>memberIds.has(user.id));
   const names=[...new Set(parsed.rows.flatMap(row=>row.assignees))];

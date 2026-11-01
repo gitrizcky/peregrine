@@ -40,7 +40,8 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
     const existing = await tx.select().from(clickupImportTasks).where(eq(clickupImportTasks.teamId, team.id));
     const existingMap = new Map(existing.map(record => [record.externalId, record.issueId]));
     const pending = parsed.filter(row => !existingMap.has(row.externalId));
-    const statusRows = await tx.select().from(statuses).where(eq(statuses.teamId, team.id));
+    const allStatuses = await tx.select().from(statuses).where(eq(statuses.teamId, team.id));
+    const statusRows = allStatuses.filter(s => s.workflowScope === "delivery");
     const memberRows = await tx.select({ id: users.id }).from(teamMembers).innerJoin(users, eq(users.id, teamMembers.userId)).where(eq(teamMembers.teamId, team.id));
     const memberIds = new Set(memberRows.map(user => user.id));
     const statusIds = new Map<string, string>();
@@ -96,7 +97,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
     summary.repaired = repaired;
     if (!pending.length) return { ...summary, rows: [] };
     for (const [name, type] of plannedStatuses) {
-      const [status] = await tx.insert(statuses).values({ teamId: team.id, name, type: type as "started" | "backlog" | "completed" | "cancelled", color: "#6e8ffb", position: statusRows.length + statusIds.size }).returning();
+      const [status] = await tx.insert(statuses).values({ teamId: team.id, name, type: type as "started" | "backlog" | "completed" | "cancelled", color: "#6e8ffb", position: Math.max(-1, ...allStatuses.map(s => s.position)) + 1 + statusIds.size }).returning();
       statusIds.set(name, status.id);
     }
     const labelRows = await tx.select().from(labels).where(eq(labels.teamId, team.id));
@@ -129,7 +130,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       created.set(row.externalId, task.id);
       if (row.createdAt) await tx.update(issues).set({ createdAt: new Date(row.createdAt) }).where(eq(issues.id, task.id));
       await tx.insert(clickupImportTasks).values({ teamId: team.id, externalId: row.externalId, issueId: task.id, sourceUrl: row.sourceUrl, importedBy: actor });
-      if (request.sprintId) await tx.insert(cycleIssues).values({ cycleId: request.sprintId, issueId: task.id });
+      if (request.sprintId && task.workType !== "subtask") await tx.insert(cycleIssues).values({ cycleId: request.sprintId, issueId: task.id });
       if (row.checklists.length) await tx.insert(checklistItems).values(row.checklists.map((item, position)=>({ ...item, position, issueId: task.id })));
       if (row.documents.length) await tx.insert(attachments).values(row.documents.map(doc=>({ issueId: task.id, type: "onedrive" as const, name: doc.name, url: doc.url })));
       if (row.comments.length) await tx.insert(comments).values(row.comments.map(comment=>({ issueId: task.id, userId: actor, body: comment.body, ...(comment.createdAt ? {createdAt:new Date(comment.createdAt)} : {}) })));

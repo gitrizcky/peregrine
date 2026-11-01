@@ -1,4 +1,5 @@
 import "server-only";
+import { canEstimateWork } from "@/lib/work-classification";
 import {
   canManageEstimation,
   canReceivePoints,
@@ -78,14 +79,14 @@ export async function taskEstimation(
     patch.parentId === undefined ? current?.parentId : patch.parentId;
   const existing = current?.storyPointAllocations ?? {};
   if (
-    parentId &&
+    !canEstimateWork({ parentId, workType: patch.workType ?? current?.workType }) &&
     (points !== null ||
       Object.keys(patch.storyPointAllocations ?? existing).length)
   )
     throw new ServiceError(
       400,
       "PARENT_ESTIMATE",
-      "Clear the story points and allocations before making this task a subtask. Only parent tasks can be estimated.",
+      "Clear the story points and allocations before making this task a subtask. Only Stories, Tasks, and Bugs can be estimated.",
     );
   if (points === null && !Object.keys(patch.storyPointAllocations ?? {}).length)
     return { storyPoints: null, storyPointAllocations: {} };

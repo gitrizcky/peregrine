@@ -1,3 +1,4 @@
+import { isDeliveryWork } from "@peregrine/types";
 import {
   canReceivePoints,
   type Issue,
@@ -56,7 +57,7 @@ export function sprintWorkload(input: {
         .filter(
           (task) =>
             task.teamId === input.teamId &&
-            !task.parentId &&
+            isDeliveryWork(task) &&
             ids.has(task.id) &&
             statusTypes.get(task.statusId) !== "cancelled",
         )

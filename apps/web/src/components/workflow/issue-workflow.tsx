@@ -1,4 +1,5 @@
 "use client";
+import { isDeliveryWork } from "@peregrine/types";
 
 import type { DeliverableState, Issue, TeamField } from "@peregrine/types";
 import { FileCheck2 } from "lucide-react";
@@ -154,7 +155,7 @@ export function DeliverableProgress({ issue, className }: { issue: Issue; classN
   const { deliverables } = useTeamWorkflow(issue.teamId);
   const values = useWorkspaceStore((state) => state.issueFieldValues);
   const issueDeliverables = useWorkspaceStore((state) => state.issueDeliverables);
-  if (!deliverables.length || issue.parentId) return null;
+  if (!deliverables.length || !isDeliveryWork(issue)) return null;
   const applicable = deliverables.filter((deliverable) => deliverableApplies(deliverable, issue.id, values));
   const done = applicable.filter((deliverable) => {
     const state = deliverableState(issue.id, deliverable.id, issueDeliverables);

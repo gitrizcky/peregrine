@@ -7,7 +7,7 @@ export const dynamicParams = false;
 export function generateStaticParams() { return getGuides().map(g=>({slug:g.slug})); }
 export async function generateMetadata({ params }: { params: Promise<{slug:string}> }) {
   const {slug} = await params; const guide = getGuides().find(g=>g.slug===slug); if (!guide) notFound();
-  return pageMetadata(guide.title,guide.description,`/panduan/${slug}`);
+  return pageMetadata(guide.title,guide.description,`/panduan/${slug}`,guide);
 }
 export default async function Page({ params }: { params: Promise<{slug:string}> }) {
   const {slug} = await params; const g = getGuides().find(g=>g.slug===slug); if (!g) notFound(); const url=origin+"/panduan/"+slug;

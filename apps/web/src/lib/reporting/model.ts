@@ -1,3 +1,4 @@
+import { isDeliveryWork, type WorkType } from "@peregrine/types";
 export type Filters = {
   team?: string;
   project?: string;
@@ -5,6 +6,7 @@ export type Filters = {
   assignee?: string;
 };
 export type TaskSnapshot = {
+  workType?: WorkType | null;
   storyPoints?: number | null;
   storyPointAllocations?: Record<string, number>;
   completionStoryPoints?: number | null;
@@ -46,7 +48,7 @@ export type Cohort = {
 export function matches(task: TaskSnapshot, f: Filters) {
   return (
     !task.deleted &&
-    !task.parentId &&
+    isDeliveryWork(task) &&
     (!f.team || task.teamId === f.team) &&
     (!f.project || task.projectId === f.project) &&
     (!f.cycle || task.cycleIds.includes(f.cycle)) &&

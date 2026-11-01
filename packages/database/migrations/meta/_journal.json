@@ -127,6 +127,13 @@
       "when": 1793343129926,
       "tag": "0017_narrow_johnny_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793509335442,
+      "tag": "0018_work_classification",
+      "breakpoints": true
     }
   ]
 }

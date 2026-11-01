@@ -82,9 +82,10 @@ export default async function ReportsPage({
           ))}
         </nav>
         <p className="text-xs text-muted-foreground">
-          {ctx.workspace.reportingTimezone} · Calendar days · Top-level tasks
+          {ctx.workspace.reportingTimezone} · Calendar days · Delivery items
           only · Historical range {r.range.from} – {r.range.to}
         </p>
+        {ctx.workspace.classificationActivatedAt && <p role="status" className="rounded-lg border p-3 text-sm">Work classification enabled {dayInZone(ctx.workspace.classificationActivatedAt, ctx.workspace.reportingTimezone)}. Earlier history uses the original top-level task classification; current delivery totals include Stories, Tasks, and Bugs under Epics.</p>}
         {r.partial && (
           <p
             role="status"

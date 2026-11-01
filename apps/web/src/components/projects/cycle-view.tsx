@@ -1,4 +1,5 @@
 "use client";
+import { isDeliveryWork } from "@peregrine/types";
 
 import { SprintCapacityPanel } from "./sprint-capacity";
 import type { Cycle } from "@peregrine/types";
@@ -48,8 +49,8 @@ export function CycleView({ teamId }: { teamId: string }) {
       .filter((cycleIssue) => cycleIssue.cycleId === currentCycle?.id)
       .map((cycleIssue) => cycleIssue.issueId),
   );
-  const included = issues.filter((issue) => currentCycleIssueIds.has(issue.id));
-  const outside = issues.filter((issue) => issue.teamId === teamId && !currentCycleIssueIds.has(issue.id));
+  const included = issues.filter((issue) => currentCycleIssueIds.has(issue.id) && (!issue.workType || isDeliveryWork(issue)));
+  const outside = issues.filter((issue) => issue.teamId === teamId && (!issue.workType || isDeliveryWork(issue)) && !currentCycleIssueIds.has(issue.id));
   const completedInCycle = included.filter(
     (issue) => statuses.find((status) => status.id === issue.statusId)?.type === "completed",
   ).length;

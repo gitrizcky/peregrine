@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { issuePrioritySchema, pointAllocationsSchema, pointValueSchema } from "./index";
+import { workTypeSchema, issuePrioritySchema, pointAllocationsSchema, pointValueSchema } from "./index";
 
 export const idSchema = z.uuid();
 export const dateOnlySchema = z.iso.date();
 const fields = {
+  workType: workTypeSchema,
   storyPoints: pointValueSchema.nullable(),
   storyPointAllocations: pointAllocationsSchema,
   title: z.string().trim().min(1).max(500),
