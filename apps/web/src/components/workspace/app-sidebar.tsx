@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   Settings,
+  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -98,6 +99,7 @@ export function SidebarContent({
     ? [
         { href: `${teamBase}/issues`, icon: ListChecks, label: "Tasks" },
         { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
+        { href: `${teamBase}/workflow`, icon: Workflow, label: "Workflow" },
         { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
         { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
         ...(workspace.classificationActivatedAt ? [{ href: `${teamBase}/epics`, icon: FolderKanban, label: "Epics" }] : []),
