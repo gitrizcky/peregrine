@@ -1,0 +1,35 @@
+# Moovit
+
+> Moovit adalah aplikasi project management untuk tim kecil di Indonesia. Kelola task, board Kanban, dan sprint dalam satu workspace, dengan istilah project management yang umum dipakai. Gratis sampai 8 orang. Situs dan aplikasi berbahasa Indonesia. Sebelumnya bernama PMFlow.
+
+## Halaman utama
+
+- [Beranda](https://moovit.work/): Ringkasan produk dan cara kerja
+- [Fitur](https://moovit.work/fitur): Task, board Kanban, sprint, dan fitur lainnya
+- [Harga](https://moovit.work/harga): Paket berdasarkan jumlah anggota tim, gratis sampai 8 orang
+- [Panduan](https://moovit.work/panduan): Artikel project management, Scrum, Kanban, dan agile
+- [Template](https://moovit.work/template): Template CSV gratis (product backlog dan sprint planning)
+- [Tentang](https://moovit.work/tentang): Tentang Moovit dan pengelolanya
+
+## Panduan
+
+- [Apa itu project management? Dasar-dasar untuk tim kecil](https://moovit.work/panduan/apa-itu-project-management): Pengertian project management, unsur project, siklus hidup, peran, dan alat yang dibutuhkan tim kecil. Dijelaskan dengan contoh sederhana.
+- [Apa itu Scrum? Roles, artifacts, dan events untuk pemula](https://moovit.work/panduan/apa-itu-scrum): Penjelasan Scrum untuk pemula: tiga peran dalam Scrum Team, tiga artifact, lima event, serta cara menerapkan Scrum di tim kecil tanpa proses berlebihan.
+- [Kanban board untuk tim kecil: cara membuat alur kerja yang terlihat](https://moovit.work/panduan/kanban-board-tim-kecil): Cara membuat Kanban board untuk tim kecil: memilih status, menetapkan WIP limit, aturan pindah kolom, metrik cycle time, dan contoh alur kerja.
+- [Kanban vs Scrum: perbedaan dan cara memilih untuk tim kecil](https://moovit.work/panduan/kanban-vs-scrum): Perbandingan Kanban dan Scrum: ritme kerja, peran, board, metrik, dan perubahan prioritas. Termasuk panduan memilih dan pendekatan Scrumban.
+- [Cara memulai project management untuk tim kecil](https://moovit.work/panduan/memulai-project-management-tim-kecil): Langkah praktis menyiapkan task, pemilik, status, dan ritme kerja untuk tim kecil. Lengkap dengan contoh minggu pertama di aplikasi project management.
+- [Cara menulis task yang jelas dan siap dikerjakan](https://moovit.work/panduan/menulis-task-yang-jelas): Ubah permintaan kabur menjadi task dengan konteks, scope, dan acceptance criteria yang bisa diuji. Termasuk template, contoh, dan format user story.
+- [Metode agile: prinsip, framework, dan cara memulainya](https://moovit.work/panduan/metode-agile): Apa itu metode agile, empat nilai Agile Manifesto, framework populer seperti Scrum dan Kanban, serta langkah memulai agile di tim kecil.
+- [Metode hybrid: menggabungkan waterfall dan agile](https://moovit.work/panduan/metode-hybrid): Cara kerja metode hybrid dalam project management, pola yang umum dipakai, contoh untuk agensi dan project klien, serta tips agar tidak mendapat kekurangan keduanya.
+- [Metode waterfall: tahapan, kelebihan, dan kapan cocok dipakai](https://moovit.work/panduan/metode-waterfall): Penjelasan metode waterfall dalam project management: enam tahapan, kelebihan dan kekurangan, contoh penerapan, serta tips memakainya di tim kecil.
+- [Metodologi project management: waterfall, agile, dan hybrid](https://moovit.work/panduan/metodologi-project-management): Perbandingan metode waterfall, agile, dan hybrid: cara kerja, kelebihan, kekurangan, dan cara memilih metodologi project management untuk tim kecil.
+- [Scrum ceremonies: sprint planning, daily standup, review, dan retrospective](https://moovit.work/panduan/scrum-ceremonies): Panduan lengkap Scrum ceremonies untuk tim kecil: tujuan, peserta, durasi, dan agenda sprint planning, daily standup, sprint review, retrospective, dan backlog refinement.
+- [Cara sprint planning untuk tim kecil: contoh satu minggu](https://moovit.work/panduan/sprint-planning-tim-kecil): Langkah sprint planning untuk tim kecil: menulis Sprint Goal, menghitung kapasitas, memilih task, dan agenda rapat. Lengkap dengan contoh tim tiga orang.
+- [Template product backlog: prioritas, bukti, dan langkah berikutnya](https://moovit.work/panduan/template-product-backlog): Unduh template product backlog CSV gratis dengan contoh masalah, dampak, prioritas, ketergantungan, dan acceptance criteria. Plus cara mengurutkan dan merapikan backlog.
+- [Template sprint planning: unduh CSV dan contoh pengisian](https://moovit.work/panduan/template-sprint-planning): Unduh template sprint planning gratis tanpa registrasi. Isi Sprint Goal, kapasitas, pemilik task, ketergantungan, dan kriteria selesai, lengkap dengan contoh.
+
+## Lainnya
+
+- [Privasi](https://moovit.work/privasi)
+- [Ketentuan](https://moovit.work/ketentuan)
+- Kontak: support@rizcky.com
