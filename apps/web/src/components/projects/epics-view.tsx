@@ -14,7 +14,7 @@ export function EpicsView({ teamId }: { teamId: string }) {
     );
   const team = state.teams.find((t) => t.id === teamId);
   return (
-    <div className="space-y-4 overflow-auto p-6">
+    <div className="workspace-scroll h-full space-y-4 overflow-y-auto p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Epics</h1>
         <CreateTaskDialog team={team} initialType="epic" />
