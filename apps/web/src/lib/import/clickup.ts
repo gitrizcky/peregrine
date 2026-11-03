@@ -5,7 +5,7 @@ export type DateOptions = { dateOrder: "MDY" | "DMY"; timezone: string; omitInva
 export type ImportedTask = {
   externalId: string; sourceUrl: string | null; title: string; description: string; originalDescription: string; status: string;
   priority: "Urgent" | "High" | "Medium" | "Low" | "No Priority";
-  assignees: string[]; tags: string[]; list: string; parent: string | null; flatParent: string | null;
+  assignees: string[]; tags: string[]; list: string; parent: string | null; flatParent: string | null; isEpic: boolean;
   start: string | null; due: string | null; createdAt: string | null;
   checklists: { text: string; checked: boolean }[]; comments: { body: string; createdAt: string | null }[];
   documents: { name: string; url: string }[]; ignoredFiles: number; warnings: string[]; errors: string[];
@@ -177,7 +177,7 @@ export function previewClickUp(text: string, options: DateOptions): ImportedTask
     const priorities: Record<string, ImportedTask["priority"]> = { "1": "Urgent", urgent: "Urgent", "2": "High", high: "High", "3": "Medium", normal: "Medium", medium: "Medium", "4": "Low", low: "Low" };
     if (priority && !priorities[priority]) warnings.push("Unknown priority; No Priority will be used.");
     if (!created?.instant && created) warnings.push("Created date has no explicit timezone/time; import time will be used for creation timestamp.");
-    return { externalId, sourceUrl, title, description, originalDescription, status: normalize(r.Status) || "Unspecified", priority: priorities[priority] ?? "No Priority", assignees: stringList(r.Assignees ?? ""), tags: stringList(r.Tags ?? ""), list: normalize(r["List Name"]), parent: normalize(r["Parent ID"]) || null, flatParent: null, start, due, createdAt: created?.instant ?? null, checklists, comments, documents: [...documents.values()], ignoredFiles, warnings, errors };
+    return { externalId, sourceUrl, title, description, originalDescription, status: normalize(r.Status) || "Unspecified", priority: priorities[priority] ?? "No Priority", assignees: stringList(r.Assignees ?? ""), tags: stringList(r.Tags ?? ""), list: normalize(r["List Name"]), parent: normalize(r["Parent ID"]) || null, flatParent: null, isEpic: false, start, due, createdAt: created?.instant ?? null, checklists, comments, documents: [...documents.values()], ignoredFiles, warnings, errors };
   });
   const byId = new Map(result.map(r => [r.externalId, r]));
   for (const row of result) {
@@ -193,5 +193,8 @@ export function previewClickUp(text: string, options: DateOptions): ImportedTask
     row.flatParent = current === row ? null : current.externalId;
     if (row.flatParent && row.flatParent !== row.parent) row.warnings.push(`Nested task flattened under ${row.flatParent}; original parent ${row.parent} retained in source notes.`);
   }
+  // A top-level task that other exported tasks point to becomes an Epic, so its children have a parent Epic.
+  const parentIds = new Set(result.map(row => row.parent).filter(Boolean));
+  for (const row of result) row.isEpic = !row.flatParent && parentIds.has(row.externalId);
   return result;
 }

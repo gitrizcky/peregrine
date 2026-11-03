@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
-import { attachments, checklistItems, clickupImportTasks, comments, cycleIssues, cycles, issues, labels, projects, statuses, teamMembers, teams, users, workspaceMembers } from "@peregrine/database/schema";
+import { attachments, checklistItems, clickupImportTasks, comments, cycleIssues, cycles, issues, labels, projects, statuses, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { previewClickUp, MAX_IMPORT_BYTES } from "../import/clickup";
@@ -42,6 +42,11 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
     const pending = parsed.filter(row => !existingMap.has(row.externalId));
     const allStatuses = await tx.select().from(statuses).where(eq(statuses.teamId, team.id));
     const statusRows = allStatuses.filter(s => s.workflowScope === "delivery");
+    // Epics exist only once work classification is active; their statuses come from the fixed epic workflow.
+    const [workspace] = await tx.select({ classificationActivatedAt: workspaces.classificationActivatedAt }).from(workspaces).where(eq(workspaces.id, team.workspaceId));
+    const epicStatuses = allStatuses.filter(s => s.workflowScope === "epic").sort((a, b) => a.position - b.position);
+    const epicStatus = epicStatuses.find(s => s.type === "backlog") ?? epicStatuses[0];
+    const epicsEnabled = !!workspace?.classificationActivatedAt && !!epicStatus;
     const memberRows = await tx.select({ id: users.id }).from(teamMembers).innerJoin(users, eq(users.id, teamMembers.userId)).where(eq(teamMembers.teamId, team.id));
     const memberIds = new Set(memberRows.map(user => user.id));
     const statusIds = new Map<string, string>();
@@ -126,7 +131,8 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const assigneeIds = [...new Set(row.assignees.map(name=>request.assigneeMap[name]).filter((id): id is string => !!id))];
       const description = importedDescriptionHtml(row);
       if (description.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
-      const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, statusId: statusIds.get(row.status)!, priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { recalculate: false, seedChecklist: false });
+      const asEpic = epicsEnabled && row.isEpic;
+      const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, ...(asEpic ? { workType: "epic" as const, statusId: epicStatus!.id } : { statusId: statusIds.get(row.status)! }), priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { recalculate: false, seedChecklist: false });
       created.set(row.externalId, task.id);
       if (row.createdAt) await tx.update(issues).set({ createdAt: new Date(row.createdAt) }).where(eq(issues.id, task.id));
       await tx.insert(clickupImportTasks).values({ teamId: team.id, externalId: row.externalId, issueId: task.id, sourceUrl: row.sourceUrl, importedBy: actor });

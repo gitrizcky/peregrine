@@ -23,6 +23,10 @@ describe("ClickUp parsing", () => {
     expect(rows[1].flatParent).toBe('root');expect(rows[1].parent).toBe('child');expect(rows[1].warnings.join(' ')).toContain('flattened');
     expect(rows[0].flatParent).toBe('root');expect(rows[2].flatParent).toBeNull();
   });
+  it("marks top-level tasks with exported children as epics only", () => {
+    const rows=previewClickUp(csv([task('child','root'),task('grandchild','child'),task('root'),task('solo')]),options);
+    expect(rows.map(r=>[r.externalId,r.isEpic])).toEqual([['child',false],['grandchild',false],['root',true],['solo',false]]);
+  });
   it("promotes missing parents and rejects circular or repeated source IDs", () => {
     const missing=previewClickUp(csv([task('a','missing')]),options)[0];expect(missing.flatParent).toBeNull();expect(missing.warnings.join(' ')).toContain('not in this export');
     expect(previewClickUp(csv([task('a','b'),task('b','a')]),options).every(row=>row.errors.includes('Circular parent relationship.'))).toBe(true);
