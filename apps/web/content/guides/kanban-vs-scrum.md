@@ -2,6 +2,7 @@
 {
   "title": "Kanban vs Scrum: perbedaan dan cara memilih untuk tim kecil",
   "description": "Perbandingan Kanban dan Scrum: ritme kerja, peran, board, metrik, dan perubahan prioritas. Termasuk panduan memilih dan pendekatan Scrumban.",
+  "seoTitle": "Kanban vs Scrum: perbedaan dan cara memilih",
   "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",

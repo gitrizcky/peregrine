@@ -6,11 +6,38 @@ export const contact = "support@rizcky.com";
 export const publicPages: Record<string, string> = { "/": "2026-10-31", "/fitur": "2026-10-31", "/harga": "2026-10-31", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-10-28", "/privasi": "2026-10-28", "/ketentuan": "2026-10-31" };
 export const publicPaths = Object.keys(publicPages);
 type ArticleDates = { published: string; updated: string };
-export function pageMetadata(title: string, description: string, path: string, article?: ArticleDates): Metadata {
+/** `image` replaces the shared social preview with a page-specific 1200x630 image. */
+export function pageMetadata(title: string, description: string, path: string, article?: ArticleDates, image?: { url: string; alt: string }): Metadata {
   const type = article ? { type: "article" as const, publishedTime: article.published, modifiedTime: article.updated } : { type: "website" as const };
   return { title, description, alternates: { canonical: origin + path },
-    openGraph: { title, description, url: origin + path, siteName: "Moovit", locale: "id_ID", ...type, images: [{ url: origin + "/social-preview.png", width: 1200, height: 630, alt: "Moovit — Aplikasi project management untuk tim kecil" }] },
-    twitter: { card: "summary_large_image", title, description, images: [origin + "/social-preview.png"] } };
+    openGraph: { title, description, url: origin + path, siteName: "Moovit", locale: "id_ID", ...type, images: [{ width: 1200, height: 630, ...(image ?? { url: origin + "/social-preview.png", alt: "Moovit — Aplikasi project management untuk tim kecil" }) }] },
+    twitter: { card: "summary_large_image", title, description, images: [image?.url ?? origin + "/social-preview.png"] } };
+}
+/** Schema.org nodes shared by every public page. @ids let page-level JSON-LD reference them. */
+export const organizationId = origin + "/#organization";
+export const websiteId = origin + "/#website";
+export const softwareId = origin + "/#software";
+export const siteGraph = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization", "@id": organizationId, name: "Moovit", alternateName: "PMFlow", url: origin,
+      // Google requires a crawlable raster logo of at least 112x112.
+      logo: { "@type": "ImageObject", url: origin + "/apple-icon.png", width: 180, height: 180 },
+      email: contact, founder: { "@type": "Person", name: owner },
+    },
+    { "@type": "WebSite", "@id": websiteId, name: "Moovit", alternateName: ["moovit.work", "PMFlow"], url: origin, inLanguage: "id", publisher: { "@id": organizationId } },
+  ],
+};
+/** The product entity. `offers` is passed by the page that knows the prices. */
+export function softwareApplication(offers: object) {
+  return {
+    "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": softwareId, name: "Moovit",
+    applicationCategory: "BusinessApplication", applicationSubCategory: "Project management", operatingSystem: "Web browser",
+    inLanguage: "id", url: origin, image: origin + "/social-preview.png",
+    description: "Aplikasi project management untuk tim kecil: task, board Kanban, sprint, project, dan timeline dalam satu workspace.",
+    publisher: { "@id": organizationId }, offers,
+  };
 }
 export function JsonLd({ value }: { value: unknown }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(value).replace(/</g, "\\u003c") }} />;

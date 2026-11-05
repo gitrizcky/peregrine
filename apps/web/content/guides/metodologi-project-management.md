@@ -2,6 +2,7 @@
 {
   "title": "Metodologi project management: waterfall, agile, dan hybrid",
   "description": "Perbandingan metode waterfall, agile, dan hybrid: cara kerja, kelebihan, kekurangan, dan cara memilih metodologi project management untuk tim kecil.",
+  "seoTitle": "Metodologi project management: waterfall vs agile",
   "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",

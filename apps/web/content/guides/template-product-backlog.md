@@ -2,6 +2,8 @@
 {
   "title": "Template product backlog: prioritas, bukti, dan langkah berikutnya",
   "description": "Unduh template product backlog CSV gratis dengan contoh masalah, dampak, prioritas, ketergantungan, dan acceptance criteria. Plus cara mengurutkan dan merapikan backlog.",
+  "seoTitle": "Template product backlog gratis (CSV) dan contohnya",
+  "seoDescription": "Unduh template product backlog CSV gratis berisi masalah, dampak, prioritas, dan acceptance criteria, plus cara mengurutkan backlog.",
   "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",

@@ -2,6 +2,7 @@
 {
   "title": "Cara sprint planning untuk tim kecil: contoh satu minggu",
   "description": "Langkah sprint planning untuk tim kecil: menulis Sprint Goal, menghitung kapasitas, memilih task, dan agenda rapat. Lengkap dengan contoh tim tiga orang.",
+  "seoTitle": "Sprint planning untuk tim kecil, dengan contoh",
   "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",

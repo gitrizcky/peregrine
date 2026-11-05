@@ -2,6 +2,8 @@
 {
   "title": "Scrum ceremonies: sprint planning, daily standup, review, dan retrospective",
   "description": "Panduan lengkap Scrum ceremonies untuk tim kecil: tujuan, peserta, durasi, dan agenda sprint planning, daily standup, sprint review, retrospective, dan backlog refinement.",
+  "seoTitle": "Scrum ceremonies: planning, daily, review, retro",
+  "seoDescription": "Panduan Scrum ceremonies untuk tim kecil: tujuan, peserta, durasi, dan agenda sprint planning, daily standup, sprint review, dan retrospective.",
   "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",

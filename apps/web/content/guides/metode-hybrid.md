@@ -2,6 +2,7 @@
 {
   "title": "Metode hybrid: menggabungkan waterfall dan agile",
   "description": "Cara kerja metode hybrid dalam project management, pola yang umum dipakai, contoh untuk agensi dan project klien, serta tips agar tidak mendapat kekurangan keduanya.",
+  "seoDescription": "Cara kerja metode hybrid dalam project management: pola umum, contoh untuk agensi dan project klien, serta tips menggabungkan waterfall dan agile.",
   "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",

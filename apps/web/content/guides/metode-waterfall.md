@@ -2,6 +2,7 @@
 {
   "title": "Metode waterfall: tahapan, kelebihan, dan kapan cocok dipakai",
   "description": "Penjelasan metode waterfall dalam project management: enam tahapan, kelebihan dan kekurangan, contoh penerapan, serta tips memakainya di tim kecil.",
+  "seoTitle": "Metode waterfall: tahapan, kelebihan, kekurangan",
   "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",

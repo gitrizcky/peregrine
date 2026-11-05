@@ -12,7 +12,11 @@ const nextConfig: NextConfig = {
   turbopack: { root: workspaceRoot },
   // E2E builds use their own directory so they never disturb a running `next dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // AVIF first (smaller screenshots); browsers without support get WebP.
+  images: { formats: ["image/avif", "image/webp"] },
   transpilePackages: ["@peregrine/scheduling", "@peregrine/database", "@peregrine/types"],
+  // The app has three root layouts, so a single app/not-found.tsx cannot cover unmatched URLs.
+  experimental: { globalNotFound: true },
   redirects() {
     return [
       // PMFlow became Moovit (October 2026). Keep the old host attached in Render so every

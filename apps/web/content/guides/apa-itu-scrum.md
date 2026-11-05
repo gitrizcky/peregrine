@@ -2,6 +2,7 @@
 {
   "title": "Apa itu Scrum? Roles, artifacts, dan events untuk pemula",
   "description": "Penjelasan Scrum untuk pemula: tiga peran dalam Scrum Team, tiga artifact, lima event, serta cara menerapkan Scrum di tim kecil tanpa proses berlebihan.",
+  "seoTitle": "Apa itu Scrum? Roles, artifacts, dan events",
   "author": "Tim Moovit",
   "published": "2026-10-23",
   "updated": "2026-10-23",

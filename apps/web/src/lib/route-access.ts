@@ -7,14 +7,33 @@ export const sessionCookieName = "peregrine_session";
  * signed-out visitors are sent to /login. route-access.test.ts checks this against src/app.
  */
 export const nonWorkspaceSegments = new Set([
-  "api",
+  "api", "llms.txt",
   // (marketing)
   "fitur", "harga", "ketentuan", "panduan", "privasi", "template", "tentang",
   // (auth)
   "forgot-password", "invite", "login", "register", "reset-password", "verify-email", "workspaces",
 ]);
 
+/**
+ * Files served at the site root, from public/ or from app metadata routes (robots.ts, sitemap.ts, icon.svg).
+ * route-access.test.ts checks this against both, so a new root file must be listed here.
+ */
+export const rootFiles = new Set([
+  "/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/social-preview.png",
+]);
+
+/**
+ * A single-segment path with a file extension that is not a real root file, such as /random.php.
+ * Workspace slugs never contain a dot, but such a path still reaches the [workspace] route, whose
+ * loading skeleton streams a 200 (a soft 404) before the auth redirect. Nested paths such as
+ * /screenshots/missing.png match no route and already return a real 404.
+ */
+export function isUnknownRootFile(pathname: string) {
+  return /^\/[^/]*\.[^/]+$/.test(pathname) && !rootFiles.has(pathname);
+}
+
 export function isWorkspacePath(pathname: string) {
   const segment = pathname.split("/")[1];
-  return Boolean(segment) && !nonWorkspaceSegments.has(segment);
+  // Workspace slugs are [a-z0-9-]; a dotted segment is a file such as /robots.txt, never a workspace.
+  return Boolean(segment) && !segment.includes(".") && !nonWorkspaceSegments.has(segment);
 }

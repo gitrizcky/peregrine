@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ForgotPasswordForm } from "@/components/auth/password-reset-forms";
 
-export const metadata: Metadata = { title: "Reset your password | Moovit", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Forgot your password | Moovit", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export default function ForgotPasswordPage() {
   return (
