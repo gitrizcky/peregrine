@@ -26,7 +26,7 @@ export default defineConfig({
       // Browser tests must never send real invitation emails.
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
-      NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-MOOVITTEST",
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-KANBANKITATEST",
     },
   },
   projects: [

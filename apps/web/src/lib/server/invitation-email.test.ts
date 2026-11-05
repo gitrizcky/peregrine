@@ -7,8 +7,8 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(
 
 function configure() {
   vi.stubEnv("RESEND_API_KEY", "test-key");
-  vi.stubEnv("EMAIL_FROM", "Moovit <invites@send.rizcky.com>");
-  vi.stubEnv("APP_URL", "https://moovit.work");
+  vi.stubEnv("EMAIL_FROM", "KanbanKita <invites@send.rizcky.com>");
+  vi.stubEnv("APP_URL", "https://kanbankita.my.id");
 }
 
 describe("invitation email", () => {
@@ -28,9 +28,9 @@ describe("invitation email", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(request.headers.Authorization).toBe("Bearer test-key");
     const body = JSON.parse(request.body);
-    expect(body.from).toBe("Moovit <invites@send.rizcky.com>");
+    expect(body.from).toBe("KanbanKita <invites@send.rizcky.com>");
     expect(body.to).toEqual([invitation.email]);
-    expect(body.text).toContain("https://moovit.work/invite?token=test-token");
+    expect(body.text).toContain("https://kanbankita.my.id/invite?token=test-token");
     expect(body.text).toContain("expires in 7 days");
   });
 
@@ -49,7 +49,7 @@ describe("invitation email", () => {
   });
 
   it("requires HTTPS for invitation links in production", () => {
-    configure(); vi.stubEnv("NODE_ENV", "production"); vi.stubEnv("APP_URL", "http://moovit.work");
+    configure(); vi.stubEnv("NODE_ENV", "production"); vi.stubEnv("APP_URL", "http://kanbankita.my.id");
     expect(invitationEmailConfig).toThrow("HTTPS");
   });
 });

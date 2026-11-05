@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, MAYA } from "../env";
+import { markTourCompleted } from "../verification-fixtures";
 import { openView } from "./helpers";
 
 async function invitation(email: string, expired = false, sent = true) {
@@ -25,7 +26,7 @@ test("new invitees create a password and join; the link cannot be reused", async
   const path = await invitation(email);
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   // These invitation tests use fresh accounts; analytics consent must not cover sidebar logout.
-  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
+  await context.addInitScript(() => localStorage.setItem("kanbankita-analytics-consent", "denied"));
   try {
     const page = await context.newPage();
     await page.goto(path);
@@ -33,6 +34,8 @@ test("new invitees create a password and join; the link cannot be reused", async
     await page.getByLabel("Password", { exact: true }).fill("guest-password-123");
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(page).toHaveURL(/\/acme\/team\/.+\/issues/);
+    // The new member would otherwise see the first-login product tour over the settings page below.
+    await markTourCompleted(email);
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Invitation unavailable" })).toBeVisible();
     // Members cannot invite others or grant administrator access.
@@ -54,7 +57,7 @@ test("existing accounts require their current password and keep it after accepti
   const path = await invitation(MAYA.email);
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   // These invitation tests use fresh accounts; analytics consent must not cover sidebar logout.
-  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
+  await context.addInitScript(() => localStorage.setItem("kanbankita-analytics-consent", "denied"));
   try {
     const page = await context.newPage();
     await page.goto(path);
@@ -84,7 +87,7 @@ test("accounts created by the old invite flow can set a password without losing 
     await sql`insert into peregrine.team_members (team_id, user_id, role) values (${invite.team_id}, ${user.id}, 'Admin')`;
     const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   // These invitation tests use fresh accounts; analytics consent must not cover sidebar logout.
-  await context.addInitScript(() => localStorage.setItem("moovit-analytics-consent", "denied"));
+  await context.addInitScript(() => localStorage.setItem("kanbankita-analytics-consent", "denied"));
     try {
       const page = await context.newPage();
       await page.goto(path);

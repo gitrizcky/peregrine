@@ -4,7 +4,7 @@
   "description": "Panduan lengkap Scrum ceremonies untuk tim kecil: tujuan, peserta, durasi, dan agenda sprint planning, daily standup, sprint review, retrospective, dan backlog refinement.",
   "seoTitle": "Scrum ceremonies: planning, daily, review, retro",
   "seoDescription": "Panduan Scrum ceremonies untuk tim kecil: tujuan, peserta, durasi, dan agenda sprint planning, daily standup, sprint review, dan retrospective.",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "scrum ceremonies"
@@ -135,8 +135,8 @@ Simpan perbaikan sebagai task di sprint berikutnya agar tidak terlupa.
 
 Total waktu ceremony untuk sprint dua minggu sekitar 6–7 jam per orang, termasuk sepuluh Daily Scrum. Itu sekitar 8% dari waktu kerja dua minggu, dengan imbalan prioritas yang jelas dan masalah yang terlihat lebih awal.
 
-## Menjalankan ceremonies dengan Moovit
+## Menjalankan ceremonies dengan KanbanKita
 
 Buka Sprints di Sprint Planning untuk membuat sprint dan memilih task. Gunakan Board saat Daily Scrum agar semua melihat status yang sama. Saat refinement, perjelas task di Backlog dengan deskripsi, checklist, dan acceptance criteria, lalu pindahkan ke Ready. Catat hasil retrospective sebagai task di sprint berikutnya.
 
-Unduh [template sprint planning](/panduan/template-sprint-planning) untuk sesi perencanaan pertama, atau [buat akun Moovit](/register) untuk menjalankan sprint bersama tim.
+Unduh [template sprint planning](/panduan/template-sprint-planning) untuk sesi perencanaan pertama, atau [buat akun KanbanKita](/register) untuk menjalankan sprint bersama tim.

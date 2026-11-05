@@ -20,6 +20,17 @@ export async function pendingRegistration(state: "active" | "expired" | "unsent"
   } finally { await sql.end(); }
 }
 
+/**
+ * seed-fixtures.ts marks only the users that exist at seed time as having seen the product tour. A user
+ * created during a test (for example by accepting an invitation) would otherwise get the tour overlay,
+ * which covers the controls the test clicks.
+ */
+export async function markTourCompleted(email: string) {
+  const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+  try { await sql`update peregrine.users set tour_completed_at = now() where email = ${email}`; }
+  finally { await sql.end(); }
+}
+
 /** Verified, empty workspace for UI-state tests; registration/email delivery is tested separately. */
 export async function verifiedEmptyWorkspace() {
   const sql = postgres(E2E_DATABASE_URL, { max: 1 });
@@ -27,8 +38,8 @@ export async function verifiedEmptyWorkspace() {
   const email = `empty-${key}@example.com`;
   try {
     await sql.begin(async tx => {
-      const [user] = await tx`insert into peregrine.users(email,name,password_hash,email_verified_at)
-        select ${email}, 'Empty Tester', password_hash, now() from peregrine.users where email=${MAYA.email} returning id`;
+      const [user] = await tx`insert into peregrine.users(email,name,password_hash,email_verified_at,tour_completed_at)
+        select ${email}, 'Empty Tester', password_hash, now(), now() from peregrine.users where email=${MAYA.email} returning id`;
       const [workspace] = await tx`insert into peregrine.workspaces(name,slug,created_by)
         values('Empty workspace',${"empty-" + key},${user.id}) returning id`;
       await tx`insert into peregrine.workspace_members(workspace_id,user_id,role) values(${workspace.id},${user.id},'Admin')`;

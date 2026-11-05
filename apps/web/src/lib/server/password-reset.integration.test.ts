@@ -45,8 +45,8 @@ describe.skipIf(!testUrl)("password reset with PostgreSQL", () => {
   beforeEach(() => {
     mocks.send.mockReset(); mocks.send.mockResolvedValue(undefined);
     vi.stubEnv("RESEND_API_KEY", "test-key");
-    vi.stubEnv("EMAIL_FROM", "Moovit <invites@moovit.work>");
-    vi.stubEnv("APP_URL", "https://moovit.work");
+    vi.stubEnv("EMAIL_FROM", "KanbanKita <invites@kanbankita.my.id>");
+    vi.stubEnv("APP_URL", "https://kanbankita.my.id");
   });
   afterAll(async () => {
     await closeDb();

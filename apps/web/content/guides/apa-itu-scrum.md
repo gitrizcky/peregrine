@@ -3,7 +3,7 @@
   "title": "Apa itu Scrum? Roles, artifacts, dan events untuk pemula",
   "description": "Penjelasan Scrum untuk pemula: tiga peran dalam Scrum Team, tiga artifact, lima event, serta cara menerapkan Scrum di tim kecil tanpa proses berlebihan.",
   "seoTitle": "Apa itu Scrum? Roles, artifacts, dan events",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "apa itu scrum"
@@ -104,8 +104,8 @@ Pada hari ketujuh, integrasi notifikasi ternyata lebih rumit. Karena Sprint Goal
 - **Retrospective tanpa tindak lanjut.** Pilih satu perbaikan yang konkret, beri pemilik, dan periksa di retrospective berikutnya.
 - **Mengukur tim dari jumlah task.** Ukuran yang lebih berguna adalah apakah Sprint Goal tercapai dan Increment bisa dipakai.
 
-## Menerapkan Scrum di Moovit
+## Menerapkan Scrum di KanbanKita
 
-Di Moovit, buat sprint melalui Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Board menampilkan status task selama sprint, dan Daily Scrum bisa dilakukan sambil melihat board bersama. Product Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
+Di KanbanKita, buat sprint melalui Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Board menampilkan status task selama sprint, dan Daily Scrum bisa dilakukan sambil melihat board bersama. Product Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
 
-Lanjutkan dengan [panduan sprint planning untuk tim kecil](/panduan/sprint-planning-tim-kecil) dan [template sprint planning](/panduan/template-sprint-planning), lalu [buat akun Moovit](/register) untuk memulai sprint pertama.
+Lanjutkan dengan [panduan sprint planning untuk tim kecil](/panduan/sprint-planning-tim-kecil) dan [template sprint planning](/panduan/template-sprint-planning), lalu [buat akun KanbanKita](/register) untuk memulai sprint pertama.

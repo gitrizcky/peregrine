@@ -2,7 +2,7 @@
 {
   "title": "Metode agile: prinsip, framework, dan cara memulainya",
   "description": "Apa itu metode agile, empat nilai Agile Manifesto, framework populer seperti Scrum dan Kanban, serta langkah memulai agile di tim kecil.",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "metode agile"
@@ -113,8 +113,8 @@ Untuk tim kecil, satu atau dua minggu paling umum. Sprint satu minggu memberi um
 
 Bisa, tetapi biasanya dalam bentuk hybrid: scope inti dan tanggal milestone disepakati di kontrak, sementara detail dikerjakan dalam iterasi. Lihat [metode hybrid](/panduan/metode-hybrid).
 
-## Menerapkan agile di Moovit
+## Menerapkan agile di KanbanKita
 
-Moovit menyediakan Sprints untuk iterasi dengan tanggal mulai dan selesai, Board untuk alur kerja, dan Reports untuk melihat flow time serta pekerjaan yang lama tertahan. Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
+KanbanKita menyediakan Sprints untuk iterasi dengan tanggal mulai dan selesai, Board untuk alur kerja, dan Reports untuk melihat flow time serta pekerjaan yang lama tertahan. Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
 
-Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), lalu [buat akun Moovit](/register) untuk menjalankan sprint pertama tim Anda.
+Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), lalu [buat akun KanbanKita](/register) untuk menjalankan sprint pertama tim Anda.

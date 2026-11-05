@@ -32,8 +32,8 @@ services:
       - key: BETTER_AUTH_SECRET
         sync: false
       - key: APP_URL
-        value: https://moovit.work
+        value: https://kanbankita.my.id
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: Moovit <invites@moovit.work>
+        value: KanbanKita <invites@kanbankita.my.id>

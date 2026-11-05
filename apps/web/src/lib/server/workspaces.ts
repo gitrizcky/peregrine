@@ -7,7 +7,7 @@ import type { Transaction } from "./tasks";
 import { defaultLabels, defaultStatuses, slugify } from "./defaults";
 
 /** Cookie holding the slug of the workspace a browser opened last; login reopens it. */
-export const lastWorkspaceCookie = "moovit_workspace";
+export const lastWorkspaceCookie = "kanbankita_workspace";
 
 export const workspaceNameSchema = z.string().trim().min(1).max(80);
 

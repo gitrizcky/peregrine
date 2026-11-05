@@ -4,7 +4,7 @@
   "description": "Unduh template product backlog CSV gratis dengan contoh masalah, dampak, prioritas, ketergantungan, dan acceptance criteria. Plus cara mengurutkan dan merapikan backlog.",
   "seoTitle": "Template product backlog gratis (CSV) dan contohnya",
   "seoDescription": "Unduh template product backlog CSV gratis berisi masalah, dampak, prioritas, dan acceptance criteria, plus cara mengurutkan backlog.",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-22",
   "updated": "2026-10-23",
   "keyword": "template product backlog"
@@ -67,7 +67,7 @@ Untuk pesan tautan kedaluwarsa, penerima harus melihat bahwa undangan tidak dapa
 
 Format lengkap untuk menulis item yang jelas, termasuk user story, ada di [cara menulis task yang jelas](/panduan/menulis-task-yang-jelas).
 
-![Detail task Moovit sebagai tempat kriteria dan konteks pekerjaan](/screenshots/task.png)
+![Detail task KanbanKita sebagai tempat kriteria dan konteks pekerjaan](/screenshots/task.png)
 
 ## Contoh untuk tim non-teknis
 
@@ -121,8 +121,8 @@ Tidak wajib. User story membantu mengingat siapa yang dilayani, tetapi bug, peke
 
 Untuk sprint satu atau dua minggu, refinement 30–60 menit setiap minggu biasanya cukup. Tim Kanban bisa merapikan antrean Ready setiap kali review mingguan.
 
-## Melanjutkan di Moovit
+## Melanjutkan di KanbanKita
 
-Untuk melanjutkan di Moovit, buat task dengan status Backlog, lalu pilih label dan prioritas yang sesuai. Item yang sudah jelas dipindah ke Ready. Template ini bukan format impor otomatis, jadi task perlu dibuat secara manual.
+Untuk melanjutkan di KanbanKita, buat task dengan status Backlog, lalu pilih label dan prioritas yang sesuai. Item yang sudah jelas dipindah ke Ready. Template ini bukan format impor otomatis, jadi task perlu dibuat secara manual.
 
 Lanjutkan ke [template sprint planning](/panduan/template-sprint-planning) ketika task siap dipilih.

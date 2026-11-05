@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { JsonLd, contact, origin, pageMetadata, softwareApplication } from "@/lib/marketing/site";
-export const metadata = pageMetadata("Harga aplikasi project management", "Harga Moovit untuk tim kecil: semua fitur gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 149.000 per bulan, bukan per orang.", "/harga");
+export const metadata = pageMetadata("Harga aplikasi project management", "Harga KanbanKita untuk tim kecil: semua fitur gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 149.000 per bulan, bukan per orang.", "/harga");
 
 const rupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
 // Paid plans are activated by hand for now, so their call to action is an email to support.
@@ -36,7 +36,7 @@ export default function Page() {
     })))} />
     <JsonLd value={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }} />
     <section className="mk-wrap">
-      <p className="mk-eyebrow"><span className="mk-dot" /> Harga Moovit</p>
+      <p className="mk-eyebrow"><span className="mk-dot" /> Harga KanbanKita</p>
       <h1>Semua fitur, <em>gratis sampai 8 orang.</em></h1>
       <p className="mk-lead">Bayar sesuai ukuran tim, bukan per orang. Ketika tim bertambah, admin workspace cukup memilih paket untuk jumlah anggota berikutnya.</p>
       <h2 className="sr-only">Pilihan paket</h2>
@@ -47,7 +47,7 @@ export default function Page() {
           <p className="mk-price"><strong>{rupiah(plan.monthly)}</strong>per bulan</p>
           {plan.monthly ? <p>{rupiah(plan.monthly * 10)} / tahun<br />≈ {rupiah(Math.round(plan.monthly / plan.upTo / 100) * 100)} per orang per bulan untuk {plan.upTo} orang</p> : <p>Untuk tim kecil yang baru mulai.<br />Tanpa kartu kredit.</p>}
           {plan.monthly
-            ? <a className="mk-button secondary" href={`mailto:${contact}?subject=${encodeURIComponent(`Upgrade Moovit - paket ${plan.name}`)}`}>Hubungi kami</a>
+            ? <a className="mk-button secondary" href={`mailto:${contact}?subject=${encodeURIComponent(`Upgrade KanbanKita - paket ${plan.name}`)}`}>Hubungi kami</a>
             : <Link className="mk-button" href="/register">Buat akun ↗</Link>}
         </article>)}
       </div>
@@ -65,7 +65,7 @@ export default function Page() {
         <thead><tr><th scope="col">Aplikasi</th><th scope="col">Harga</th><th scope="col">Tim 15 orang per bulan</th></tr></thead>
         <tbody>
           {comparison.map((row) => <tr key={row.tool}><td>{row.tool}</td><td>{row.price}</td><td>≈ {rupiah(row.total)}</td></tr>)}
-          <tr><td><strong>Moovit Tim</strong></td><td>Per ukuran tim</td><td><strong>{rupiah(149_000)}</strong></td></tr>
+          <tr><td><strong>KanbanKita Tim</strong></td><td>Per ukuran tim</td><td><strong>{rupiah(149_000)}</strong></td></tr>
         </tbody>
       </table></div>
       <p className="mk-caption">Harga Trello dan ClickUp diambil dari halaman harga resmi masing-masing pada 31 Oktober 2026, dengan tagihan tahunan, dan dikonversi dengan kurs {rupiah(usdRate)} per USD. Trello gratis untuk hingga 10 kolaborator per workspace, dan ClickUp punya paket gratis dengan batasan fitur. Harga dapat berubah, jadi periksa situs resminya.</p>

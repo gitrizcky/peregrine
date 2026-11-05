@@ -1,6 +1,6 @@
 # Peregrine — Deployment Guide
 
-Target domain: **moovit.work**
+Target domain: **kanbankita.my.id**
 
 ---
 
@@ -12,7 +12,7 @@ Target domain: **moovit.work**
 4. [Option C — Deploy to Vercel](#4-option-c--deploy-to-vercel)
 5. [Database Setup (shared)](#5-database-setup-shared)
 6. [Run Migrations in Production](#6-run-migrations-in-production)
-7. [Connect Custom Domain moovit.work](#7-connect-custom-domain-moovitwork)
+7. [Connect Custom Domain kanbankita.my.id](#7-connect-custom-domain-kanbankitawork)
 8. [Smoke Test Checklist](#8-smoke-test-checklist)
 9. [Environment Variable Reference](#9-environment-variable-reference)
 10. [Local Development Setup](#10-local-development-setup)
@@ -23,7 +23,7 @@ Target domain: **moovit.work**
 
 - Git repository pushed to GitHub (or GitLab/Bitbucket)
 - A [Render](https://render.com) **or** [Vercel](https://vercel.com) account (free tier works)
-- Access to the DNS settings for `moovit.work` (and `rizcky.com`, which keeps the old `pmflow` record)
+- Access to the DNS settings for `kanbankita.my.id` (and for `moovit.work` and `rizcky.com`, whose old hosts keep redirecting to it)
 - Node.js 18+ installed locally for running migration commands
 
 > **Cost comparison:**
@@ -99,8 +99,8 @@ In your Web Service → **Environment** tab, add:
 |-----|-------|
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | Paste the Neon connection string from step 2.1 |
-| `NEXT_PUBLIC_APP_URL` | `https://moovit.work` |
-| `BETTER_AUTH_URL` | `https://moovit.work` |
+| `NEXT_PUBLIC_APP_URL` | `https://kanbankita.my.id` |
+| `BETTER_AUTH_URL` | `https://kanbankita.my.id` |
 | `BETTER_AUTH_SECRET` | Generate with: `openssl rand -base64 32` |
 
 ### 2.4 Deploy
@@ -140,8 +140,8 @@ Same as Option A step 2.2 — create a Web Service named `pmflow-web`.
 |-----|-------|
 | `NODE_ENV` | `production` |
 | `DATABASE_URL` | Paste the **Internal Database URL** from step 3.1 |
-| `NEXT_PUBLIC_APP_URL` | `https://moovit.work` |
-| `BETTER_AUTH_URL` | `https://moovit.work` |
+| `NEXT_PUBLIC_APP_URL` | `https://kanbankita.my.id` |
+| `BETTER_AUTH_URL` | `https://kanbankita.my.id` |
 | `BETTER_AUTH_SECRET` | Generate with: `openssl rand -base64 32` |
 
 ---
@@ -185,9 +185,9 @@ In Vercel project → **Settings** → **Environment Variables**, add:
 | Key | Value | Environments |
 |-----|-------|--------------|
 | `DATABASE_URL` | Your Neon/Supabase connection string | Production, Preview |
-| `NEXT_PUBLIC_APP_URL` | `https://moovit.work` | Production |
+| `NEXT_PUBLIC_APP_URL` | `https://kanbankita.my.id` | Production |
 | `NEXT_PUBLIC_APP_URL` | `https://<your-preview-url>.vercel.app` | Preview |
-| `BETTER_AUTH_URL` | `https://moovit.work` | Production |
+| `BETTER_AUTH_URL` | `https://kanbankita.my.id` | Production |
 | `BETTER_AUTH_URL` | `https://<your-preview-url>.vercel.app` | Preview |
 | `BETTER_AUTH_SECRET` | Output of `openssl rand -base64 32` | All |
 
@@ -285,37 +285,37 @@ npx drizzle-kit migrate
 
 ---
 
-## 7. Connect Custom Domain moovit.work
+## 7. Connect Custom Domain kanbankita.my.id
 
-The app was previously served at `pmflow.rizcky.com` (as PMFlow). That host must stay attached to the same service: `next.config.ts` permanently redirects every request on `pmflow.rizcky.com` and `www.moovit.work` to the same path on `https://moovit.work`, which moves indexed pages, bookmarks, and old invitation links over to the new domain.
+The app was served at `pmflow.rizcky.com` (as PMFlow), then at `moovit.work` (as Moovit), and is now `kanbankita.my.id` (KanbanKita). Both old hosts must stay attached to the same service: `next.config.ts` permanently redirects every request on `pmflow.rizcky.com`, `moovit.work`, `www.moovit.work`, and `www.kanbankita.my.id` to the same path on `https://kanbankita.my.id` in a single hop, which moves indexed pages, bookmarks, and old invitation links over. Keep `moovit.work` registered and renewed; if it lapses, every invitation link already emailed breaks.
 
 ### 7.1 On Render
 
 1. Render dashboard → your web service → **Settings** → **Custom Domains**
-2. Click **Add Custom Domain** → enter `moovit.work`, then add `www.moovit.work` as well. Keep `pmflow.rizcky.com` in the list.
-3. In the DNS settings for `moovit.work`, add the records Render shows. Typically:
+2. Click **Add Custom Domain** → enter `kanbankita.my.id`, then add `www.kanbankita.my.id` as well. Keep `moovit.work`, `www.moovit.work`, and `pmflow.rizcky.com` in the list.
+3. In the DNS settings for `kanbankita.my.id`, add the records Render shows. Typically:
 
    | Type | Name | Value | TTL |
    |------|------|-------|-----|
    | `ALIAS`/`ANAME` (or the `A` record Render lists) | `@` | `pmflow-web.onrender.com` | 3600 |
    | `CNAME` | `www` | `pmflow-web.onrender.com` | 3600 |
 
-   Leave the existing `pmflow` CNAME in the `rizcky.com` zone untouched.
+   Leave the existing `pmflow` CNAME in the `rizcky.com` zone and the `moovit.work` records untouched. If the `.my.id` registrar's DNS does not support `ALIAS`/`ANAME` at the apex, use the `A` record Render lists instead.
 
-4. Wait for DNS propagation (typically 5–30 minutes) and for Render to show **Certificate issued** for `moovit.work` and `www.moovit.work`
+4. Wait for DNS propagation (typically 5–30 minutes) and for Render to show **Certificate issued** for `kanbankita.my.id` and `www.kanbankita.my.id`
 
 ### 7.2 On Vercel
 
 1. Vercel dashboard → your project → **Settings** → **Domains**
-2. Add `moovit.work` and `www.moovit.work`, and keep `pmflow.rizcky.com`
-3. Add the DNS records Vercel shows for `moovit.work` (an `A` record for `@` and a `CNAME` to `cname.vercel-dns.com` for `www`)
+2. Add `kanbankita.my.id` and `www.kanbankita.my.id`, and keep `moovit.work`, `www.moovit.work`, and `pmflow.rizcky.com`
+3. Add the DNS records Vercel shows for `kanbankita.my.id` (an `A` record for `@` and a `CNAME` to `cname.vercel-dns.com` for `www`)
 4. Wait for DNS propagation — Vercel auto-provisions TLS
 
 ### 7.3 Verify DNS propagation
 
 ```bash
-dig moovit.work +short
-dig www.moovit.work CNAME +short
+dig kanbankita.my.id +short
+dig www.kanbankita.my.id CNAME +short
 # Should return the targets you set
 ```
 
@@ -323,12 +323,12 @@ Or use [dnschecker.org](https://dnschecker.org) to check from multiple regions.
 
 ### 7.4 Update environment variables and deploy
 
-Deploy the Moovit code only after `https://moovit.work` serves the app with a valid certificate; otherwise the redirect from `pmflow.rizcky.com` points at a domain that does not work yet. Then update these in your hosting dashboard:
+Deploy the KanbanKita code only after `https://kanbankita.my.id` serves the app with a valid certificate; otherwise the redirects from `moovit.work` and `pmflow.rizcky.com` point at a domain that does not work yet. Also verify `kanbankita.my.id` as a Resend sending domain first (see `docs/seo/OPERATIONS.md`), or invitation, verification, and reset emails will fail. Then update these in your hosting dashboard:
 
 ```
-NEXT_PUBLIC_APP_URL=https://moovit.work
-BETTER_AUTH_URL=https://moovit.work
-APP_URL=https://moovit.work
+NEXT_PUBLIC_APP_URL=https://kanbankita.my.id
+BETTER_AUTH_URL=https://kanbankita.my.id
+APP_URL=https://kanbankita.my.id
 ```
 
 Then trigger a redeploy (push a commit, or use the "Redeploy" button). `NEXT_PUBLIC_*` values are build-time, so a rebuild is required.
@@ -336,12 +336,12 @@ Then trigger a redeploy (push a commit, or use the "Redeploy" button). `NEXT_PUB
 ### 7.5 Verify the move
 
 ```bash
-curl -sI https://moovit.work/panduan/apa-itu-scrum | grep -i -e '^HTTP' -e '^location'
-# HTTP/2 308, location: https://moovit.work/panduan/apa-itu-scrum
-curl -s https://moovit.work/robots.txt   # Sitemap: https://moovit.work/sitemap.xml
+curl -sI https://kanbankita.my.id/panduan/apa-itu-scrum | grep -i -e '^HTTP' -e '^location'
+# HTTP/2 308, location: https://kanbankita.my.id/panduan/apa-itu-scrum
+curl -s https://kanbankita.my.id/robots.txt   # Sitemap: https://kanbankita.my.id/sitemap.xml
 ```
 
-Signed-in sessions do not carry over between domains; users sign in once on `moovit.work`. See `docs/seo/OPERATIONS.md` for the Search Console change of address.
+Signed-in sessions do not carry over between domains; users sign in once on `kanbankita.my.id`. See `docs/seo/OPERATIONS.md` for the Search Console change of address.
 
 ---
 
@@ -349,7 +349,7 @@ Signed-in sessions do not carry over between domains; users sign in once on `moo
 
 After deployment, verify these in order:
 
-- [ ] `https://moovit.work/login` loads (no 500 error)
+- [ ] `https://kanbankita.my.id/login` loads (no 500 error)
 - [ ] Register a new account → redirects to workspace
 - [ ] Create a team → team appears in sidebar
 - [ ] Create a task → task appears in issue list
@@ -358,7 +358,7 @@ After deployment, verify these in order:
 - [ ] Go to Projects → create a project
 - [ ] Go to Cycles → create a cycle, assign tasks
 - [ ] Go to Settings → team management loads
-- [ ] `https://moovit.work/api/search?q=test` returns JSON (not 500)
+- [ ] `https://kanbankita.my.id/api/search?q=test` returns JSON (not 500)
 - [ ] TLS is valid (padlock icon in browser, no mixed-content warnings)
 
 ---
@@ -368,12 +368,12 @@ After deployment, verify these in order:
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `DATABASE_URL` | ✅ Yes | PostgreSQL connection string. Format: `postgres://user:pass@host:port/dbname` |
-| `NEXT_PUBLIC_APP_URL` | ✅ Yes | Full public URL of the app. Used for redirects and auth callbacks. Example: `https://moovit.work` |
+| `NEXT_PUBLIC_APP_URL` | ✅ Yes | Full public URL of the app. Used for redirects and auth callbacks. Example: `https://kanbankita.my.id` |
 | `BETTER_AUTH_URL` | ✅ Yes | Same as `NEXT_PUBLIC_APP_URL`. Must match the deployed URL exactly. |
 | `BETTER_AUTH_SECRET` | ✅ Yes | Random 32-byte secret for signing session tokens. Generate: `openssl rand -base64 32` |
-| `APP_URL` | For registration and invitations | Public origin used in verification and invitation links: `https://moovit.work`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
+| `APP_URL` | For registration and invitations | Public origin used in verification and invitation links: `https://kanbankita.my.id`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
 | `RESEND_API_KEY` | For registration and invitations | Server-only Resend API key with sending access to the verified sending domain. |
-| `EMAIL_FROM` | For registration and invitations | Sender on the verified domain: `Moovit <invites@moovit.work>`. |
+| `EMAIL_FROM` | For registration and invitations | Sender on the verified domain: `KanbanKita <invites@kanbankita.my.id>`. |
 | `NODE_ENV` | ⬜ Auto-set | Set to `production` by hosting platforms automatically. Affects DB pool size (20 in prod, 10 in dev). |
 
 ### Registration email verification
@@ -386,7 +386,7 @@ Verification links expire after 24 hours. Opening a link displays a confirmation
 
 The resend form requires the account's password. Requests are limited in the database to one attempt per minute and five per hour, including the initial verification email. Failed password checks and delivery attempts consume limits; requests blocked by the minute limit do not consume the hourly allowance. A successful resend replaces previous links; a failed send preserves the previous working link. Check spam folders and Resend logs when delivery is delayed. Provider acceptance does not guarantee inbox delivery.
 
-After deployment, register with a controlled test inbox, confirm the verification email arrives with the correct `https://moovit.work/verify-email` link, and confirm login is blocked until the button is selected. Verify that the link cannot be reused and that a replacement email invalidates an older link. Check an existing account can still log in and accept a team invitation. Automated tests mock delivery or seed tokens and never send real email.
+After deployment, register with a controlled test inbox, confirm the verification email arrives with the correct `https://kanbankita.my.id/verify-email` link, and confirm login is blocked until the button is selected. Verify that the link cannot be reused and that a replacement email invalidates an older link. Check an existing account can still log in and accept a team invitation. Automated tests mock delivery or seed tokens and never send real email.
 
 For database integration tests, point `EMAIL_VERIFICATION_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/email-verification.integration.test.ts`. The role must be able to create databases: tests create and remove their own temporary database, apply the real migrations, and mock email delivery.
 
@@ -406,19 +406,19 @@ For database integration tests, point `MEMBERS_TEST_DATABASE_URL` at a dedicated
 
 ### Multiple workspaces
 
-Anyone signed in can create their own workspace at `/workspaces/new`, reachable from the workspace switcher at the top of the sidebar (**Create workspace**). A new workspace gets the same starter "Engineering" team, workflow, labels, and "Sprint 1" as registration, with the creator as Admin. People who joined only by invitation, or who were removed from every workspace, are sent to that page after login instead of the homepage. The switcher lists every workspace the person belongs to; login reopens the workspace the browser used last (the `moovit_workspace` cookie), falling back to the oldest one. No migration is needed.
+Anyone signed in can create their own workspace at `/workspaces/new`, reachable from the workspace switcher at the top of the sidebar (**Create workspace**). A new workspace gets the same starter "Engineering" team, workflow, labels, and "Sprint 1" as registration, with the creator as Admin. People who joined only by invitation, or who were removed from every workspace, are sent to that page after login instead of the homepage. The switcher lists every workspace the person belongs to; login reopens the workspace the browser used last (the `kanbankita_workspace` cookie), falling back to the oldest one. No migration is needed.
 
 For database integration tests, point `WORKSPACES_TEST_DATABASE_URL` at a dedicated PostgreSQL database whose name contains `test` or `e2e`, then run `npm run test -w @peregrine/web -- src/lib/server/workspaces.integration.test.ts`. Same requirements as the email verification integration tests above.
 
 ### Team invitation email setup
 
-The Resend sending domain is `moovit.work`, the same domain the application is hosted at. Use the sender `Moovit <invites@moovit.work>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
+The Resend sending domain is `kanbankita.my.id`, the same domain the application is hosted at. Use the sender `KanbanKita <invites@kanbankita.my.id>` with a Resend API key that has sending access to this domain. The integration uses Resend's HTTPS API.
 
 In Render, select **pmflow-web → Environment**, add `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` from the table above, and save. Keep the API key in Render's environment settings; do not commit it. Set **Settings → Pre-Deploy Command** to match the build layout: `cd .deploy/web && npm run db:migrate` for the isolated build (as in the blueprint), or `npm run db:migrate` for the original root build. Deploy the updated code to apply migration `0010_team_invitations` and enable the invitation page.
 
 Only team or workspace administrators can send invitations. Click **Invite** in the team's settings and wait for the sent confirmation. Invitees appear in the members list after accepting. Links expire after seven days and can be accepted once. New users create a password; existing users enter their current password. Accounts created by the previous invite implementation without a password can set one through a new invitation. Existing membership roles and passwords are preserved. Re-enter the person's details and invite them again to resend; this creates a new link.
 
-If sending fails, the form shows the error and keeps the entered details. Check Resend's email logs for rejected, bounced, or delivered messages and confirm the API key can send from `moovit.work`. A sent confirmation means Resend accepted the request, not that the recipient's inbox has received it. Browser tests disable real email sending; verify real delivery with a test address after deployment.
+If sending fails, the form shows the error and keeps the entered details. Check Resend's email logs for rejected, bounced, or delivered messages and confirm the API key can send from `kanbankita.my.id`. A sent confirmation means Resend accepted the request, not that the recipient's inbox has received it. Browser tests disable real email sending; verify real delivery with a test address after deployment.
 
 ---
 

@@ -18,7 +18,7 @@ export async function signupAction(formData: FormData) {
     throw error;
   }
   // This marker is consumed only inside the authenticated, verified workspace.
-  if ((await cookies()).get("moovit_analytics")?.value === "granted") (await cookies()).set("moovit_signup", created.user.id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 7 * 86400 });
+  if ((await cookies()).get("kanbankita_analytics")?.value === "granted") (await cookies()).set("kanbankita_signup", created.user.id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 7 * 86400 });
   redirect(created.emailSent ? "/verify-email?sent=1" : "/verify-email?delivery=failed");
 }
 

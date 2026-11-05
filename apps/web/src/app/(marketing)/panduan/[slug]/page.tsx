@@ -7,7 +7,7 @@ export const dynamicParams = false;
 export function generateStaticParams() { return getGuides().map(g=>({slug:g.slug})); }
 export async function generateMetadata({ params }: { params: Promise<{slug:string}> }) {
   const {slug} = await params; const guide = getGuides().find(g=>g.slug===slug); if (!guide) notFound();
-  const meta = pageMetadata(guide.seoTitle ?? guide.title, guide.seoDescription ?? guide.description, `/panduan/${slug}`, guide, { url: `${origin}/panduan/${slug}/opengraph.png`, alt: `Panduan Moovit: ${guide.title}` });
+  const meta = pageMetadata(guide.seoTitle ?? guide.title, guide.seoDescription ?? guide.description, `/panduan/${slug}`, guide, { url: `${origin}/panduan/${slug}/opengraph.png`, alt: `Panduan KanbanKita: ${guide.title}` });
   return { ...meta, title: guideTitle(guide) };
 }
 export default async function Page({ params }: { params: Promise<{slug:string}> }) {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-export const origin = "https://moovit.work";
+export const origin = "https://kanbankita.my.id";
 export const owner = "Rizcky Ramadhan";
 export const contact = "support@rizcky.com";
 /** Last content change of each static public page, for the sitemap. Update the date when a page's copy changes. */
@@ -10,7 +10,7 @@ type ArticleDates = { published: string; updated: string };
 export function pageMetadata(title: string, description: string, path: string, article?: ArticleDates, image?: { url: string; alt: string }): Metadata {
   const type = article ? { type: "article" as const, publishedTime: article.published, modifiedTime: article.updated } : { type: "website" as const };
   return { title, description, alternates: { canonical: origin + path },
-    openGraph: { title, description, url: origin + path, siteName: "Moovit", locale: "id_ID", ...type, images: [{ width: 1200, height: 630, ...(image ?? { url: origin + "/social-preview.png", alt: "Moovit — Aplikasi project management untuk tim kecil" }) }] },
+    openGraph: { title, description, url: origin + path, siteName: "KanbanKita", locale: "id_ID", ...type, images: [{ width: 1200, height: 630, ...(image ?? { url: origin + "/social-preview.png", alt: "KanbanKita — Aplikasi project management untuk tim kecil" }) }] },
     twitter: { card: "summary_large_image", title, description, images: [image?.url ?? origin + "/social-preview.png"] } };
 }
 /** Schema.org nodes shared by every public page. @ids let page-level JSON-LD reference them. */
@@ -21,18 +21,18 @@ export const siteGraph = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization", "@id": organizationId, name: "Moovit", alternateName: "PMFlow", url: origin,
+      "@type": "Organization", "@id": organizationId, name: "KanbanKita", alternateName: ["Moovit", "PMFlow"], url: origin,
       // Google requires a crawlable raster logo of at least 112x112.
       logo: { "@type": "ImageObject", url: origin + "/apple-icon.png", width: 180, height: 180 },
       email: contact, founder: { "@type": "Person", name: owner },
     },
-    { "@type": "WebSite", "@id": websiteId, name: "Moovit", alternateName: ["moovit.work", "PMFlow"], url: origin, inLanguage: "id", publisher: { "@id": organizationId } },
+    { "@type": "WebSite", "@id": websiteId, name: "KanbanKita", alternateName: ["kanbankita.my.id", "Moovit", "PMFlow"], url: origin, inLanguage: "id", publisher: { "@id": organizationId } },
   ],
 };
 /** The product entity. `offers` is passed by the page that knows the prices. */
 export function softwareApplication(offers: object) {
   return {
-    "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": softwareId, name: "Moovit",
+    "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": softwareId, name: "KanbanKita",
     applicationCategory: "BusinessApplication", applicationSubCategory: "Project management", operatingSystem: "Web browser",
     inLanguage: "id", url: origin, image: origin + "/social-preview.png",
     description: "Aplikasi project management untuk tim kecil: task, board Kanban, sprint, project, dan timeline dalam satu workspace.",

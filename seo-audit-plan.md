@@ -1,5 +1,7 @@
 # Moovit (moovit.work): Technical SEO Audit and Action Plan
 
+> **Note (November 2026):** this audit was written against `moovit.work`. The product was renamed KanbanKita and moved to `kanbankita.my.id` afterwards; see `docs/seo/OPERATIONS.md` (“Rebrand and domain move”). Brand and domain names below are kept as audited.
+
 **Audit date:** 5 November 2026
 **Scope:** `apps/web` (Next.js 16.4 App Router, standalone output on Render), plus live production checks against `https://moovit.work`
 **Status:** Plan only. No code has been changed.

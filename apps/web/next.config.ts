@@ -19,12 +19,14 @@ const nextConfig: NextConfig = {
   experimental: { globalNotFound: true },
   redirects() {
     return [
-      // PMFlow became Moovit (October 2026). Keep the old host attached in Render so every
-      // indexed URL, bookmark, and invitation link moves to the same path on the new domain.
-      ...["pmflow.rizcky.com", "www.moovit.work"].map((host) => ({
+      // PMFlow became Moovit (October 2026), and Moovit became KanbanKita (November 2026, to leave the
+      // public-transit app's name). Keep every old host attached in Render so each indexed URL,
+      // bookmark, and invitation link moves to the same path on the current domain in ONE hop; never
+      // point an old host at another old host.
+      ...["pmflow.rizcky.com", "moovit.work", "www.moovit.work", "www.kanbankita.my.id"].map((host) => ({
         source: "/:path*",
         has: [{ type: "host" as const, value: host }],
-        destination: "https://moovit.work/:path*",
+        destination: "https://kanbankita.my.id/:path*",
         permanent: true,
       })),
       { source: "/pricing", destination: "/harga", permanent: true },

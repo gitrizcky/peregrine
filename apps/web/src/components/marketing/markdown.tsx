@@ -19,7 +19,7 @@ export function Markdown({ source }: { source: string }) {
     if (block.startsWith("### ")) return <h3 key={i}>{block.slice(4)}</h3>;
     if (block.startsWith("## ")) return <h2 key={i}>{block.slice(3)}</h2>;
     const image = block.match(/^!\[([^\]]*)\]\((\/screenshots\/[a-z-]+\.png)\)$/);
-    if (image) return <figure key={i}><Image className="mk-image" src={image[2]} alt={image[1]} width={1440} height={960} sizes="(max-width: 800px) 90vw, 780px" /><figcaption className="mk-caption">Screenshot Moovit dengan data demo.</figcaption></figure>;
+    if (image) return <figure key={i}><Image className="mk-image" src={image[2]} alt={image[1]} width={1440} height={960} sizes="(max-width: 800px) 90vw, 780px" /><figcaption className="mk-caption">Screenshot KanbanKita dengan data demo.</figcaption></figure>;
     // Pipe table: header row, separator row, then body rows.
     if (block.startsWith("|")) {
       const [head, , ...rows] = block.split("\n").map(cells);

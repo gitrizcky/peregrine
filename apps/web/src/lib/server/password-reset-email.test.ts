@@ -4,8 +4,8 @@ import { sendPasswordResetEmail } from "./password-reset-email";
 
 beforeEach(() => {
   vi.stubEnv("RESEND_API_KEY", "test-key");
-  vi.stubEnv("EMAIL_FROM", "Moovit <invites@moovit.work>");
-  vi.stubEnv("APP_URL", "https://moovit.work");
+  vi.stubEnv("EMAIL_FROM", "KanbanKita <invites@kanbankita.my.id>");
+  vi.stubEnv("APP_URL", "https://kanbankita.my.id");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -20,8 +20,8 @@ describe("password reset email delivery", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(request.headers.Authorization).toBe("Bearer test-key");
     expect(body.to).toEqual([input.email]);
-    expect(body.from).toBe("Moovit <invites@moovit.work>");
-    expect(body.text).toContain("https://moovit.work/reset-password?token=test-token");
+    expect(body.from).toBe("KanbanKita <invites@kanbankita.my.id>");
+    expect(body.text).toContain("https://kanbankita.my.id/reset-password?token=test-token");
     expect(body.text).toContain("expires in 1 hour");
     expect(request.signal).toBeInstanceOf(AbortSignal);
   });
@@ -31,7 +31,7 @@ describe("password reset email delivery", () => {
     await expect(sendPasswordResetEmail(input)).rejects.toThrow("not configured");
     expect(fetch).not.toHaveBeenCalled();
   });
-  it.each(["http://moovit.work", "https://user:password@moovit.work", "not-a-url"])("rejects unsafe production origins: %s", (url) => {
+  it.each(["http://kanbankita.my.id", "https://user:password@kanbankita.my.id", "not-a-url"])("rejects unsafe production origins: %s", (url) => {
     vi.stubEnv("NODE_ENV", "production"); vi.stubEnv("APP_URL", url);
     expect(() => emailConfig("password-reset")).toThrow("public HTTPS address");
   });

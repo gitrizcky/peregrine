@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ResendVerificationForm, VerifyEmailForm } from "@/components/auth/email-verification-forms";
 import { canVerifyEmail } from "@/lib/server/email-verification";
 
-export const metadata: Metadata = { title: "Verify your email | Moovit", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Verify your email | KanbanKita", referrer: "no-referrer" };
 
 export default async function VerifyEmailPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -14,7 +14,7 @@ export default async function VerifyEmailPage({ searchParams }: {
   return (
     <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
       <section aria-labelledby="verification-title" className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">Moovit</p>
+        <p className="text-sm font-semibold">KanbanKita</p>
         <h1 id="verification-title" className="mt-6 text-2xl font-semibold">
           {valid ? "Verify your email" : hasToken ? "Verification link unavailable" : "Check your email"}
         </h1>

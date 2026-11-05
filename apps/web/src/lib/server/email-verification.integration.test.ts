@@ -57,8 +57,8 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
     mocks.send.mockReset(); mocks.send.mockResolvedValue(undefined);
     mocks.cookie = ""; mocks.set.mockReset();
     vi.stubEnv("RESEND_API_KEY", "test-key");
-    vi.stubEnv("EMAIL_FROM", "Moovit <invites@send.rizcky.com>");
-    vi.stubEnv("APP_URL", "https://moovit.work");
+    vi.stubEnv("EMAIL_FROM", "KanbanKita <invites@send.rizcky.com>");
+    vi.stubEnv("APP_URL", "https://kanbankita.my.id");
   });
   afterAll(async () => {
     await closeDb();

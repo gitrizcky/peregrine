@@ -14,7 +14,7 @@ if (!/test|e2e/i.test(base.pathname))
   throw new Error(
     "Classification verification requires a disposable test/E2E database connection.",
   );
-const databaseName = `moovit_classification_test_${randomUUID().replaceAll("-", "")}`;
+const databaseName = `kanbankita_classification_test_${randomUUID().replaceAll("-", "")}`;
 const admin = postgres(base.toString(), { max: 1, onnotice: () => {} });
 let created = false;
 try {

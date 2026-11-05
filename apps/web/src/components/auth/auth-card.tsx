@@ -25,7 +25,7 @@ export function AuthCard({ mode, error, verified = false, reset = false }: { mod
               <span className="grid size-9 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
                 MV
               </span>
-              <span className="text-[15px] font-semibold tracking-tight">Moovit</span>
+              <span className="text-[15px] font-semibold tracking-tight">KanbanKita</span>
             </div>
 
             <h1 id="auth-title" className="mt-8 text-[1.75rem] font-semibold tracking-tight">
@@ -139,7 +139,7 @@ export function AuthCard({ mode, error, verified = false, reset = false }: { mod
             </form>
 
             <p className="mt-6 border-t border-border/70 pt-5 text-center text-sm text-muted-foreground">
-              {isRegister ? "Already have an account?" : "New to Moovit?"}{" "}
+              {isRegister ? "Already have an account?" : "New to KanbanKita?"}{" "}
               <Link
                 className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
                 href={isRegister ? "/login" : "/register"}

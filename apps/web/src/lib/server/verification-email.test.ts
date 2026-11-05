@@ -4,8 +4,8 @@ import { sendVerificationEmail } from "./verification-email";
 
 beforeEach(() => {
   vi.stubEnv("RESEND_API_KEY", "test-key");
-  vi.stubEnv("EMAIL_FROM", "Moovit <invites@send.rizcky.com>");
-  vi.stubEnv("APP_URL", "https://moovit.work");
+  vi.stubEnv("EMAIL_FROM", "KanbanKita <invites@send.rizcky.com>");
+  vi.stubEnv("APP_URL", "https://kanbankita.my.id");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -20,8 +20,8 @@ describe("verification email delivery", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(request.headers.Authorization).toBe("Bearer test-key");
     expect(body.to).toEqual([input.email]);
-    expect(body.from).toBe("Moovit <invites@send.rizcky.com>");
-    expect(body.text).toContain("https://moovit.work/verify-email?token=test-token");
+    expect(body.from).toBe("KanbanKita <invites@send.rizcky.com>");
+    expect(body.text).toContain("https://kanbankita.my.id/verify-email?token=test-token");
     expect(body.text).toContain("expires in 24 hours");
     expect(body.text).toContain("select Verify email");
     expect(request.signal).toBeInstanceOf(AbortSignal);
@@ -32,7 +32,7 @@ describe("verification email delivery", () => {
     await expect(sendVerificationEmail(input)).rejects.toThrow("not configured");
     expect(fetch).not.toHaveBeenCalled();
   });
-  it.each(["http://moovit.work", "https://user:password@moovit.work", "not-a-url"])("rejects unsafe production origins: %s", (url) => {
+  it.each(["http://kanbankita.my.id", "https://user:password@kanbankita.my.id", "not-a-url"])("rejects unsafe production origins: %s", (url) => {
     vi.stubEnv("NODE_ENV", "production"); vi.stubEnv("APP_URL", url);
     expect(() => emailConfig("verification")).toThrow("public HTTPS address");
   });

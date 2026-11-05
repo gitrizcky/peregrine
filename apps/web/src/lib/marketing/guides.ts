@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 /** `seoTitle` / `seoDescription` override the <title> and meta description only; the page H1 and lead keep `title` / `description`. */
 export type Guide = { slug: string; title: string; description: string; seoTitle?: string; seoDescription?: string; author: string; published: string; updated: string; keyword: string; body: string };
-export const brandSuffix = " | Moovit";
+export const brandSuffix = " | KanbanKita";
 /** Google truncates titles around 60 characters; drop the brand suffix rather than the keyword. */
 export function guideTitle(guide: Guide) {
   const title = guide.seoTitle ?? guide.title;
