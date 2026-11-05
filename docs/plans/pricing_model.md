@@ -1,43 +1,61 @@
-# Moovit pricing: team-size bands (brainstorm + rollout plan)
+# Moovit / KanbanKita pricing: team-size bands and native storage
 
 ## Context
-Moovit has no pricing yet (/fitur and /ketentuan say no paid plans are published). The user wants:
-free for small teams (under 7 people), then the workspace admin pays a fixed amount per team-size
-step as the team grows, priced below popular tools. Market: Indonesian small teams; positioned as a
-simpler, cheaper alternative to ClickUp/Trello (see memory: Indonesian-only marketing site).
+KanbanKita serves Indonesian small teams. Each workspace has one flat price based on its member
+band, rather than a charge for every member. Native cloud uploads for files and images will be
+available alongside SharePoint/OneDrive links on every plan. The storage allowances below account
+for the added infrastructure cost while keeping the paid bands below the per-seat examples.
 
-## What competitors charge (Oct 2026, annual billing, third-party sources)
-| Tool | Free tier | Entry paid tier |
-|---|---|---|
-| Trello | up to 10 collaborators, 10 boards | Standard $5/user/mo |
-| ClickUp | unlimited users, 60 MB storage, feature caps | Unlimited $7/user/mo |
-| Jira | up to 10 users | Standard ~$8–9/user/mo |
-| monday.com / Linear / Asana | limited or none | ~$9 / ~$10 / ~$11 per user/mo |
-| Basecamp | none | $299/mo flat, unlimited users |
+## Pricing benchmark
 
-At roughly Rp 18.200 per USD, Trello Standard costs about Rp 91.000 per person per month, which is
-expensive for Indonesian small teams. That gap is the opening.
+Use the planning exchange rate **USD 1 = Rp 18.067**. For a 15-person team, the annual-billing
+monthly rates shown on the [Trello Standard](https://trello.com/en/pricing) and
+[ClickUp Core](https://clickup.com/pricing) pricing pages give this comparison:
 
-Key insight: **Jira and Trello are free up to 10 people.** The user chose a free limit of 8, so a
-team of 9 or 10 pays Moovit but nothing on Jira or Trello. The first paid band (Rp 149.000) has to
-be cheap enough that the price stops mattering.
+| Product | USD per user/month | 15 users, USD/month | 15 users, IDR/month |
+|---|---:|---:|---:|
+| Trello Standard | $5 | $75 | Rp 1.355.025 |
+| ClickUp Core | $9 | $135 | Rp 2.439.045 |
+| KanbanKita Tim | Flat team price | ≈ $16.55 | Rp 299.000 |
 
-## Decided model (confirmed by the user)
-- **Price per workspace by team-size band**, not per seat. Every feature is in every plan; only team
-  size changes. Marketing message: "Semua fitur, gratis sampai 8 orang."
+The competitor rates assume annual billing, while KanbanKita's row shows its monthly price.
+Trello's free tier supports up to 10 collaborators, so a 9–10 member team can still use it for
+free. The comparison is illustrative; vendor prices and the exchange rate can change.
+
+## Agreed model
+- **Price per workspace by team-size band**, not per seat. The same product features, including
+  native cloud uploads and SharePoint/OneDrive links, are available on every plan. Member and
+  native storage allowances vary by band. Marketing message: "Semua fitur, gratis sampai 8 orang."
 - Prices in **Rupiah**, monthly, with annual billing at 10× the monthly price (2 months free).
-- Bands (≈ Rp 10.000 per person at the top of each band, about 1/9 of Trello Standard):
+- Native storage is a shared allowance per workspace, measured by files currently stored. It is
+  not a monthly upload quota. Linked SharePoint/OneDrive files do not count toward it.
 
-| Plan | Members | Per month | Per year |
-|---|---|---|---|
-| Gratis | 1–8 | Rp 0 | Rp 0 |
-| Tim | 9–15 | Rp 149.000 | Rp 1.490.000 |
-| Tumbuh | 16–30 | Rp 299.000 | Rp 2.990.000 |
-| Skala | 31–50 | Rp 499.000 | Rp 4.990.000 |
-| 50+ | 51–100 | Rp 799.000 | Rp 7.990.000 (more: contact) |
+| Plan | Members | Per month | Per year | Included native storage | IDR/user/month at capacity | USD/user/month at capacity |
+|---|---:|---:|---:|---:|---:|---:|
+| Gratis | 1–8 | Rp 0 | Rp 0 | 1 GB | Rp 0 | $0 |
+| Tim | 9–15 | Rp 299.000 | Rp 2.990.000 | 25 GB | ≈ Rp 19.933 | ≈ $1.10 |
+| Tumbuh | 16–30 | Rp 549.000 | Rp 5.490.000 | 50 GB | Rp 18.300 | ≈ $1.01 |
+| Skala | 31–50 | Rp 849.000 | Rp 8.490.000 | 100 GB | Rp 16.980 | ≈ $0.94 |
+| 50+ | 51–100 | Rp 1.499.000 | Rp 14.990.000 | 200 GB | Rp 14.990 | ≈ $0.83 |
 
-For comparison, Trello Standard for 15 people costs about Rp 1,37 juta per month, versus Rp 149.000
-on Moovit.
+For more than 100 members, contact the team for pricing. Tim's monthly floor is 15 × Rp 18.067 =
+Rp 271.005 for $1/user/month at 15 members. Rp 299.000 clears that floor and is ≈ $16.55 per
+workspace per month. At maximum capacity, the larger bands lower the effective per-user monthly
+price by about 8%, 15%, and 25% relative to Tim, respectively. With annual billing, Tim's
+effective price is Rp 2.990.000 ÷ 12 ÷ 15 ≈ Rp 16.611, or ≈ $0.92/user/month. The $1 minimum
+applies to the monthly price, not the annual effective price.
+
+## Storage add-ons
+
+| Additional shared native storage | Per month | Per year at 10× monthly |
+|---|---:|---:|
+| +10 GB | Rp 29.000 | Rp 290.000 |
+| +50 GB | Rp 99.000 | Rp 990.000 |
+
+Add-ons increase the workspace's native storage allowance without changing its member band.
+When the allowance is full, existing files remain accessible and new native uploads pause until
+space is freed or an add-on is activated. Native upload and quota enforcement are planned features;
+the current application only saves SharePoint/OneDrive document links.
 
 **Rules:**
 - Count active workspace members only. Pending invitations reserve a seat until they expire.
@@ -49,7 +67,7 @@ on Moovit.
 - Encourage annual billing. Indonesian payment gateways charge a flat fee per transaction, which
   takes a bigger share of small monthly payments.
 
-## Rollout (once pricing is confirmed)
+## Rollout
 1. **Seat limit plus manual activation (first).**
    - Add plan columns on `workspaces`: band, seat limit and paid-until date, via a new
      migration in `packages/database/migrations/`.
@@ -63,13 +81,15 @@ on Moovit.
    with a webhook that sets `paid_until`. Check whether recurring charges or invoice reminders fit
    the gateway that's chosen.
 3. **Public pricing.**
-   - Add a /harga page and the ClickUp and Trello "alternatif" pages that were deferred
-     (marketing route group, Indonesian copy).
+   - Update the existing `/harga` page with the agreed prices, exchange rate, native storage
+     allowances, and the planned upload feature. Keep the comparison and metadata in sync.
    - Remove the "belum mempublikasikan paket harga" sentences from /fitur and /ketentuan, and
      update /ketentuan with payment and refund terms.
-
-4. Update the memory note `pmflow-marketing-positioning.md`, which still says pricing is undecided,
-   with the decided bands. Memory can't be written in plan mode, so this happens on approval.
+4. **Native uploads and storage quotas.**
+   - Store files and images in object storage, record their size and owning workspace, and enforce
+     the included allowance plus active add-ons before accepting a new upload.
+   - Show usage and the allowance in workspace settings. Keep existing files accessible when the
+     allowance is full; block only new native uploads until capacity becomes available.
 
 ## Verification (when implemented)
 - Database integration tests:
