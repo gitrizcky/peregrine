@@ -2,6 +2,7 @@
 {
   "title": "Kanban board untuk tim kecil: cara membuat alur kerja yang terlihat",
   "description": "Cara membuat Kanban board untuk tim kecil: memilih status, menetapkan WIP limit, aturan pindah kolom, metrik cycle time, dan contoh alur kerja.",
+  "seoTitle": "Kanban board untuk tim kecil: cara membuatnya",
   "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",

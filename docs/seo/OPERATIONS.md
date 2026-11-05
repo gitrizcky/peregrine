@@ -75,3 +75,9 @@ For developer educators, bootcamps and communities, offer a useful template or l
 ## Sprint terminology
 
 The product uses Sprint/Sprints in navigation, forms, reports, public guides, and new default names. Existing `/cycles` URLs, API keys, database names, and user-supplied planning names remain compatible. This is a terminology change and requires no data migration.
+
+## Retiring or renaming a public URL
+
+Unknown single-segment paths such as `/halaman-lama` are treated as workspace slugs, because slugs are dynamic and the proxy has no database access. A signed-out visitor (or crawler) is sent to `/login` with a 307, so a removed public page never returns 404. When a public URL is retired or renamed, add a permanent entry to `redirects()` in `apps/web/next.config.ts` (and remove the path from `publicPages` in `src/lib/marketing/site.tsx`). Paths with a file extension (`/random.php`) and nested unknown paths (`/fitur/xyz`) already return a real 404.
+
+Root-level files (`public/*` and the robots, sitemap, icon, and llms.txt routes) must be listed in `rootFiles` in `src/lib/route-access.ts`; `route-access.test.ts` fails if the list and the files disagree. `/llms.txt` is generated from `content/guides` and needs no manual edits. Each guide's share image is generated at `/panduan/<slug>/opengraph.png` from its title.

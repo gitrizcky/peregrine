@@ -2,6 +2,8 @@
 {
   "title": "Template sprint planning: unduh CSV dan contoh pengisian",
   "description": "Unduh template sprint planning gratis tanpa registrasi. Isi Sprint Goal, kapasitas, pemilik task, ketergantungan, dan kriteria selesai, lengkap dengan contoh.",
+  "seoTitle": "Template sprint planning gratis (CSV) + contoh",
+  "seoDescription": "Unduh template sprint planning gratis tanpa registrasi. Isi Sprint Goal, kapasitas, pemilik task, dan kriteria selesai, lengkap dengan contoh.",
   "author": "Tim Moovit",
   "published": "2026-10-22",
   "updated": "2026-10-23",

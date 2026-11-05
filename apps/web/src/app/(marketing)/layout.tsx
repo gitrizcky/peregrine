@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteDocument } from "@/components/site-document";
-import { origin } from "@/lib/marketing/site";
+import { JsonLd, origin, siteGraph } from "@/lib/marketing/site";
 import "@/components/marketing/marketing.css";
 export const metadata: Metadata = {
   metadataBase: new URL(origin), title: { default: "Moovit", template: "%s | Moovit" },
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <SiteDocument lang="id"><div className="marketing">
+  return <SiteDocument lang="id"><JsonLd value={siteGraph} /><div className="marketing">
     <a href="#konten" className="skip-link">Langsung ke konten</a>
     <header className="mk-header"><Link className="mk-logo" href="/" aria-label="Moovit beranda"><span>mv</span> Moovit</Link>
       <nav aria-label="Navigasi utama"><Link href="/fitur">Fitur</Link><Link href="/harga">Harga</Link><Link href="/panduan">Panduan</Link><Link href="/template">Template</Link></nav>

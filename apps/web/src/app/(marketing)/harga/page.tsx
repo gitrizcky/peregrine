@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CircleCheck } from "lucide-react";
-import { contact, pageMetadata } from "@/lib/marketing/site";
+import { JsonLd, contact, origin, pageMetadata, softwareApplication } from "@/lib/marketing/site";
 export const metadata = pageMetadata("Harga aplikasi project management", "Harga Moovit untuk tim kecil: semua fitur gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 149.000 per bulan, bukan per orang.", "/harga");
 
 const rupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
@@ -30,14 +30,20 @@ const faq = [
 
 export default function Page() {
   return <>
+    <JsonLd value={softwareApplication(plans.map((plan) => ({
+      "@type": "Offer", name: `Paket ${plan.name} (${plan.members})`, price: plan.monthly, priceCurrency: "IDR", url: origin + "/harga",
+      ...(plan.monthly && { priceSpecification: { "@type": "UnitPriceSpecification", price: plan.monthly, priceCurrency: "IDR", billingDuration: "P1M", unitText: "workspace per bulan" } }),
+    })))} />
+    <JsonLd value={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }} />
     <section className="mk-wrap">
       <p className="mk-eyebrow"><span className="mk-dot" /> Harga Moovit</p>
       <h1>Semua fitur, <em>gratis sampai 8 orang.</em></h1>
       <p className="mk-lead">Bayar sesuai ukuran tim, bukan per orang. Ketika tim bertambah, admin workspace cukup memilih paket untuk jumlah anggota berikutnya.</p>
+      <h2 className="sr-only">Pilihan paket</h2>
       <div className="mk-grid mk-plans">
         {plans.map((plan) => <article className="mk-card" key={plan.name} aria-labelledby={`paket-${plan.upTo}`}>
           <span className="mk-number">{plan.members.toUpperCase()}</span>
-          <h2 id={`paket-${plan.upTo}`} className="mk-plan-name">{plan.name}</h2>
+          <h3 id={`paket-${plan.upTo}`} className="mk-plan-name">{plan.name}</h3>
           <p className="mk-price"><strong>{rupiah(plan.monthly)}</strong>per bulan</p>
           {plan.monthly ? <p>{rupiah(plan.monthly * 10)} / tahun<br />≈ {rupiah(Math.round(plan.monthly / plan.upTo / 100) * 100)} per orang per bulan untuk {plan.upTo} orang</p> : <p>Untuk tim kecil yang baru mulai.<br />Tanpa kartu kredit.</p>}
           {plan.monthly
