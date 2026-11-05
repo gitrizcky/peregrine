@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { buildCrqMessage, defaultBrNumber, whatsappShareUrl, type CrqRequest } from "@/lib/workflow/crq-message";
 
-const brStorageKey = (teamId: string) => `moovit:crq-br-number:${teamId}`;
+const brStorageKey = (teamId: string) => `kanbankita:crq-br-number:${teamId}`;
 
 function initialRequest(issue: Issue): CrqRequest {
   const savedBr = typeof window === "undefined" ? null : window.localStorage.getItem(brStorageKey(issue.teamId));

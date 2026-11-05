@@ -28,7 +28,7 @@ async function waitForServer() {
 async function session(browser: Browser, options: BrowserContextOptions) {
   const context = await browser.newContext(options);
   await context.addInitScript(() => {
-    localStorage.setItem("moovit-analytics-consent", "denied");
+    localStorage.setItem("kanbankita-analytics-consent", "denied");
     // The marketing site is light, so the screenshots use the app's light theme.
     localStorage.setItem("peregrine-theme", "light");
   });

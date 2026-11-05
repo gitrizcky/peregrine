@@ -216,7 +216,7 @@ test("versioned template import previews and applies 200 tasks, and exports the 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export JSON", exact: true }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("moovit-schedule-v1.json");
+  expect(download.suggestedFilename()).toBe("kanbankita-schedule-v1.json");
 });
 
 test("timeline keeps fixed 30-day, 12-week, and 3-month windows for long projects", async ({

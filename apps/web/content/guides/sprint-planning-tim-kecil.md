@@ -3,7 +3,7 @@
   "title": "Cara sprint planning untuk tim kecil: contoh satu minggu",
   "description": "Langkah sprint planning untuk tim kecil: menulis Sprint Goal, menghitung kapasitas, memilih task, dan agenda rapat. Lengkap dengan contoh tim tiga orang.",
   "seoTitle": "Sprint planning untuk tim kecil, dengan contoh",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-22",
   "updated": "2026-10-23",
   "keyword": "cara sprint planning"
@@ -80,11 +80,11 @@ Untuk contoh undangan pengguna, task yang dipilih adalah: pengiriman email undan
 
 Banyak tim Scrum memakai story point, yaitu ukuran relatif untuk kompleksitas dan ketidakpastian. Tim kecil sering lebih mudah memulai dengan perkiraan hari fokus karena langsung terhubung dengan kapasitas. Apa pun pilihannya, gunakan estimasi sebagai alat diskusi, bukan janji. Jika dua orang memberi estimasi sangat berbeda, itu tanda ada pemahaman yang belum sama.
 
-## Langkah 4: jalankan rencana di Moovit
+## Langkah 4: jalankan rencana di KanbanKita
 
-Buka Sprints dan buat sprint dengan tanggal mulai serta selesai. Pilih task yang akan dimasukkan. Di detail task, periksa Sprint untuk memastikan hubungan dengan sprint yang benar. Tujuan dan kapasitas dapat dicatat menggunakan [template sprint planning](/panduan/template-sprint-planning); Moovit tidak otomatis menghitung kapasitas orang dari kalender.
+Buka Sprints dan buat sprint dengan tanggal mulai serta selesai. Pilih task yang akan dimasukkan. Di detail task, periksa Sprint untuk memastikan hubungan dengan sprint yang benar. Tujuan dan kapasitas dapat dicatat menggunakan [template sprint planning](/panduan/template-sprint-planning); KanbanKita tidak otomatis menghitung kapasitas orang dari kalender.
 
-![Tampilan Sprints Moovit untuk meninjau task dalam sprint](/screenshots/cycles.png)
+![Tampilan Sprints KanbanKita untuk meninjau task dalam sprint](/screenshots/cycles.png)
 
 ## Selama sprint: jaga fokus
 
@@ -118,4 +118,4 @@ Itu informasi, bukan kegagalan pribadi. Bahas penyebabnya di retrospective: apak
 
 Boleh jika masih mendukung Sprint Goal dan ada kapasitas. Untuk pekerjaan mendadak yang tidak terkait, diskusikan dengan pemilik prioritas: apa yang dikeluarkan dari sprint untuk memberi ruang?
 
-[Susun product backlog](/panduan/template-product-backlog) sebelum sesi berikutnya. [Buka Moovit](/register) untuk mulai menata task sprint pertama.
+[Susun product backlog](/panduan/template-product-backlog) sebelum sesi berikutnya. [Buka KanbanKita](/register) untuk mulai menata task sprint pertama.

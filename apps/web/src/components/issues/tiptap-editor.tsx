@@ -4,7 +4,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 
-const heightKey = "moovit:description-height";
+const heightKey = "kanbankita:description-height";
 const minHeight = 96;
 
 interface Props {

@@ -3,7 +3,7 @@
   "title": "Metode hybrid: menggabungkan waterfall dan agile",
   "description": "Cara kerja metode hybrid dalam project management, pola yang umum dipakai, contoh untuk agensi dan project klien, serta tips agar tidak mendapat kekurangan keduanya.",
   "seoDescription": "Cara kerja metode hybrid dalam project management: pola umum, contoh untuk agensi dan project klien, serta tips menggabungkan waterfall dan agile.",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "metode hybrid project management"
@@ -106,8 +106,8 @@ Peran formal tidak wajib. Namun, tetap perlu ada orang yang memprioritaskan back
 
 Ukur di dua tingkat: progres milestone untuk klien, dan pencapaian tujuan sprint untuk tim. Jika beberapa sprint berturut-turut tidak mencapai tujuannya, kemungkinan besar milestone berikutnya perlu dibahas ulang.
 
-## Mengelola project hybrid di Moovit
+## Mengelola project hybrid di KanbanKita
 
 Gunakan Projects untuk fase atau milestone dengan tanggal target, dan Sprints untuk iterasi di fase eksekusi. Timeline menampilkan project, sprint, dan task dalam satu jadwal, sehingga mudah melihat apakah sprint masih mendukung milestone berikutnya. Board menunjukkan status pekerjaan sprint saat ini.
 
-Bandingkan ketiga pendekatan di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba Moovit](/register) untuk project klien Anda berikutnya.
+Bandingkan ketiga pendekatan di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba KanbanKita](/register) untuk project klien Anda berikutnya.

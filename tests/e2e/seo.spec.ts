@@ -9,7 +9,7 @@ test("public pages are crawlable, localized, canonical and usable without JavaSc
     const response = await page.goto(path); expect(response?.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang","id");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://moovit.work"+(path === "/" ? "" : path));
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://kanbankita.my.id"+(path === "/" ? "" : path));
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
     const title=await page.title();expect(titles.has(title)).toBe(false);titles.add(title);
   }
@@ -18,9 +18,9 @@ test("public pages are crawlable, localized, canonical and usable without JavaSc
 test("sitemap contains only public pages and downloadable templates require no account", async ({ request }) => {
   const sitemap=await request.get('/sitemap.xml');expect(sitemap.ok()).toBe(true);const xml=await sitemap.text();
   expect(xml).toContain('/panduan/sprint-planning-tim-kecil');
-  expect(xml).toContain('https://moovit.work/harga');
+  expect(xml).toContain('https://kanbankita.my.id/harga');
   for (const privatePath of ['/login','/register','/verify-email','/invite','/acme','/api/']) expect(xml).not.toContain(privatePath);
-  const robots=await request.get('/robots.txt');expect(await robots.text()).toContain('Sitemap: https://moovit.work/sitemap.xml');
+  const robots=await request.get('/robots.txt');expect(await robots.text()).toContain('Sitemap: https://kanbankita.my.id/sitemap.xml');
   for (const file of ['sprint-planning','backlog-produk']) {const response=await request.get(`/downloads/${file}.csv`);expect(response.status()).toBe(200);expect((await response.text()).split('\n').length).toBeGreaterThan(2);}
 });
 test("authentication and private workspace pages are excluded from indexing", async ({ page }) => {
@@ -51,8 +51,8 @@ test("analytics waits for consent and excludes query strings", async ({ page }) 
   await page.goto('/invite?token=secret');
   const privatePayload=await page.evaluate(()=>JSON.stringify((window as Window & {dataLayer?:unknown[]}).dataLayer));
   expect(privatePayload).not.toContain('secret');expect(privatePayload).not.toContain('/invite');
-  await page.evaluate(()=>{ localStorage.setItem('moovit-analytics-consent','denied');window.dispatchEvent(new StorageEvent('storage')); });
-  await expect.poll(()=>page.evaluate(()=>(window as unknown as Record<string,unknown>)['ga-disable-G-MOOVITTEST'])).toBe(true);
+  await page.evaluate(()=>{ localStorage.setItem('kanbankita-analytics-consent','denied');window.dispatchEvent(new StorageEvent('storage')); });
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as Record<string,unknown>)['ga-disable-G-KANBANKITATEST'])).toBe(true);
 });
 test("consented signup and first persisted task emit private-safe milestones once", async ({ page, context, baseURL }) => {
   await page.route('https://www.googletagmanager.com/**',route=>route.fulfill({body:'',contentType:'application/javascript'}));
@@ -60,7 +60,7 @@ test("consented signup and first persisted task emit private-safe milestones onc
   // Email delivery is disabled by the harness. Seed a pending registration and
   // the same consent-based marker set by signupAction, then verify in the browser.
   const user = await pendingRegistration();
-  await context.addCookies([{ name: 'moovit_signup', value: user.id, url: baseURL!, httpOnly: true, sameSite: 'Lax' }]);
+  await context.addCookies([{ name: 'kanbankita_signup', value: user.id, url: baseURL!, httpOnly: true, sameSite: 'Lax' }]);
   const events=()=>page.evaluate(()=>JSON.stringify((window as Window & {dataLayer?:unknown[]}).dataLayer));
   await page.goto(user.path);
   await expect.poll(events).toContain('config');
@@ -98,7 +98,7 @@ test("homepage product explorer switches features by click and keyboard and fits
 });
 test("homepage serves every explorer panel and a branded title in its HTML", async ({ request }) => {
   const html=await (await request.get('/')).text();
-  expect(html).toContain('<title>Moovit — Aplikasi project management untuk tim kecil</title>');
+  expect(html).toContain('<title>KanbanKita — Aplikasi project management untuk tim kecil</title>');
   for (const text of ['Task dengan konteks lengkap','Lihat alur kerja dalam satu board','Pantau project menuju tanggal target','Rencanakan sprint yang fokus','/panduan/template-sprint-planning']) expect(html).toContain(text);
 });
 test("renamed guides redirect permanently and every guide is listed, linked, and dated", async ({ request }) => {
@@ -111,10 +111,10 @@ test("renamed guides redirect permanently and every guide is listed, linked, and
   for (const slug of slugs) {expect(index).toContain(`href="/panduan/${slug}"`);const page=await request.get(`/panduan/${slug}`);expect(page.status()).toBe(200);expect(await page.text()).toContain('Panduan terkait');}
   expect(sitemap.match(/<lastmod>/g)?.length).toBe(slugs.length+8);
 });
-test("old PMFlow domain and www redirect permanently to the same path on moovit.work", async ({ request }) => {
-  for (const host of ['pmflow.rizcky.com','www.moovit.work']) {
+test("old PMFlow and Moovit domains and www redirect permanently, in one hop, to the same path on kanbankita.my.id", async ({ request }) => {
+  for (const host of ['pmflow.rizcky.com','moovit.work','www.moovit.work','www.kanbankita.my.id']) {
     const response=await request.get('/panduan/apa-itu-scrum?ref=x',{headers:{host},maxRedirects:0});
-    expect(response.status()).toBe(308);expect(response.headers().location).toBe('https://moovit.work/panduan/apa-itu-scrum?ref=x');
+    expect(response.status()).toBe(308);expect(response.headers().location).toBe('https://kanbankita.my.id/panduan/apa-itu-scrum?ref=x');
   }
   expect((await request.get('/fitur',{maxRedirects:0})).status()).toBe(200);
 });
@@ -126,7 +126,9 @@ test("pricing lists every plan without JavaScript and /pricing redirects to it",
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/harga");
-  for (const plan of ["Gratis", "Tim", "Tumbuh", "Skala", "50+"]) await expect(page.getByRole("heading", { level: 2, name: plan, exact: true })).toBeVisible();
+  // Plan names are h3s under a visually hidden "Pilihan paket" h2, so the page outline stays h1 > h2 > h3.
+  await expect(page.getByRole("heading", { level: 2, name: "Pilihan paket", exact: true })).toBeAttached();
+  for (const plan of ["Gratis", "Tim", "Tumbuh", "Skala", "50+"]) await expect(page.getByRole("heading", { level: 3, name: plan, exact: true })).toBeVisible();
   await expect(page.getByRole("article", { name: "Tim" })).toContainText("Rp 149.000");
   await expect(page.getByRole("article", { name: "Tim" }).getByRole("link", { name: "Hubungi kami" })).toHaveAttribute("href", /^mailto:support@rizcky\.com\?subject=/);
   await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Harga" })).toHaveAttribute("href", "/harga");

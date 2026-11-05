@@ -29,7 +29,7 @@ test.describe("product tour", () => {
     await page.goto("/acme/my-issues");
     const tour = page.getByRole("dialog", { name: /^Product tour/ });
 
-    await expect(tour).toContainText("Welcome to Moovit");
+    await expect(tour).toContainText("Welcome to KanbanKita");
     await tour.getByRole("button", { name: "Start tour" }).click();
     for (const label of ["My Tasks", "Tasks", "Board", "Sprints", "Projects", "Timeline", "Reports", "Settings"]) {
       await expect(tour).toContainText(label);

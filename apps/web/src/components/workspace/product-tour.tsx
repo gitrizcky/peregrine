@@ -40,7 +40,7 @@ export function ProductTour({ onMobileNavChange, onFinish }: { onMobileNavChange
 
   const steps = useMemo<TourStep[]>(() => {
     const list: TourStep[] = [
-      { id: "welcome", title: "Welcome to Moovit", body: "A 1-minute tour of where things live, then you'll create your first task.", next: "Start tour" },
+      { id: "welcome", title: "Welcome to KanbanKita", body: "A 1-minute tour of where things live, then you'll create your first task.", next: "Start tour" },
       { id: "my-tasks", target: "nav-my-tasks", nav: true, title: "My Tasks", body: "Everything assigned to you, across all teams, in one place." },
     ];
     if (hasTeam) {

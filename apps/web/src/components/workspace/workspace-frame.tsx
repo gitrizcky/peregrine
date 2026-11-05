@@ -63,7 +63,7 @@ export function WorkspaceFrame({
 
   // Login reopens the workspace this browser used last.
   useEffect(() => {
-    document.cookie = `moovit_workspace=${encodeURIComponent(initialData.workspace.slug)}; path=/; max-age=${365 * 86400}; samesite=lax`;
+    document.cookie = `kanbankita_workspace=${encodeURIComponent(initialData.workspace.slug)}; path=/; max-age=${365 * 86400}; samesite=lax`;
   }, [initialData.workspace.slug]);
 
   useEffect(() => {

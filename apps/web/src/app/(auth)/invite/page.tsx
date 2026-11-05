@@ -4,7 +4,7 @@ import { InvitationForm } from "@/components/auth/invitation-form";
 import { getInvitation } from "@/lib/server/invitations";
 
 export const metadata: Metadata = {
-  title: "Accept invitation | Moovit",
+  title: "Accept invitation | KanbanKita",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -18,7 +18,7 @@ export default async function InvitationPage({ searchParams }: {
   return (
     <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
       <section className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">Moovit</p>
+        <p className="text-sm font-semibold">KanbanKita</p>
         <h1 className="mt-6 text-2xl font-semibold">{invitation ? `Join ${invitation.teamName}` : "Invitation unavailable"}</h1>
         {invitation ? (
           <>

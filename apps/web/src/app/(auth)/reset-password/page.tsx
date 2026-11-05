@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ResetPasswordForm } from "@/components/auth/password-reset-forms";
 import { canResetPassword } from "@/lib/server/password-reset";
 
-export const metadata: Metadata = { title: "Reset your password | Moovit", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Reset your password | KanbanKita", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export default async function ResetPasswordPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -13,7 +13,7 @@ export default async function ResetPasswordPage({ searchParams }: {
   return (
     <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
       <section aria-labelledby="reset-password-title" className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">Moovit</p>
+        <p className="text-sm font-semibold">KanbanKita</p>
         <h1 id="reset-password-title" className="mt-6 text-2xl font-semibold">
           {valid ? "Choose a new password" : "Reset link unavailable"}
         </h1>

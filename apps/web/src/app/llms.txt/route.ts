@@ -10,15 +10,15 @@ const pages = [
   ["Harga", "/harga", "Paket berdasarkan jumlah anggota tim, gratis sampai 8 orang"],
   ["Panduan", "/panduan", "Artikel project management, Scrum, Kanban, dan agile"],
   ["Template", "/template", "Template CSV gratis (product backlog dan sprint planning)"],
-  ["Tentang", "/tentang", "Tentang Moovit dan pengelolanya"],
+  ["Tentang", "/tentang", "Tentang KanbanKita dan pengelolanya"],
 ];
 
 export function GET() {
   const guides = getGuideSections().flatMap((section) => section.guides);
   const body = [
-    "# Moovit",
+    "# KanbanKita",
     "",
-    "> Moovit adalah aplikasi project management untuk tim kecil di Indonesia. Kelola task, board Kanban, dan sprint dalam satu workspace, dengan istilah project management yang umum dipakai. Gratis sampai 8 orang. Situs dan aplikasi berbahasa Indonesia. Sebelumnya bernama PMFlow.",
+    "> KanbanKita adalah aplikasi project management untuk tim kecil di Indonesia. Kelola task, board Kanban, dan sprint dalam satu workspace, dengan istilah project management yang umum dipakai. Gratis sampai 8 orang. Situs dan aplikasi berbahasa Indonesia. Sebelumnya bernama Moovit dan PMFlow.",
     "",
     "## Halaman utama",
     "",

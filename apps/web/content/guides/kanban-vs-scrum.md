@@ -3,7 +3,7 @@
   "title": "Kanban vs Scrum: perbedaan dan cara memilih untuk tim kecil",
   "description": "Perbandingan Kanban dan Scrum: ritme kerja, peran, board, metrik, dan perubahan prioritas. Termasuk panduan memilih dan pendekatan Scrumban.",
   "seoTitle": "Kanban vs Scrum: perbedaan dan cara memilih",
-  "author": "Tim Moovit",
+  "author": "Tim KanbanKita",
   "published": "2026-10-23",
   "updated": "2026-10-23",
   "keyword": "kanban vs scrum"
@@ -122,8 +122,8 @@ Kanban tidak mewajibkan event apa pun, tetapi banyak tim tetap melakukan review 
 
 Minimal empat sprint untuk Scrum atau sekitar satu bulan untuk Kanban. Masa awal hampir selalu terasa canggung; yang dinilai adalah apakah prioritas lebih jelas dan masalah terlihat lebih cepat.
 
-## Menerapkan Kanban atau Scrum di Moovit
+## Menerapkan Kanban atau Scrum di KanbanKita
 
-Moovit mendukung keduanya. Untuk Scrum, gunakan Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Untuk Kanban, gunakan Board dengan status yang disesuaikan melalui Settings. WIP limit adalah kesepakatan tim yang dijaga bersama saat melihat board. Reports membantu memantau flow time dan pekerjaan yang lama tertahan.
+KanbanKita mendukung keduanya. Untuk Scrum, gunakan Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Untuk Kanban, gunakan Board dengan status yang disesuaikan melalui Settings. WIP limit adalah kesepakatan tim yang dijaga bersama saat melihat board. Reports membantu memantau flow time dan pekerjaan yang lama tertahan.
 
-Pelajari lebih lanjut di [panduan metode agile](/panduan/metode-agile), atau [buat akun Moovit](/register) dan coba framework pilihan tim Anda.
+Pelajari lebih lanjut di [panduan metode agile](/panduan/metode-agile), atau [buat akun KanbanKita](/register) dan coba framework pilihan tim Anda.

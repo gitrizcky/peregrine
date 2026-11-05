@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { requireUser } from "@/lib/server/auth";
 import { listUserWorkspaces } from "@/lib/server/workspaces";
 
-export const metadata: Metadata = { title: "Create a workspace | Moovit" };
+export const metadata: Metadata = { title: "Create a workspace | KanbanKita" };
 
 export default async function NewWorkspacePage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -18,7 +18,7 @@ export default async function NewWorkspacePage({ searchParams }: {
   return (
     <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
       <section aria-labelledby="new-workspace-title" className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">Moovit</p>
+        <p className="text-sm font-semibold">KanbanKita</p>
         <h1 id="new-workspace-title" className="mt-6 text-2xl font-semibold">
           {current ? "Create a workspace" : "You're not in a workspace yet"}
         </h1>
