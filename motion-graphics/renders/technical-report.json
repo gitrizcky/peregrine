@@ -1,0 +1,17 @@
+{
+  "status": "pass",
+  "video_sha256": "05ca1394fd9971d6bc73e492cec177c73b0eaee1c23378fbfc95182eae8784ad",
+  "metadata": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0,
+    "duration": 30.016,
+    "frames": 900,
+    "codec": "h264",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2"
+  },
+  "errors": [],
+  "black_intervals": [],
+  "duration_tolerance": "1/fps + 0.001 seconds; exact decoded frame count required",
+  "decode_success": true
+}

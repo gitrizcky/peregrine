@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "appRoot": "/home/rframadh/peregrine",
+  "createdAt": "2026-11-06T09:22:42.818Z",
+  "updatedAt": "2026-11-07T04:34:06.122Z",
+  "settings": {
+    "durationSeconds": 30,
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "language": "id",
+    "style": "Premium cinematic SaaS",
+    "format": "mp4/h264",
+    "platforms": [
+      "Instagram Reels",
+      "TikTok",
+      "YouTube Shorts"
+    ]
+  },
+  "phases": {
+    "discovery": {
+      "status": "complete",
+      "attempts": 1,
+      "gate": 1,
+      "startedAt": "2026-11-06T09:22:50.012Z",
+      "completedAt": "2026-11-06T09:22:50.037Z"
+    },
+    "creative": {
+      "status": "complete",
+      "attempts": 1,
+      "gate": 2,
+      "startedAt": "2026-11-06T09:22:59.293Z",
+      "completedAt": "2026-11-06T09:28:57.086Z"
+    },
+    "implementation": {
+      "status": "complete",
+      "attempts": 2,
+      "gate": 3,
+      "startedAt": "2026-11-06T16:01:22.080Z",
+      "completedAt": "2026-11-06T18:48:39.273Z"
+    },
+    "refinement": {
+      "status": "complete",
+      "attempts": 1,
+      "gate": 4,
+      "startedAt": "2026-11-06T18:48:48.552Z",
+      "completedAt": "2026-11-07T02:22:26.342Z"
+    },
+    "rendering": {
+      "status": "complete",
+      "attempts": 1,
+      "gate": 5,
+      "startedAt": "2026-11-07T02:22:33.244Z",
+      "completedAt": "2026-11-07T02:24:49.769Z"
+    },
+    "qa": {
+      "status": "complete",
+      "attempts": 1,
+      "gate": 6,
+      "startedAt": "2026-11-07T02:28:34.702Z",
+      "completedAt": "2026-11-07T04:32:48.303Z"
+    },
+    "delivery": {
+      "status": "complete",
+      "attempts": 1,
+      "gate": 7,
+      "startedAt": "2026-11-07T04:32:49.054Z",
+      "completedAt": "2026-11-07T04:34:06.122Z"
+    }
+  },
+  "failures": [
+    {
+      "at": "2026-11-06T16:03:19.909Z",
+      "phase": "implementation",
+      "gate": 3,
+      "problems": [
+        "remotion still (frame 0) failed: 🧹 Webpack config change detected. Clearing cache... \n\nRendering videos requires glibc 2.35 or higher on your OS. Your system has glibc 2.34.\nError: You passed /home/rframadh/peregrine/motion-graphics/previews/gate3-frame0.png as your entry point, but this file does not contain \"registerRoot\". You should use the file that calls registerRoot() as the entry point. To ignore this error, pass \"ignoreRegisterRootWarning\" to bundle(). This error cannot be ignored on the CLI.\n    at validateEntryPoint (/home/rframadh/peregrine/motion-graphics/src/node_modules/@remotion/bundler/dist/bundle.js:170:15)\n"
+      ]
+    }
+  ]
+}

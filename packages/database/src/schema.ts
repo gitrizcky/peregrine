@@ -240,7 +240,7 @@ export const issues = peregrineSchema.table(
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     searchVector: tsvector("search_vector").generatedAlwaysAs(
-      sql`setweight(to_tsvector('simple', coalesce("identifier", '')), 'A') || setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("description", '')), 'B')`,
+      sql`setweight(to_tsvector('simple', coalesce("identifier", '')), 'A') || setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', regexp_replace(regexp_replace(coalesce("description", ''), '</?(p|br|h[1-3]|strong|em|s|u|code|pre|blockquote|ul|ol|li|hr|a|table|thead|tbody|colgroup|col|tr|th|td|label|input|span|div)([[:space:]/][^>]*)?>', ' ', 'gi'), '&[a-z#0-9]+;', ' ', 'gi')), 'B')`,
     ),
     statusId: uuid("status_id").notNull().references(() => statuses.id),
     priority: priorityEnum("priority").notNull().default("No Priority"),

@@ -1,0 +1,127 @@
+{
+  "fps": 30,
+  "totalFrames": 900,
+  "width": 1080,
+  "height": 1920,
+  "language": "id",
+  "style": "Premium cinematic SaaS",
+  "concept": "Dari chaos ke kolom: the board turns team noise into one visible flow to Done",
+  "beatFrames": 15,
+  "safeArea": { "top": 220, "bottom": 420, "side": 72, "contentBox": { "x": 72, "y": 220, "width": 936, "height": 1280 } },
+  "persistentElements": [
+    { "name": "demo-chip", "text": "Tampilan aplikasi asli · data demo", "frames": [90, 779], "position": { "x": 72, "y": 236 } }
+  ],
+  "scenes": [
+    {
+      "id": 1,
+      "start": 0,
+      "end": 89,
+      "durationFrames": 90,
+      "name": "hook",
+      "problem": "lost visibility, unclear ownership, chaotic priorities, stuck work, status meetings",
+      "assets": ["assets/kanban-board-dark-1920x1080.png"],
+      "text": ["\"Udah sampai mana?\"", "Siapa yang pegang?", "Mana yang duluan?", "Kok nyangkut terus?", "Rapat status... lagi."],
+      "camera": "handheld micro-shake on bubble pops, then fast pull-back",
+      "transitionIn": "none (frame 0 is a fully composed poster frame)",
+      "transitionOut": "chaos-to-columns: bubbles snap into 5 status-colored vertical bars that become S2 board columns (frames 66-89)"
+    },
+    {
+      "id": 2,
+      "start": 90,
+      "end": 209,
+      "durationFrames": 120,
+      "name": "board-reveal",
+      "problem": "lost visibility, unclear ownership, chaotic priorities",
+      "assets": ["assets/kanban-board-light-1920x1080.png"],
+      "text": ["Semua kerjaan, satu board.", "Siapa. Apa. Kapan.", "Sekali lihat."],
+      "camera": "3D tilted board, lateral truck right-to-left across columns, then push-in to card ENG-31",
+      "transitionIn": "status bars from S1 morph into column backgrounds of the tilted board",
+      "transitionOut": "continuous camera: push-in lands on the In Progress + In Review crop used in S3"
+    },
+    {
+      "id": 3,
+      "start": 210,
+      "end": 359,
+      "durationFrames": 150,
+      "name": "drag-card",
+      "problem": "status updates and status meetings",
+      "assets": [
+        "assets/kanban-board-light-1920x1080.png",
+        "assets/kanban-board-dragging-light-1920x1080.png",
+        "assets/kanban-board-after-move-light-1920x1080.png"
+      ],
+      "text": ["Geser kartu.", "Status langsung ter-update.", "Nggak perlu nunggu rapat status."],
+      "camera": "locked 2-column crop with slow 1.00->1.04 drift; micro-follow of the dragged card",
+      "transitionIn": "match-cut continuation of S2 push-in",
+      "transitionOut": "push-in on the In Review column header (count badge 3)"
+    },
+    {
+      "id": 4,
+      "start": 360,
+      "end": 449,
+      "durationFrames": 90,
+      "name": "bottleneck-visible",
+      "problem": "stuck work",
+      "assets": [
+        "assets/kanban-board-after-move-light-1920x1080.png",
+        "assets/workflow-light-1920x1080.png"
+      ],
+      "text": ["Numpuk di review?", "Langsung kelihatan.", "Jumlah kartu per status tampil di board & Workflow."],
+      "camera": "push-in on In Review column, then crane up as the Workflow strip rises",
+      "transitionIn": "continuous push from S3",
+      "transitionOut": "ENG-31 card in the column flips/expands toward camera into the S5 detail panel"
+    },
+    {
+      "id": 5,
+      "start": 450,
+      "end": 569,
+      "durationFrames": 120,
+      "name": "card-detail-ownership",
+      "problem": "unclear ownership, scattered context",
+      "assets": ["assets/issue-detail-light-1920x1080.png"],
+      "text": ["Satu kartu, semua konteks.", "Penanggung jawab", "Prioritas & tenggat", "Blocks / blocked by", "Diskusi pakai @mention"],
+      "camera": "three crops on separate z-planes; slow dolly forward with parallax, slight orbit (rotateY 8deg to -4deg)",
+      "transitionIn": "card-expand from S4 ENG-31",
+      "transitionOut": "the Sprint 1 chip in the detail crop scales up and wipes into the S6 sprint header"
+    },
+    {
+      "id": 6,
+      "start": 570,
+      "end": 689,
+      "durationFrames": 120,
+      "name": "sprint",
+      "problem": "chaotic priorities, no shared timebox",
+      "assets": ["assets/cycles-sprint-light-1920x1080.png"],
+      "text": ["Sprint terencana.", "Progres terlihat.", "Sprint 1 · 6-20 Nov"],
+      "camera": "vertical stack of crops, slow crane down; light glint over the progress bar",
+      "transitionIn": "Sprint 1 chip wipe from S5",
+      "transitionOut": "light dims (light->dark theme shift) while the frame pulls back to the full board"
+    },
+    {
+      "id": 7,
+      "start": 690,
+      "end": 779,
+      "durationFrames": 90,
+      "name": "outcome",
+      "problem": "successful project as objective (no guarantee)",
+      "assets": ["assets/kanban-board-dark-1920x1080.png"],
+      "text": ["Satu board.", "Satu tim.", "Sampai Done."],
+      "camera": "wide hero tilt of the dark board, slow orbit; mint light sweep travels Backlog -> Done",
+      "transitionIn": "theme-dim crossfade from S6",
+      "transitionOut": "Done column glow collapses into the KanbanKita brand mark (three bars)"
+    },
+    {
+      "id": 8,
+      "start": 780,
+      "end": 899,
+      "durationFrames": 120,
+      "name": "cta",
+      "problem": "cost/complexity for agile squads",
+      "assets": ["assets/kanban-board-phone-1080x1920.png"],
+      "text": ["Squad agile Anda siap sprint?", "Mulai gratis di KanbanKita.", "Gratis sampai 8 orang · Tanpa kartu kredit", "Mulai gratis", "kanbankita.my.id"],
+      "camera": "locked hero; phone mockup floats at back depth with slow parallax",
+      "transitionIn": "brand mark resolves from Done glow",
+      "transitionOut": "hold on final CTA frame (frames 870-899 static enough to loop/screenshot)"
+    }
+  ]
+}

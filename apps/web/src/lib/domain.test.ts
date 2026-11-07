@@ -68,6 +68,19 @@ describe("domain helpers", () => {
     expect(filterIssues(issues, { q: ["postgres"], status: ["todo"] }, statuses)).toHaveLength(1);
   });
 
+  it("matches the visible text of an HTML description, not its markup", () => {
+    const rich: Issue[] = [
+      { ...issues[0], description: '<p>Deploy <strong>payments</strong></p><ul data-type="taskList"><li><p>R&amp;D review</p></li></ul>' },
+    ];
+    expect(filterIssues(rich, { q: ["payments"] }, statuses)).toHaveLength(1);
+    expect(filterIssues(rich, { q: ["deploy payments"] }, statuses)).toHaveLength(1);
+    expect(filterIssues(rich, { q: ["r&d"] }, statuses)).toHaveLength(1);
+    // Tag names, attribute names and entity names are not searchable text.
+    for (const q of ["strong", "<p>", "tasklist", "data-type", "amp"]) {
+      expect(filterIssues(rich, { q: [q] }, statuses), q).toHaveLength(0);
+    }
+  });
+
   it("computes project progress from completed status type", () => {
     const project: Project = {
       id: "project",

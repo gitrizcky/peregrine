@@ -53,6 +53,8 @@ export function IssueDetailPanel() {
   const deleteIssueRelation = useWorkspaceStore((state) => state.deleteIssueRelation);
   const addComment = useWorkspaceStore((state) => state.addComment);
   const updateIssue = useWorkspaceStore((state) => state.updateIssue);
+  const descriptionSaveStatus = useWorkspaceStore((state) => state.descriptionSaveStatus);
+  const teams = useWorkspaceStore((state) => state.teams);
   const checklistItems = useWorkspaceStore((state) => state.checklistItems);
   const attachments = useWorkspaceStore((state) => state.attachments);
   const addChecklistItem = useWorkspaceStore((state) => state.addChecklistItem);
@@ -350,6 +352,9 @@ export function IssueDetailPanel() {
                     <TiptapEditor
                       key={issue.id}
                       value={issue?.description ?? ""}
+                      // Archived teams reject every write server-side ("Archived teams cannot be edited."), so do not offer editing.
+                      editable={!teams.find((team) => team.id === issue.teamId)?.archived}
+                      saveStatus={descriptionSaveStatus[issue.id]}
                       onChange={(text) => issue && updateIssue(issue.id, { description: text })}
                     />
                   </section>

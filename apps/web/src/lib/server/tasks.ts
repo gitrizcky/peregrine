@@ -24,6 +24,7 @@ import {
   type TaskPatch,
 } from "@peregrine/types/tasks";
 import { ServiceError } from "./errors";
+import { DESCRIPTION_MAX_LENGTH, sanitizeDescriptionHtml } from "@/lib/rich-text/sanitize";
 import { lockScheduleTeam, recalculateProjects, seedScheduleTask, moveScheduleRows } from "./scheduling";
 import { lockEstimationWorkspace, taskEstimation } from "./estimation";
 import { seedTaskChecklistTx } from "./workflow-templates";
@@ -186,13 +187,20 @@ async function validateReferences(
       "Start date must be on or before due date.",
     );
 }
+/** Descriptions are stored as HTML, so sanitize every write. Sanitizing can grow the text (it adds link attributes), so the cap is re-checked after. */
+function withSanitizedDescription<T extends { description?: string }>(input: T): T {
+  if (input.description === undefined) return input;
+  const description = sanitizeDescriptionHtml(input.description);
+  if (description.length > DESCRIPTION_MAX_LENGTH) throw new ServiceError(400, "DESCRIPTION_TOO_LONG", "Description is too long after formatting. Shorten it and try again.");
+  return { ...input, description };
+}
 export async function createTaskTx(
   tx: Transaction,
   actor: string,
   input: TaskCreate,
   options: { recalculate?: boolean; seedChecklist?: boolean } = {},
 ) {
-  const data = taskCreateSchema.parse(input);
+  const data = withSanitizedDescription(taskCreateSchema.parse(input));
   const accessTeam = await teamAccess(actor, data.teamId, tx);
   await lockEstimationWorkspace(tx, accessTeam.workspaceId);
   await lockScheduleTeam(tx, data.teamId);
@@ -232,7 +240,7 @@ export async function updateTaskTx(
   input: TaskPatch,
   options: { recalculate?: boolean } = {},
 ) {
-  const patch = taskPatchSchema.parse(input);
+  const patch = withSanitizedDescription(taskPatchSchema.parse(input));
   const accessible = await taskAccess(actor, id, tx);
   const [accessTeam] = await tx.select().from(teams).where(eq(teams.id, accessible.teamId));
   await lockEstimationWorkspace(tx, accessTeam.workspaceId);

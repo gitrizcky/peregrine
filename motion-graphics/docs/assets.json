@@ -1,0 +1,171 @@
+{
+  "assets": [
+    {
+      "file": "assets/cycles-sprint-light-1920x1080.png",
+      "description": "Sprints page (UI label 'Sprints'): sprint dates, 25% progress, developer capacity warning, In Sprint / Outside Sprint lists.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "1ec00c23294ab0ffd8db72d6321d6d2ee6c6f3fb09bf5e738f92cf1b9df0b659",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/issue-detail-light-1920x1080.png",
+      "description": "Task detail dialog for ENG-31: status, priority, assignees, project, sprint, labels, dates, story points, description, sub-tasks, relations, checklist, attachments, activity/comments with @mention.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "46cd6e7cbff63e25b9e570c6af066c1fea6145a151110cc6fca6af216bf2f1ec",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/issues-list-light-1920x1080.png",
+      "description": "Tasks list grouped by status with priority, labels, due date, comment count, assignee.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "847b4205e00153ebf8b975348ceeb521b2a554e9f7f5892ed19c12361c638918",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/issues-list-phone-1080x1920.png",
+      "description": "Tasks list, mobile 9:16.",
+      "width": 1080,
+      "height": 1920,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "7e832513d15e13edf87b801a6e9a59c283c296af0e602263108efcbeef21381f",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/kanban-board-after-move-light-1920x1080.png",
+      "description": "Board after dropping ENG-31 into In Review (In Review count 3).",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "4f0d0babf805a0f9d79467fd70ab0619206e805e7a24048403c1bf4a8a018fe3",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/kanban-board-dark-1920x1080.png",
+      "description": "Same board, dark theme.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "a2e90007df987dca008ba62014ee06b5898c7590abbec931238310c088d96d2c",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/kanban-board-dragging-light-1920x1080.png",
+      "description": "Mid-drag: card ENG-31 lifted (DragOverlay) over the In Review column, which is highlighted as drop target. Captured by real pointer drag in throwaway DB.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "f22271fa7cea301bce355de84e08ed3759fc1fc70c642b2bcd4c60bd6a312af8",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/kanban-board-light-1920x1080.png",
+      "description": "Kanban board (Backlog, Ready, In Progress, In Review, Done), cards with ID, assignee avatar, priority, due date, label. Light theme.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "258bf970625e9671238e8aeb85a7dd362ccf88ea7f6a5f7119442bce0499812d",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/kanban-board-phone-1080x1920.png",
+      "description": "Board on a 540x960 @2x mobile viewport (9:16 native); columns scroll horizontally, only Backlog fully visible.",
+      "width": 1080,
+      "height": 1920,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "03691eb9b42b269108ab83ed5346669e78c8f8e7a8104f0c91ad84dc571e20a9",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/kanbankita-board-light.png",
+      "description": "Homepage marketing screenshot of the board (copied from apps/web/public/screenshots/board-light.png), labeled demo data.",
+      "width": 1440,
+      "height": 960,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "8d8ca86f34a7f62ab8667c9426d00c86d2b7a5fbbb155b17a8b8a252fe5ad2d6",
+      "source": "copied from repo public screenshots"
+    },
+    {
+      "file": "assets/projects-light-1920x1080.png",
+      "description": "Projects list for the Engineering team.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "bba920536359b4c939bae4a1f650572567e71a90ed8371df5ff197b65e96221f",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/reports-light-1920x1080.png",
+      "description": "Reports overview: open/in progress/overdue/unassigned tiles, weekly completed bars, filters, partial-history notice.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "983332643340f3820f6c9ba04ffab77ede36fb64b5757afb7d4eb3e1aa8ae52b",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/timeline-light-1920x1080.png",
+      "description": "Timeline view (projects, sprints, tasks on a date axis).",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "ddd1d5852ed69ff0f7957c99e86817cab46068eb21791d177da7aeecbfb0f4e2",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    },
+    {
+      "file": "assets/workflow-light-1920x1080.png",
+      "description": "Workflow diagram of statuses with task counts and transitions.",
+      "width": 1920,
+      "height": 1080,
+      "demo_data": true,
+      "authentic": true,
+      "sha256": "660d81d45399db4922180f9e4c4a9d2e8dfd41a1ef3094b600de095b905f7691",
+      "source": "captured from running app against disposable E2E Postgres with seeded demo data (motion-graphics/tools/capture-kanban.ts)"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "KanbanKita includes project scheduling with a hierarchical WBS, automatic/manual dates, dependencies, working-calendar settings, a Gantt chart, private drafts and explicit Apply.",
+      "source": "docs/SCHEDULING.md; apps/web/src/components/scheduling/project-schedule-editor.tsx; apps/web/src/components/scheduling/project-schedule-gantt.tsx"
+    },
+    {
+      "claim": "The schedule preserves existing task identity and separates private draft edits from shared work until Apply.",
+      "source": "docs/SCHEDULING.md"
+    },
+    {
+      "claim": "Reports include current delivery health, weekly throughput, current project health, workload by assignee and priority, sprint delivery and historical flow measures.",
+      "source": "apps/web/src/app/(workspace)/[workspace]/reports/page.tsx; apps/web/src/lib/server/reports.ts"
+    },
+    {
+      "claim": "Reporting history is recorded transactionally; older periods before tracking began are marked partial rather than backfilled with invented transitions.",
+      "source": "docs/TIMELINE_AND_REPORTS.md"
+    },
+    {
+      "claim": "Timeline presents dated projects, cycles and tasks with week/month/quarter zoom, filters, status and overdue indicators, and an unscheduled section.",
+      "source": "docs/TIMELINE_AND_REPORTS.md; apps/web/src/app/(workspace)/[workspace]/timeline/page.tsx; apps/web/src/components/planning/timeline-view.tsx"
+    },
+    {
+      "claim": "The current consumer-facing product name is KanbanKita, with Indonesian-language marketing for small teams.",
+      "source": "apps/web/src/app/(marketing)/page.tsx; apps/web/src/components/marketing/brand-mark.tsx"
+    }
+  ],
+  "notes": "All UI is authentic app UI with E2E seed demo data (Acme Product, Maya Chen, etc.; fictional, example.com). No production data. App UI text is English; marketing site is Indonesian."
+}

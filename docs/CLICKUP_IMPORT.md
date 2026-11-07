@@ -39,8 +39,17 @@ The supplied sample was parsed locally without importing it: 24 tasks, 2 flatten
 
 ## Description formatting and repair
 
-ClickUp text escapes (`\n`, `\n\n`, double-escaped newlines, and CRLF) become real line breaks; common HTML entities such as `&#x20;` become text. Explicit `-`, `*`, `+`, or `•` bullet markers and numbered lists become editor lists. Imported source text is escaped before producing editor HTML, so source HTML is never executed. The description editor retains HTML list structure when saving edits.
+ClickUp text escapes (`\n`, `\n\n`, double-escaped newlines, and CRLF) become real line breaks; common HTML entities such as `&#x20;` become text. The converter recognizes these markers and turns them into editor formatting:
 
-Some ClickUp CSV exports omit bullet markers entirely. Those lines and their blank spacing are preserved, but the importer cannot reconstruct missing bullets or other formatting absent from the CSV. Keep the original export; Excel changes are unnecessary for newline conversion.
+- `#`, `##`, `###` headings, and a `Label :` line followed by a blank line (becomes a section heading).
+- `-`, `*`, `+`, or `•` bullets and numbered lists.
+- `[ ]` and `[x]` task items (become checkboxes).
+- Fenced ```` ``` ```` code blocks.
+- `**bold**`, `_italic_`, `` `code` `` and `[text](https://…)` links.
+- Bare `https://` URLs (linked; trailing punctuation stays as text).
 
-To repair an earlier import, upload the **same original CSV** into the **same destination team**, select **Repair description formatting on previously imported tasks**, and validate the preview. Confirm using the button showing the number of descriptions to repair. Only descriptions exactly matching the old import output (including the plain-text versions automatically saved by the old editor) are eligible; edited descriptions, deleted tasks, other fields, comments, and checklists remain untouched. A concurrent description edit is protected by a conditional database update. Repeated repair is safe and creates no duplicate tasks. No schema migration is needed for this fix.
+Imported source text is escaped before conversion, and the saved HTML is sanitized on write, so source HTML is never executed. Source notes (ClickUp ID, source link, original parent and assignees) follow a divider as a short list.
+
+Some ClickUp CSV exports omit bullet markers and bold or heading formatting entirely. Those lines are preserved as paragraphs, but the importer cannot reconstruct formatting that is absent from the CSV text. Keep the original export; Excel changes are unnecessary for newline conversion.
+
+To repair an earlier import, upload the **same original CSV** into the **same destination team**, select **Repair description formatting on previously imported tasks**, and validate the preview. Confirm using the button showing the number of descriptions to repair. Only descriptions exactly matching an earlier import output (including the plain-text versions automatically saved by the old editor, and the output of the immediately previous importer version) are eligible; edited descriptions, deleted tasks, other fields, comments, and checklists remain untouched. A concurrent description edit is protected by a conditional database update. Repeated repair is safe and creates no duplicate tasks. No schema migration is needed for this fix.

@@ -244,6 +244,8 @@ Expected output:
 [✓] migrations applied successfully!
 ```
 
+> **Migration `0020_issue_description_search_strip_html`** rebuilds `issues.search_vector`, a stored generated column. That rewrites the `issues` table under an exclusive lock and builds its search index without `CONCURRENTLY`, so task reads and writes wait until it finishes: seconds for thousands of tasks, longer for very large tables. Run it in a quiet window. The app works with either the old or the new search index, so it can be applied before or together with the deploy.
+
 ### 6.2 Verify migrations applied
 
 Connect to your database and check:
