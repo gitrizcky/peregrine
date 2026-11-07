@@ -9,6 +9,7 @@ import {
 import { and, desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/server/auth";
+import { plainTextSnippet } from "@/lib/rich-text/plain-text";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -72,5 +73,9 @@ export async function GET(request: Request) {
     .orderBy(desc(sql<number>`ts_rank_cd(${projects.searchVector}, ${tsQuery})`))
     .limit(10);
 
-  return NextResponse.json({ issues: issueResults, projects: projectResults });
+  // Descriptions are stored as HTML; return a plain-text preview, never the markup.
+  return NextResponse.json({
+    issues: issueResults.map((issue) => ({ ...issue, description: plainTextSnippet(issue.description) })),
+    projects: projectResults,
+  });
 }

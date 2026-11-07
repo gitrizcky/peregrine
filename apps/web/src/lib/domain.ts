@@ -1,4 +1,5 @@
 import { isDeliveryWork } from "@peregrine/types";
+import { cachedPlainText } from "@/lib/rich-text/plain-text";
 import type {
   Comment,
   Issue,
@@ -84,7 +85,8 @@ export function filterIssues(
 
     if (query) {
       const status = statusById.get(issue.statusId)?.name ?? "";
-      const haystack = `${issue.identifier} ${issue.title} ${issue.description} ${status}`.toLowerCase();
+      // Match on the visible text, not the stored HTML markup (so "strong" or "p" do not match tags).
+      const haystack = `${issue.identifier} ${issue.title} ${cachedPlainText(issue.description)} ${status}`.toLowerCase();
 
       if (!haystack.includes(query)) {
         return false;

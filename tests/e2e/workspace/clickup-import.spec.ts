@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { previewClickUp } from "../../../apps/web/src/lib/import/clickup";
 import { importedDescriptionHtml, legacyImportedDescriptionCandidates, legacyImportedDescriptionHtml } from "../../../apps/web/src/lib/import/clickup-content";
+import { sanitizeDescriptionHtml } from "../../../apps/web/src/lib/rich-text/sanitize";
 import { E2E_DATABASE_URL, MAYA } from "../env";
 import { openView, taskRow, uniqueName } from "./helpers";
 function sourceCsv(suffix: string) {
@@ -40,7 +41,9 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
     expect(imported.find(row=>row.external_id===`child-${suffix}`)!.parent_id).toBe(root.id);
     expect(imported.find(row=>row.external_id===`grand-${suffix}`)!.parent_id).toBe(root.id);
     expect(imported.find(row=>row.external_id===`orphan-${suffix}`)!.parent_id).toBeNull();
-    expect(root.description).toContain('<ul><li><p>Specification https://example.sharepoint.com/spec</p></li><li><p>Review payload mapping</p></li></ul>');
+    // Stored HTML is sanitized: the bare URL becomes a link with the forced target and rel, and the source notes follow a rule.
+    expect(root.description).toContain('<ul><li><p>Specification <a href="https://example.sharepoint.com/spec" target="_blank" rel="noopener noreferrer nofollow">https://example.sharepoint.com/spec</a></p></li><li><p>Review payload mapping</p></li></ul>');
+    expect(root.description).toContain(`<hr /><ul><li><p>Imported from ClickUp: root-${suffix}</p></li>`);
     expect(root.description).not.toContain('\\n');
     expect(root.priority).toBe('High');expect(root.assignee_ids).toHaveLength(1);
     expect(new Date(root.due_date).toISOString().slice(0,10)).toBe('2026-05-08');expect(new Date(root.planned_start).toISOString().slice(0,10)).toBe('2026-05-01');
@@ -68,7 +71,7 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   try{
     const tasks=await verifyDb`select i.description,s.external_id from peregrine.issues i join peregrine.clickup_import_tasks s on s.issue_id=i.id where s.team_id=${teamId} and s.external_id like ${'%'+suffix}`;
     expect(tasks).toHaveLength(4);
-    expect(tasks.find(row=>row.external_id===sourceRoot.externalId)!.description).toBe(importedDescriptionHtml(sourceRoot));
+    expect(tasks.find(row=>row.external_id===sourceRoot.externalId)!.description).toBe(sanitizeDescriptionHtml(importedDescriptionHtml(sourceRoot)));
     expect(tasks.find(row=>row.external_id===sourceChild.externalId)!.description).toContain('Manual edit');
   }finally{await verifyDb.end();}
   const descriptionSaves: string[]=[];
@@ -77,7 +80,11 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   const detail=page.getByRole('dialog',{name:`Import root ${suffix}`});
   await expect(detail.getByRole('link',{name:'Specification',exact:true})).toHaveAttribute('href','https://example.sharepoint.com/spec');
   const editor=detail.getByLabel('Task description',{exact:true});
-  await expect(editor.locator('ul > li')).toHaveCount(2);
+  // The first list is the task's own; the import notes add a second list after a divider.
+  const ownList=editor.locator('ul').first().locator(':scope > li');
+  await expect(ownList).toHaveCount(2);
+  await expect(editor.locator('hr')).toHaveCount(1);
+  await expect(editor.getByRole('link',{name:'https://example.sharepoint.com/spec'})).toHaveAttribute('href','https://example.sharepoint.com/spec');
   await expect(editor).not.toContainText('\\n');
   await page.waitForLoadState('networkidle');expect(descriptionSaves).toHaveLength(0);
   await editor.click();await editor.press('Control+End');await editor.press('End');await editor.pressSequentially(' Updated');
@@ -86,7 +93,7 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   const savedDb=postgres(E2E_DATABASE_URL,{max:1});
   try {await expect.poll(async()=>{const [task]=await savedDb`select i.description from peregrine.issues i join peregrine.clickup_import_tasks s on s.issue_id=i.id where s.team_id=${teamId} and s.external_id=${sourceRoot.externalId}`;return task.description;}).toContain('Updated');}finally{await savedDb.end();}
   await page.waitForLoadState('networkidle');await page.reload();await taskRow(page,`Import root ${suffix}`).click();
-  await expect(editor.locator('ul > li')).toHaveCount(2);await expect(editor).toContainText('Updated');
+  await expect(ownList).toHaveCount(2);await expect(editor).toContainText('Updated');
   await page.waitForLoadState('networkidle');expect(descriptionSaves).toHaveLength(1);
   const check=detail.getByRole('checkbox',{name:'Review: Check implementation',exact:true});
   const checklistSaved=page.waitForResponse(response=>response.request().method()==='POST'&&response.url()===page.url());

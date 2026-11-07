@@ -226,6 +226,8 @@ type WorkspaceState = WorkspaceSeed & {
   addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
   deleteAttachment: (attachmentId: string) => void;
   mutationError: string | null;
+  /** Save state of a task's description only; absent means nothing is in flight or the last save succeeded. */
+  descriptionSaveStatus: Record<string, "saving" | "error">;
   notifications: AppNotification[];
   addNotification: (n: Omit<AppNotification, "id" | "read" | "createdAt">) => void;
   markAllNotificationsRead: () => void;
@@ -277,6 +279,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   issueDeliverables: [],
   pendingStatusMove: null,
   mutationError: null,
+  descriptionSaveStatus: {},
   notifications: [],
   hydrateWorkspace: (data, currentUserId) =>
     set((state) => ({
@@ -1076,18 +1079,43 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 }));
 
+// Description saves still in flight per task. Only description saves report a state, so an unrelated
+// field change never shows "Saving…" under Description, and overlapping saves cannot clear it early.
+const descriptionSavesInFlight = new Map<string, number>();
+
 function commitIssuePatch(issueId: string, patch: Partial<Omit<Issue, "identifier">>) {
+  const savesDescription = "description" in patch;
+  if (savesDescription) descriptionSavesInFlight.set(issueId, (descriptionSavesInFlight.get(issueId) ?? 0) + 1);
+  let settled = false;
+  const settle = (failed: boolean) => {
+    if (!savesDescription || settled) return;
+    settled = true;
+    const remaining = (descriptionSavesInFlight.get(issueId) ?? 1) - 1;
+    if (remaining > 0) descriptionSavesInFlight.set(issueId, remaining);
+    else descriptionSavesInFlight.delete(issueId);
+    useWorkspaceStore.setState((state) => {
+      const descriptionSaveStatus = { ...state.descriptionSaveStatus };
+      if (failed) descriptionSaveStatus[issueId] = "error";
+      else if (remaining === 0) delete descriptionSaveStatus[issueId];
+      return { descriptionSaveStatus };
+    });
+  };
   useWorkspaceStore.setState((state) => ({
     issues: state.issues.map((issue) =>
       issue.id === issueId ? { ...issue, ...patch, identifier: issue.identifier } : issue,
     ),
+    ...(savesDescription ? { descriptionSaveStatus: { ...state.descriptionSaveStatus, [issueId]: "saving" as const } } : {}),
   }));
   updateIssueAction(issueId, { ...patch, workType: patch.workType ?? undefined })
     .then(async (persisted) => {
       useWorkspaceStore.setState((state) => ({ issues: state.issues.map((task) => (task.id === issueId ? persisted : task)) }));
+      settle(false);
       if (patch.projectId !== undefined || patch.parentId !== undefined) await refreshClassificationWorkspace();
     })
-    .catch(recoverWorkspace);
+    .catch((error) => {
+      settle(true);
+      return recoverWorkspace(error);
+    });
 }
 
 async function recoverWorkspace(error: unknown) {

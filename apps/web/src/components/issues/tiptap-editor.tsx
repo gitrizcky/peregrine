@@ -1,24 +1,40 @@
 "use client";
 
 import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
+import { DescriptionBubbleMenu } from "./editor-bubble-menu";
+import { editorContentKey, htmlContentKey, htmlForSave } from "./editor-content";
+import { descriptionExtensions } from "./editor-extensions";
+import { LinkField } from "./editor-link-field";
+import { EditorToolbar } from "./editor-toolbar";
 
 const heightKey = "kanbankita:description-height";
 const minHeight = 96;
 
 interface Props {
   value: string;
-  onChange: (text: string) => void;
+  onChange: (html: string) => void;
+  /** Save state of the task this description belongs to, from the workspace store. */
+  saveStatus?: "saving" | "error";
+  /** False for archived teams: the content stays visible and selectable, but cannot be changed. */
+  editable?: boolean;
 }
 
-export default function TiptapEditor({ value, onChange }: Props) {
+export default function TiptapEditor({ value, onChange, saveStatus, editable = true }: Props) {
   const save = useRef(onChange);
   const pending = useRef<string | null>(null);
+  const pendingKey = useRef<string | null>(null);
+  // The document content last loaded from, or sent to, the server (see editor-content.ts).
+  const saved = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const box = useRef<HTMLDivElement>(null);
   // A dragged height applies to every task; null lets the box grow with its content.
   const [height, setHeight] = useState<number | null>(() => Number(window.localStorage.getItem(heightKey)) || null);
+  const [linking, setLinking] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  const [edited, setEdited] = useState(false);
+  // Built once per editor instance so useEditor never sees a new extensions array.
+  const [extensions] = useState(descriptionExtensions);
   useEffect(() => { save.current = onChange; }, [onChange]);
 
   function flush() {
@@ -26,24 +42,47 @@ export default function TiptapEditor({ value, onChange }: Props) {
     timer.current = null;
     if (pending.current !== null) {
       const html = pending.current;
+      saved.current = pendingKey.current;
       pending.current = null;
+      setUnsaved(false);
       save.current(html);
     }
   }
 
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions,
     immediatelyRender: false,
     content: value,
+    editable,
     editorProps: {
       attributes: {
         "aria-label": "Task description",
-        class:
-          "min-h-full px-3 py-2 text-base leading-5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-0 [&_p]:leading-5 outline-none md:text-sm",
+        class: "task-prose min-h-full px-3 py-2 text-base leading-6 outline-none md:text-sm",
+      },
+      handleKeyDown: (view, event) => {
+        if (view.editable && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          // Ctrl/Cmd+K is also the workspace command palette (workspace-frame.tsx listens on window and does not
+          // check defaultPrevented). Inside the description it means "insert link", so keep it from bubbling there.
+          event.stopPropagation();
+          setLinking(true);
+          return true;
+        }
+        return false;
       },
     },
+    onCreate: ({ editor: e }) => {
+      saved.current = editorContentKey(e);
+    },
     onUpdate: ({ editor: e }) => {
-      pending.current = e.getHTML();
+      const key = editorContentKey(e);
+      // The editor adds an empty paragraph after a trailing list, table or code block when it is first used.
+      // That is not an edit, so it must not be saved (it would also look like the user changed the task).
+      if (pending.current === null && key === saved.current) return;
+      pending.current = htmlForSave(e);
+      pendingKey.current = key;
+      setUnsaved(true);
+      setEdited(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(flush, 350);
     },
@@ -52,10 +91,19 @@ export default function TiptapEditor({ value, onChange }: Props) {
 
   useEffect(() => {
     // Incoming server refreshes must not replace an active edit or emit another save.
-    if (editor && !editor.isFocused && pending.current === null && editor.getHTML() !== value) {
+    if (!editor || editor.isFocused || pending.current !== null) return;
+    // Compare content, not HTML text: the server stores sanitized HTML that differs textually from the editor's own,
+    // and replacing identical content would reset the selection (for example while the link field has focus).
+    if (htmlContentKey(editor, value) !== editorContentKey(editor)) {
       editor.commands.setContent(value || "", { emitUpdate: false });
     }
+    saved.current = editorContentKey(editor);
   }, [editor, value]);
+
+  // The team can be archived while the panel is open.
+  useEffect(() => {
+    editor?.setEditable(editable);
+  }, [editor, editable]);
 
   // Save a final edit when closing the panel or switching tasks before the timer fires.
   useEffect(() => () => {
@@ -88,15 +136,43 @@ export default function TiptapEditor({ value, onChange }: Props) {
     handle.addEventListener("pointercancel", stop);
   }
 
+  // Only report what this panel knows: a user edit this session, plus the store's save state.
+  const status = !editable
+    ? "Read-only: this team is archived"
+    : unsaved || saveStatus === "saving"
+    ? "Saving…"
+    : saveStatus === "error"
+      ? "Couldn't save this change"
+      : edited
+        ? "Saved"
+        : null;
+
   return (
-    <div>
+    // data-slash-host is where the slash menu mounts, so the menu stays inside the detail dialog.
+    <div data-slash-host className="relative">
+      {/* Sticky within the description section, on the dialog's own surface colour, so the tools stay reachable while a long description scrolls. */}
+      <div className="sticky top-0 z-10 mb-1 flex items-center gap-2 bg-popover py-1">
+        <EditorToolbar editor={editor} onLink={() => setLinking(true)} disabled={!editable} />
+        {status && (
+          <span role="status" aria-live="polite" className={`shrink-0 text-xs ${editable && saveStatus === "error" && !unsaved ? "text-destructive" : "text-muted-foreground"}`}>
+            {status}
+          </span>
+        )}
+      </div>
+      {linking && editable && editor && (
+        <div className="mb-1 rounded-lg border border-input bg-card">
+          <LinkField editor={editor} onDone={() => { setLinking(false); editor.commands.focus(); }} />
+        </div>
+      )}
       <div
         ref={box}
         style={height ? { height } : undefined}
-        className="min-h-24 overflow-y-auto overscroll-contain rounded-lg border border-input bg-card transition-colors duration-150 hover:border-muted-foreground/40 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 [&>div]:h-full"
+        // No overscroll containment: a wheel over the box must reach the panel once the box has nothing (more) to scroll.
+        className="min-h-24 overflow-y-auto rounded-lg border border-input bg-card transition-colors duration-150 hover:border-muted-foreground/40 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 [&>div]:h-full"
       >
         <EditorContent editor={editor} />
       </div>
+      {editor && editable && <DescriptionBubbleMenu editor={editor} onLink={() => setLinking(true)} />}
       <div
         role="separator"
         aria-orientation="horizontal"

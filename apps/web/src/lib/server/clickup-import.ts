@@ -7,6 +7,7 @@ import { previewClickUp, MAX_IMPORT_BYTES } from "../import/clickup";
 import { importedDescriptionHtml, legacyImportedDescriptionCandidates } from "../import/clickup-content";
 import { recalculateProjects } from "./scheduling";
 import { createTaskTx, type Transaction } from "./tasks";
+import { sanitizeDescriptionHtml } from "@/lib/rich-text/sanitize";
 import { lockEstimationWorkspace } from "./estimation";
 export class ImportError extends Error {}
 export const importRequest = z.object({
@@ -76,6 +77,12 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const [sprint] = await tx.select().from(cycles).where(and(eq(cycles.id, request.sprintId), eq(cycles.teamId, team.id)));
       if (!sprint) throw new ImportError("Selected sprint does not belong to this team.");
     }
+    // The stored form is the sanitized one, and sanitizing lengthens the HTML (it adds link attributes).
+    // Check the cap on that form, before the dry-run return, so preview and commit fail the same way.
+    const descriptions = new Map(pending.map(row => [row.externalId, sanitizeDescriptionHtml(importedDescriptionHtml(row))]));
+    for (const row of pending) {
+      if (descriptions.get(row.externalId)!.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
+    }
     const repairs: { id: string; before: string; after: string }[] = [];
     if (request.repairDescriptions) {
       const imported = await tx.select({ id: issues.id, description: issues.description }).from(issues).where(eq(issues.teamId, team.id));
@@ -84,7 +91,8 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
         const id = existingMap.get(row.externalId);
         const task = id ? byId.get(id) : undefined;
         const before = task?.description ?? "";
-        const after = importedDescriptionHtml(row);
+        // Repairs write directly, not through createTaskTx, so sanitize here too.
+        const after = sanitizeDescriptionHtml(importedDescriptionHtml(row));
         if (task && legacyImportedDescriptionCandidates(row).includes(before) && before !== after) {
           if (after.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
           repairs.push({ id: task.id, before, after });
@@ -129,8 +137,7 @@ export async function importClickUp(actor: string, input: unknown, dryRun: boole
       const parentId = row.flatParent ? created.get(row.flatParent) : null;
       if (row.flatParent && !parentId) throw new ImportError(`Parent ${row.flatParent} was imported previously and deleted. Restore it or remove the parent reference in the CSV.`);
       const assigneeIds = [...new Set(row.assignees.map(name=>request.assigneeMap[name]).filter((id): id is string => !!id))];
-      const description = importedDescriptionHtml(row);
-      if (description.length > 50000) throw new ImportError(`Description for ${row.externalId} is too long after safe conversion.`);
+      const description = descriptions.get(row.externalId)!;
       const asEpic = epicsEnabled && row.isEpic;
       const task = await createTaskTx(tx, actor, { teamId: team.id, title: row.title, description, ...(asEpic ? { workType: "epic" as const, statusId: epicStatus!.id } : { statusId: statusIds.get(row.status)! }), priority: row.priority, projectId: request.projectId === "lists" ? projectIds.get(row.list.toLowerCase()) ?? null : request.projectId || null, parentId: parentId ?? null, assigneeIds, labelIds: row.tags.map(name=>labelIds.get(name.toLowerCase())!), plannedStart: row.start, dueDate: row.due }, { recalculate: false, seedChecklist: false });
       created.set(row.externalId, task.id);
