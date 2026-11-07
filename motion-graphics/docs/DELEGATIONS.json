@@ -1,0 +1,76 @@
+{
+  "routing": "unverified; this interface did not expose named custom-agent selection or execution metadata. Agents use role instructions from ~/.codex/agents, with requested model preferences explicitly supplied only where the spawn call accepted them.",
+  "delegations": [
+    {
+      "agent_id": "/root/product_researcher",
+      "role": "product-researcher",
+      "requested_model": "inherited (unverified)",
+      "requested_effort": "inherited (unverified)",
+      "selection": "native generic subagent with explicit product-researcher role instructions; actual generic subagent executed",
+      "status": "complete",
+      "outputs": [
+        "docs/PRODUCT_ANALYSIS.md",
+        "docs/UI_ASSET_MANIFEST.md",
+        "docs/assets.json",
+        "assets/kanbankita-board-light.png"
+      ],
+      "notes": "Verified source-backed feature claims; authenticated Schedule and Reports screenshots unavailable."
+    },
+    {
+      "agent_id": "/root/creative_director",
+      "role": "creative-director",
+      "selection": "native generic subagent with explicit creative-director role instructions; interrupted before producing artifacts. The orchestrator completed the creative phase and storyboard validation.",
+      "status": "interrupted_no_deliverables",
+      "outputs": [
+        "docs/CREATIVE_DIRECTION.md",
+        "docs/STORYBOARD.md",
+        "docs/COPYWRITING.md",
+        "docs/ANIMATION_SPEC.md",
+        "docs/storyboard.json"
+      ]
+    },
+    {
+      "agent_id": "/root/remotion_engineer",
+      "role": "remotion-engineer",
+      "requested_model": "gpt-6.1-sol",
+      "requested_effort": "medium",
+      "selection": "native generic subagent with explicit remotion-engineer role instructions; actual generic subagent executed",
+      "status": "complete",
+      "outputs": [
+        "project/src/**",
+        "project/public/**",
+        "docs/BUILD_REPORT.json"
+      ]
+    },
+    {
+      "agent_id": "/root/motion_specialist",
+      "role": "motion-specialist",
+      "requested_model": "gpt-6.1-sol",
+      "requested_effort": "high",
+      "selection": "native generic subagent with explicit motion-specialist role instructions; actual generic subagent executed",
+      "status": "complete",
+      "outputs": [
+        "project/src/index.tsx",
+        "project/public/score.wav",
+        "project/scripts/synthesize_score.py",
+        "docs/MOTION_REFINEMENT.md",
+        "docs/BUILD_REPORT.json"
+      ],
+      "notes": "Added deterministic original score, attached audio, refined demo disclosure, and refreshed build evidence. Actual runtime model routing remains unverified."
+    },
+    {
+      "agent_id": "/root/visual_qa",
+      "role": "visual-qa",
+      "requested_model": "gpt-6.1-sol",
+      "requested_effort": "high",
+      "selection": "native generic subagent with explicit visual-qa role instructions; actual generic subagent executed",
+      "status": "complete",
+      "outputs": [
+        "docs/VISUAL_QA_REPORT.md",
+        "docs/visual-qa.json",
+        "frames/manifest.json"
+      ],
+      "notes": "Inspected all 48 rendered samples and seven full-resolution spots; video and frame hashes match. No critical or major findings. Runtime model routing remains unverified."
+    }
+  ]
+}

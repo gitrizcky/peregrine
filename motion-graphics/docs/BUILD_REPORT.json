@@ -1,0 +1,49 @@
+{
+  "status": "pass",
+  "command": "node project/node_modules/typescript/bin/tsc --noEmit -p project/tsconfig.json",
+  "exit_code": 0,
+  "source_sha256": {
+    "project/src/index.tsx": "9d7cf89fd191ea8ff8c7296469c74c110b3542edf2d481efd03ceb76ccc85a1f"
+  },
+  "preview": {
+    "path": "renders/preview.mp4",
+    "sha256": "b2d54e4644c4d98e797db7b4b33a9ff4c5a8fc2a1dd47a2fa5d99637d33fbb0a",
+    "resolution": "540x960",
+    "duration_frames": 900,
+    "fps": 30,
+    "render_command": "python3 ~/.agents/skills/produce-motion-video/scripts/media.py render --root /home/rframadh/peregrine/motion-graphics --preview",
+    "exit_code": 0,
+    "runtime": "host runtime with approved escalation; sandbox glibc/browser-download limitation",
+    "matches_current_source": false,
+    "notes": "Implementation preview predates soundtrack/disclosure refinement. Final render and current rendered-frame QA are pending with orchestrator."
+  },
+  "configuration": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "frames": 900,
+    "composition": "Promo"
+  },
+  "assets": [
+    "project/public/kanbankita-board-light.png",
+    "project/public/geist-latin.woff2",
+    "project/public/score.wav"
+  ],
+  "notes": [
+    "Source application unchanged.",
+    "Schedule/Reports are disclosed illustrative UI with demo data, with no numeric KPI claims.",
+    "Role executed through native generic subagent with role instructions; named-agent selection and actual model routing unverified.",
+    "Refinement adds a deterministic original 30-second stereo score through Remotion Audio, plus larger illustrative-UI disclosure; final current-source render is pending."
+  ],
+  "compiled_at": "2026-11-06T02:41:56.060855+00:00",
+  "score": {
+    "path": "project/public/score.wav",
+    "sha256": "bf0f300178a73c08ba8308f94529820c51b4e46c8a48dbe68df4a32cd46736d9",
+    "sample_rate": 44100,
+    "channels": 2,
+    "duration_seconds": 30.0,
+    "source_script": "project/scripts/synthesize_score.py",
+    "provenance": "Original deterministic stdlib synthesis, no external recording",
+    "composition_volume": "fade in frames 0\u201318; 0.7 gain; fade out frames 870\u2013899"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "repository": "/home/rframadh/peregrine",
+  "request": {
+    "language": "Indonesian",
+    "audience": "prospective customers",
+    "duration_seconds": 30,
+    "fps": 30,
+    "frames": 900,
+    "width": 1080,
+    "height": 1920,
+    "features": [
+      "scheduling",
+      "reporting"
+    ],
+    "cta": "strong closing CTA"
+  },
+  "output_directory": "/home/rframadh/peregrine/motion-graphics",
+  "stack": [
+    "Next.js 16.4.2",
+    "React 19.2.4",
+    "TypeScript",
+    "Tailwind CSS 4",
+    "Drizzle ORM",
+    "PostgreSQL"
+  ],
+  "routes": [
+    "/(workspace)/[workspace]/timeline",
+    "/(workspace)/[workspace]/reports",
+    "/(workspace)/team/[teamId]/projects/[projectId]/schedule",
+    "/(marketing)/fitur",
+    "/(marketing)/harga",
+    "/(auth)/register"
+  ],
+  "dependencies": {
+    "node": "20.20.0",
+    "npm": "available",
+    "python": "3.10.20",
+    "ffmpeg": "isolated at /tmp/motion-bin/ffmpeg for this session",
+    "ffprobe": "isolated at /tmp/motion-bin/ffprobe for this session",
+    "remotion": "installed into isolated production project",
+    "chromium": "managed by Remotion"
+  },
+  "research_notes": {
+    "focus": "Kanban-centric (refocused)",
+    "app_run": "yes - local dev server against disposable E2E Postgres, demo seed data; authenticated screens captured",
+    "verified": [
+      "drag-and-drop board status change",
+      "per-team customizable statuses",
+      "card fields: id, assignee, priority, due, labels",
+      "task detail: sub-tasks, relations blocks/blocked_by, checklist, comments with @mention",
+      "sprints with capacity and progress",
+      "workflow diagram",
+      "reports: open/in-progress/overdue/unassigned, throughput, aging, workload",
+      "timeline",
+      "free up to 8 members, /harga, /register CTA",
+      "ClickUp CSV import"
+    ],
+    "not_present": [
+      "enforced WIP limits (site says manual agreement)",
+      "swimlanes",
+      "Indonesian app UI"
+    ],
+    "cta": "Mulai gratis -> /register (kanbankita.my.id)",
+    "analysis": "docs/PRODUCT_ANALYSIS.md"
+  },
+  "delegation_status": "discovery refocused on Kanban complete"
+}

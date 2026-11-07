@@ -1,0 +1,127 @@
+{
+  "status": "pass",
+  "video_sha256": "05ca1394fd9971d6bc73e492cec177c73b0eaee1c23378fbfc95182eae8784ad",
+  "inspection_method": "vision",
+  "inspector": "/root/visual_qa — actual rendered image inspection using tools.view_image",
+  "inspected_at": "2026-11-06T09:51:39.805649+07:00",
+  "inspection_notes": "Inspected all 48 final-render sampled PNGs through 12 contact sheets at original sheet resolution, then inspected frames 75,149,307,479,652,817,899 at native PNG resolution. Checked headline and CTA readability, clipping, overlap, safe margins, visual consistency, authenticity/demo disclosures, black/corrupted frame appearance and sampled scene-boundary continuity. No unresolved critical or major defect. Brief sparse entry beats remain a minor pacing polish issue. The inspection covers rendered stills and transition neighborhoods; it is not a claim of continuous real-time playback or audio listening.",
+  "inspected_frames": [
+    0,
+    1,
+    8,
+    15,
+    37,
+    60,
+    67,
+    74,
+    75,
+    76,
+    83,
+    90,
+    149,
+    210,
+    217,
+    224,
+    225,
+    226,
+    233,
+    240,
+    307,
+    375,
+    382,
+    389,
+    390,
+    391,
+    398,
+    405,
+    479,
+    555,
+    562,
+    569,
+    570,
+    571,
+    578,
+    585,
+    652,
+    720,
+    727,
+    734,
+    735,
+    736,
+    743,
+    750,
+    817,
+    885,
+    892,
+    899
+  ],
+  "full_resolution_spot_checks": [
+    75,
+    149,
+    307,
+    479,
+    652,
+    817,
+    899
+  ],
+  "contact_sheets": [
+    "/tmp/qa-sheet-00.jpg",
+    "/tmp/qa-sheet-01.jpg",
+    "/tmp/qa-sheet-02.jpg",
+    "/tmp/qa-sheet-03.jpg",
+    "/tmp/qa-sheet-04.jpg",
+    "/tmp/qa-sheet-05.jpg",
+    "/tmp/qa-sheet-06.jpg",
+    "/tmp/qa-sheet-07.jpg",
+    "/tmp/qa-sheet-08.jpg",
+    "/tmp/qa-sheet-09.jpg",
+    "/tmp/qa-sheet-10.jpg",
+    "/tmp/qa-sheet-11.jpg"
+  ],
+  "sample_hashes_verified": true,
+  "checks": {
+    "critical_or_major_unresolved": 0,
+    "clipping_or_offscreen_essential_content": "none observed",
+    "headline_and_cta": "readable during settled holds; CTA and registration URL readable through frame 899",
+    "ui_authenticity": "authentic board bridge captioned Screenshot asli · data demo; Schedule and Reports recreations carry UI ILUSTRATIF · DATA DEMO",
+    "black_or_corrupted_sample_frames": "none observed; technical report separately confirms full decode and blackdetect pass",
+    "safe_margins": "headline, panels, CTA and URL contained with mobile margins",
+    "transition_sampling": "outgoing fades and incoming reveal beats inspected around every boundary"
+  },
+  "findings": [
+    {
+      "id": "MINOR-01",
+      "severity": "minor",
+      "status": "open",
+      "scene": [
+        "S03-FORECAST",
+        "S04-REPORTS",
+        "S05-FLOW"
+      ],
+      "frame_ranges": [
+        [
+          225,
+          240
+        ],
+        [
+          390,
+          405
+        ],
+        [
+          570,
+          585
+        ]
+      ],
+      "defect": "Brief mostly empty entry beats appear while the next headline and panel reveal. Branding, section label and disclosures remain visible, so this is pacing polish rather than a missing or corrupted frame.",
+      "likely_cause": "Outgoing scene fades before the next scene’s staggered headline and panel entrances.",
+      "fix_owner": "motion-specialist (optional polish)",
+      "suggested_fix": "For a future revision, retain an outgoing line/panel fragment during the first 8–15 frames of the next scene or begin the next panel reveal earlier.",
+      "reinspection_evidence": "Observed final-render samples 225,226,233,240,390,391,398,405,570,571,578,585. No source correction or new render was required for the release gate."
+    }
+  ],
+  "limitations": [
+    "Vision QA inspected sampled rendered PNGs and nearby boundary frames, not continuous real-time playback.",
+    "Audio presence and technical encoding are covered by technical checks; no subjective listening assessment is claimed.",
+    "Named custom-agent selection and actual model routing remain unverified."
+  ]
+}

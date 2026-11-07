@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "repository": "/home/rframadh/peregrine",
+  "video": {
+    "fps": 30,
+    "frames": 900,
+    "width": 1080,
+    "height": 1920
+  },
+  "phases": {
+    "discovery": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "docs/DISCOVERY.json": "e3ac960967d18099fd0c03c7bb37950d68b3b20fd7b6e9dba969011f160eab8f"
+      },
+      "attempts": 1,
+      "startedAt": "2026-11-06T09:15:26.139Z",
+      "completedAt": "2026-11-06T09:19:00.293Z"
+    },
+    "product": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "docs/PRODUCT_ANALYSIS.md": "a00dd7a07bb6d67f1a798461f04454869851653e6b6874d4d74a092c54e77856",
+        "docs/UI_ASSET_MANIFEST.md": "22469640598c5649f0459eada0ca889d81d9c530ae831dff5b5b7ac19029e9dd",
+        "docs/assets.json": "8f5a68fc7d11d1cc301ae039d3abbb5e72074be86318d73418e495b86639072b",
+        "assets/kanbankita-board-light.png": "8d8ca86f34a7f62ab8667c9426d00c86d2b7a5fbbb155b17a8b8a252fe5ad2d6"
+      }
+    },
+    "creative": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "docs/CREATIVE_DIRECTION.md": "6f8924926a04ac9cc8353690ff2b1fecbb91def5a5b44f1cb00957a50380335c",
+        "docs/STORYBOARD.md": "bad02c3e08a57eb2478ef2ce429d3bf47befd4341032a404c99cbfee895858ed",
+        "docs/COPYWRITING.md": "10731bea65d2a5edf0135341e04d2a950dfdead3c269ef126211766b403fddf7",
+        "docs/ANIMATION_SPEC.md": "0115c4bd356dff00bed24d662d1c946421bfd55ce7e0c8928fc69a64f9dd79af",
+        "docs/storyboard.json": "8e43536cd96b54d83be21cd4d7153222479d507b7967f8c36360575835da8be6"
+      }
+    },
+    "storyboard": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "docs/storyboard.json": "8e43536cd96b54d83be21cd4d7153222479d507b7967f8c36360575835da8be6"
+      }
+    },
+    "implementation": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "project/package.json": "2b2db8fedb89ca0794af970c3df43e1cc59f908956b56775bd5baa01b870ac44",
+        "project/package-lock.json": "a54387c7019de45574baaf2c86f7f4bc479173a630561d251b2e19ff468303f9",
+        "project/tsconfig.json": "5523b5ef9b00a4c5b88bd69dfbeec850e642c2a588c52ec7b2bcb9ed020db597",
+        "project/src/index.tsx": "d764762d3eb059f4b0de51d496f4d0b290fdbbdb69db0b2da2a5a746fdf92e87",
+        "docs/BUILD_REPORT.json": "7a5a46e98efc67b7e200f0e00a19bc9a121709652e4ac4d538e6b9f0141670e4",
+        "renders/preview.mp4": "b2d54e4644c4d98e797db7b4b33a9ff4c5a8fc2a1dd47a2fa5d99637d33fbb0a"
+      }
+    },
+    "motion": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "project/src/index.tsx": "9d7cf89fd191ea8ff8c7296469c74c110b3542edf2d481efd03ceb76ccc85a1f",
+        "docs/MOTION_REFINEMENT.md": "729469281898fd4aec7ed945f3233d14f247e584847642a67536118c3fab7448",
+        "docs/BUILD_REPORT.json": "402890905d42c3a345d0f22c2b6fa09cdbfd7c130f9358436e8ca0da6e48ab2a"
+      }
+    },
+    "render": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "renders/final-promo-30s.mp4": "05ca1394fd9971d6bc73e492cec177c73b0eaee1c23378fbfc95182eae8784ad",
+        "renders/technical-report.json": "420f1e724c06ce7e32ef11f3f577d29412965cefb56f9ad97890b5fca5376255",
+        "logs/render.log": "a0d1cab8a53f50ffb5c9f5fb6ab88fa2e15dcca990f8e3250b86a1697cb6faa5",
+        "logs/ffprobe.log": "5bbf2e2648c148ecf1d79214ce5986fcfe745c32996cb7c2ac9eb7e3c0adbed5",
+        "logs/decode.log": "53caaac2d1f641040dff8805ce89259981f3a8cc0824fef5671221784398bc88"
+      }
+    },
+    "qa": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "docs/VISUAL_QA_REPORT.md": "aec51731082004e025fde0b376978f69d9b31fd093068402927ab2910a1b73c3",
+        "docs/visual-qa.json": "847265adc3cfb4b0675bc9ba4948aaa34480608c2a5ed78c34aec440bf14dcc1",
+        "frames/manifest.json": "2445ac46893b96a44e3b5d3d14e6954b0238495529215cd3c7bfb83016011572",
+        "frames/frame-000000.png": "860db36f8b0aad31bffe41a1094a69242341dadfa386d757595a05214f397674",
+        "frames/frame-000001.png": "4797cdc70eaca39eb6732db7a3a3efd31f90da92f9bce8f5db336d5e93c7f502",
+        "frames/frame-000008.png": "782054956598840a6d5d04869084be29e60e04c0eacbed91a7aa7c1de9272b1d",
+        "frames/frame-000015.png": "1401d27ca9633602cf081c321757bdf79e7197cd38a97cafe060a7c82b2b10d0",
+        "frames/frame-000037.png": "6bcf91cadeaa8ec8a393765d1d241b499a14a951e27c51b5a7309021baecbc86",
+        "frames/frame-000060.png": "f0f1442c032b50b8e2254aa835d5071daf5623b43c218cbe0c34ad06a26c8d4e",
+        "frames/frame-000067.png": "480dad2d9aaa1a653711d9ec152a4990a7466ee7fe950804804e1fa90392ce40",
+        "frames/frame-000074.png": "b0de4a7fb56db74b223a5c2afe5aa9b6524a9f85d32c41b1cb25a6b4af2a47f7",
+        "frames/frame-000075.png": "9e162d499a2774918bf8e1332b8035312f8ef37b2f74b263a11ad7efc4004a8d",
+        "frames/frame-000076.png": "42da74bee380bb5e0bc9b580de0841aa14a10d4f9b5e1e45dacda2dfe0179ef8",
+        "frames/frame-000083.png": "e69241f5aa59d80da5196fb62f3feb5fdabc12d843d946eed450a13ad23cd1ef",
+        "frames/frame-000090.png": "e6d6d55aca2e536d4a42f86c9c38bec011cb8722c364e690c3a7406e78719af8",
+        "frames/frame-000149.png": "d7f6dccc5fcd5914176304301c25a811048466b3613bff10f8396c897993e8f5",
+        "frames/frame-000210.png": "3e114beb92cb89225509f0d2b697ed6dfdc14a6f16ef361528360fda18aa58f0",
+        "frames/frame-000217.png": "4e59b3c156458270fd9da2d372890b5370aceeb53fe8690bae35cfdc60c1c544",
+        "frames/frame-000224.png": "f7c6dac8125d4bcdafa9ea59d86ffc642dbea74a24f0d0e866842ab733e18dae",
+        "frames/frame-000225.png": "1f19feee3cee6f5664107c7cda7d41e4ef42e81a769a793c7069dc539ac268b9",
+        "frames/frame-000226.png": "d81d519aae418184261a887dc5e240ffd64f47eabf8d0115511b46f31132b74c",
+        "frames/frame-000233.png": "eb261bf10c6b37a308a2e0cd26010e1ac9af989b6aee2327c1be2893e03d90f4",
+        "frames/frame-000240.png": "f02727f83271d47dff5c6db18cb3a82cd5f3bb030e83a98147e1217cd6f42b00",
+        "frames/frame-000307.png": "774c4a93edf6cc6a4032b64de086e86ebf4c41231115c0819efe7177795e9b65",
+        "frames/frame-000375.png": "e75fb09f8e484693f1cbfa3cb79285f71a0f37df3b2a08f9de259533110db579",
+        "frames/frame-000382.png": "ecc547ff8a5ac77b7ca52548907b6f05913a6755851ca339442afdf79bdb767a",
+        "frames/frame-000389.png": "1cc8b5072f276d29ea01b54d1a93a07f73e703966adc4a9321932f12ba8ea81c",
+        "frames/frame-000390.png": "7c253264cc28bf7462eb677e54969351906dce1d978b4585662e0dfd4e04b23e",
+        "frames/frame-000391.png": "da27d42be0088d6d7ec86722b15ff73d9fc606f673feb462d9063c86f7cc9fa7",
+        "frames/frame-000398.png": "556df2c18a01ea00757b55df1fe4e73999abeeb29f84bc3d0d1aec71420f921a",
+        "frames/frame-000405.png": "b7d49827ef1343f0cbf72a426f30e7b41a10f2a8864785c6f787a1e11a94e752",
+        "frames/frame-000479.png": "f487e52a2f92e35094bc622ce36cd5b9f9379a23433a22244888fa9a10f79f60",
+        "frames/frame-000555.png": "634333ca93c80dbf6c4a7909600f213d44d501b789b556cd844b87305bf8c76a",
+        "frames/frame-000562.png": "9c24d00afc57fd34fd78e15c9c209377e16141badb119ba96b01bfb0ee8660e5",
+        "frames/frame-000569.png": "0e9a3f16805be88c84d9499674dfb2b176bd96b7d6176c724f1d4801247cfa84",
+        "frames/frame-000570.png": "9cf0ded081ac015b4255052a7bf960dd9f3aa68cc347aa2c7e7e070a8c690f83",
+        "frames/frame-000571.png": "f4af0d9bd5b3a9a770377641ad63737425789b5e0fc3de20936cc1f7a9093568",
+        "frames/frame-000578.png": "c0f5cc11cddcd15e1cb4e641cad0e936af1ac6da20b5a92a44c8a3a354e35e54",
+        "frames/frame-000585.png": "98f49fa6f5ec11f418848b1458599ed2f2ed1c54cfd121ca42f9b5519b1dc2e6",
+        "frames/frame-000652.png": "2e8006e1da1ed077f59df1dce0293b645a95ecf42ae8607e34a3130b17cbab94",
+        "frames/frame-000720.png": "f73bbf6d3f87e525da55e23153c187438c4980692cd9db73a18df25e7c26f4a3",
+        "frames/frame-000727.png": "e035c43e51005fc0f505b971b544a850cf16e2eccf8cd7f36276c5ecca195007",
+        "frames/frame-000734.png": "1822571e61f6491347c1c2f5b736c2a9923bf94dc46882f3f368ee19f8886ea0",
+        "frames/frame-000735.png": "99364aedc155b297891fca95507ebb69ca11f6f330e3838eb108099a98734ba3",
+        "frames/frame-000736.png": "ad99ebac461a409fdd24cd4501f5ce39c2f4cf60bcc00027a2aba1be3fa36b0f",
+        "frames/frame-000743.png": "f716e7b6a6f64885ba7cf23587aa8a3a577d86e8becc538c3e53f745ecfced22",
+        "frames/frame-000750.png": "8847d306ea1ea5ccaa1bbcf5e1697f5b38d8ff4d1eb1be7f8c2e754aaf380f89",
+        "frames/frame-000817.png": "613ec03b66864efd262de36d9801c624a1f4111c41579b1af64f1b65be752612",
+        "frames/frame-000885.png": "bf328a7849a99b10190916ec6e93839a2734d82e522f74b62cb19fe4eee89b86",
+        "frames/frame-000892.png": "c38e10a02f3d7978d9197f358ebd27d509ab498259c6d47bdd6e01b42abc4c3d",
+        "frames/frame-000899.png": "1bf66eb38ed5c887dbfcf6be79af3224402f7e95b3d3663c0111176b33e9a517"
+      }
+    },
+    "delivery": {
+      "status": "complete",
+      "retries": 0,
+      "evidence": {
+        "README.md": "f21abbd59725d6eef80c67272104b6398d6d5d2eb381432318bbd61bb171b937",
+        "docs/DELIVERY_REPORT.md": "c6becab91bb1a24dcb48510746ee22c26e197a419dda16507866c3f65347fa8e"
+      }
+    }
+  },
+  "events": [
+    {
+      "action": "advance",
+      "phase": "discovery",
+      "time": 1793932064.6577473
+    },
+    {
+      "action": "advance",
+      "phase": "product",
+      "time": 1793932136.7995222
+    },
+    {
+      "action": "advance",
+      "phase": "creative",
+      "time": 1793932435.2572792
+    },
+    {
+      "action": "advance",
+      "phase": "storyboard",
+      "time": 1793932435.293436
+    },
+    {
+      "action": "advance",
+      "phase": "implementation",
+      "time": 1793932739.6652944
+    },
+    {
+      "action": "advance",
+      "phase": "motion",
+      "time": 1793932933.1851459
+    },
+    {
+      "action": "advance",
+      "phase": "render",
+      "time": 1793932996.1338036
+    },
+    {
+      "action": "advance",
+      "phase": "qa",
+      "time": 1793933564.0166707
+    },
+    {
+      "action": "advance",
+      "phase": "delivery",
+      "time": 1793933601.0869713
+    }
+  ],
+  "updatedAt": "2026-11-06T09:19:00.293Z"
+}
