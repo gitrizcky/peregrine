@@ -60,7 +60,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
   const teamIds = workspaceTeams.map((team) => team.id);
 
   if (!teamIds.length) {
-    const members = await db.select({ id: users.id, email: users.email, name: users.name, avatarUrl: users.avatarUrl, timezone: users.timezone, workspaceRole: workspaceMembers.role, jobRole: workspaceMembers.jobRole }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(eq(workspaceMembers.workspaceId, workspaceRow.id));
+    const members = await db.select({ id: users.id, email: users.email, name: users.name, avatarUrl: users.avatarUrl, timezone: users.timezone, workspaceRole: workspaceMembers.role, jobRole: workspaceMembers.jobRole, jobTitle: workspaceMembers.jobTitle }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(eq(workspaceMembers.workspaceId, workspaceRow.id));
     return { ...emptyWorkspaceData(workspaceRow), users: members.map(member => ({ ...member, avatarUrl: member.avatarUrl ?? initials(member.name) })) };
   }
 
@@ -94,6 +94,7 @@ export async function loadWorkspaceData(workspaceSlug: string, userId: string) {
         timezone: users.timezone,
         workspaceRole: workspaceMembers.role,
         jobRole: workspaceMembers.jobRole,
+        jobTitle: workspaceMembers.jobTitle,
       })
       .from(workspaceMembers)
       .innerJoin(users, eq(users.id, workspaceMembers.userId))

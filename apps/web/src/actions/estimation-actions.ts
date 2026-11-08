@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { JobRole } from "@peregrine/types";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/server/auth";
-import { setCapacityTx, setJobRoleTx } from "@/lib/server/estimation";
+import { setCapacityTx, setJobRoleTx, setJobTitleTx } from "@/lib/server/estimation";
 
 export async function setJobRoleAction(
   workspaceId: string,
@@ -21,6 +21,14 @@ export async function setJobRoleAction(
       z.uuid().parse(userId),
       jobRole,
     ),
+  );
+  revalidatePath("/", "layout");
+}
+
+export async function setJobTitleAction(workspaceId: string, userId: string, jobTitle: string | null) {
+  const actor = await requireUser();
+  await getDb().transaction((tx) =>
+    setJobTitleTx(tx, actor.id, z.uuid().parse(workspaceId), z.uuid().parse(userId), jobTitle),
   );
   revalidatePath("/", "layout");
 }

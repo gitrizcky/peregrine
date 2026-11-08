@@ -4,6 +4,7 @@ import {
   canManageEstimation,
   canReceivePoints,
   jobRoleSchema,
+  jobTitleSchema,
   pointAllocationsSchema,
   pointValueSchema,
   type JobRole,
@@ -169,6 +170,26 @@ export async function setJobRoleTx(
     .returning();
   if (!member)
     throw new ServiceError(404, "NOT_FOUND", "Workspace member not found.");
+  return member;
+}
+
+/** Sets the descriptive job title. Admin only, like job roles, and it never changes anyone's permissions. */
+export async function setJobTitleTx(
+  tx: Transaction,
+  actor: string,
+  workspaceId: string,
+  userId: string,
+  value: string | null,
+) {
+  const jobTitle = jobTitleSchema.nullable().parse(value && value.trim() ? value : null);
+  await lockEstimationWorkspace(tx, workspaceId);
+  await estimationAccess(tx, actor, workspaceId, true);
+  const [member] = await tx
+    .update(workspaceMembers)
+    .set({ jobTitle })
+    .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)))
+    .returning();
+  if (!member) throw new ServiceError(404, "NOT_FOUND", "Workspace member not found.");
   return member;
 }
 

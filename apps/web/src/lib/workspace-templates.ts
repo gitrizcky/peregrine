@@ -230,3 +230,30 @@ export function findWorkspaceTemplate(id: string | null | undefined) {
 }
 
 export const workspaceTemplateIds = workspaceTemplates.map((template) => template.id) as [WorkspaceTemplateId, ...WorkspaceTemplateId[]];
+
+/** Suggested job titles per template. Labels only; they never grant permissions. */
+const jobTitlesByTemplate: Record<WorkspaceTemplateId, string[]> = {
+  software: ["Product Manager", "Engineering Manager", "Designer", "DevOps Engineer"],
+  marketing: ["Marketing Manager", "Content Marketer", "Social Media Manager", "Designer", "Performance Marketer"],
+  sales: ["Account Executive", "Sales Development Rep", "Sales Manager", "Customer Success Manager"],
+  agency: ["Account Manager", "Creative Director", "Project Manager", "Designer", "Developer"],
+  content: ["Editor", "Writer", "Content Strategist", "Video Producer", "SEO Specialist"],
+  community: ["Community Manager", "Moderator", "Event Coordinator", "Developer Advocate"],
+  creative: ["Creative Director", "Art Director", "Graphic Designer", "Illustrator", "Motion Designer"],
+  finance: ["Accountant", "Controller", "Finance Manager", "Accounts Payable Clerk", "Approver"],
+  hr: ["Recruiter", "Hiring Manager", "HR Partner", "People Operations", "Talent Coordinator"],
+  it: ["IT Support", "Systems Administrator", "Security Analyst", "Network Engineer", "Service Desk Lead"],
+  operations: ["Operations Manager", "Office Manager", "Procurement Specialist", "Facilities Coordinator"],
+  pmo: ["PMO Lead", "Program Manager", "Project Manager", "Business Analyst", "Sponsor"],
+  personal: [],
+  professional: ["Consultant", "Engagement Manager", "Partner", "Analyst", "Trainer"],
+  support: ["Support Agent", "Support Lead", "Escalation Engineer", "Customer Success Manager"],
+  general: ["Manager", "Coordinator", "Specialist", "Analyst"],
+};
+
+/** Title suggestions for the workflows a workspace's teams use, deduplicated. Falls back to the general list. */
+export function jobTitleSuggestions(workflowTemplateIds: Array<string | null | undefined>) {
+  const ids = new Set(workflowTemplateIds.filter((id): id is string => !!id));
+  const titles = workspaceTemplates.filter((template) => ids.has(template.workflowTemplateId)).flatMap((template) => jobTitlesByTemplate[template.id]);
+  return [...new Set(titles.length ? titles : jobTitlesByTemplate.general)].sort((a, b) => a.localeCompare(b));
+}

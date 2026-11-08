@@ -146,12 +146,15 @@ export const workspaceMembers = peregrineSchema.table(
   "workspace_members",
   {
     jobRole: text("job_role").$type<JobRole>(),
+    // Free-text label (e.g. "Recruiter"); never grants permissions. Permissions come from jobRole.
+    jobTitle: text("job_title"),
     workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
     userId: uuid("user_id").notNull().references(() => users.id),
     role: roleEnum("role").notNull().default("Member"),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.workspaceId, table.userId] }),
+    jobTitleValid: check("workspace_member_job_title", sql`${table.jobTitle} IS NULL OR char_length(${table.jobTitle}) BETWEEN 1 AND 80`),
     jobRoleValid: check("workspace_member_job_role", sql`${table.jobRole} IS NULL OR ${table.jobRole} IN ('Project Manager','Solution Architect','Tech Lead','QA Lead','Developer','QA')`),
   }),
 );

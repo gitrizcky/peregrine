@@ -1,0 +1,2 @@
+ALTER TABLE "peregrine"."workspace_members" ADD COLUMN "job_title" text;--> statement-breakpoint
+ALTER TABLE "peregrine"."workspace_members" ADD CONSTRAINT "workspace_member_job_title" CHECK ("peregrine"."workspace_members"."job_title" IS NULL OR char_length("peregrine"."workspace_members"."job_title") BETWEEN 1 AND 80);

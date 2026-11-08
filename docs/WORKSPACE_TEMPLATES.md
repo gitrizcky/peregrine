@@ -18,3 +18,8 @@ Calling `createStarterWorkspace` with no template id creates the Software struct
 4. Run `npm test`. `workspace-templates.test.ts` checks every reference. With a disposable database, set `WORKSPACES_TEST_DATABASE_URL` (its name must contain `test` or `e2e`) to run the integration test that builds every template.
 
 No migration is needed: templates only write to existing tables.
+
+## Job roles and job titles
+
+- **Job role** (`workspace_members.job_role`) is one of six engineering roles. It is the only thing that grants estimation rights (`canManageEstimation`, `canReceivePoints`). The job-role dropdown and all story-point controls are hidden on teams that do not use sprint-style work (`lib/estimation-visibility.ts`): a team keeps them if it uses the Engineering & Product or Enterprise workflow, has no recorded template, or has created a sprint.
+- **Job title** (`workspace_members.job_title`, migration `0025_member_job_title.sql`) is a free-text label up to 80 characters, such as "Recruiter". Admins set it in Settings → Members, with suggestions per template (`jobTitleSuggestions` in `lib/workspace-templates.ts`). A title never grants permissions, even if it reads "Project Manager".

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findWorkflowTemplate } from "./workflow/templates";
-import { exampleLabel, findWorkspaceTemplate, workspaceTemplates } from "./workspace-templates";
+import { exampleLabel, findWorkspaceTemplate, jobTitleSuggestions, workspaceTemplates } from "./workspace-templates";
 
 describe("workspace templates", () => {
   it("has unique ids and team identifiers", () => {
@@ -35,5 +35,18 @@ describe("workspace templates", () => {
   it("returns undefined for unknown ids", () => {
     expect(findWorkspaceTemplate("nope")).toBeUndefined();
     expect(findWorkspaceTemplate(undefined)).toBeUndefined();
+  });
+});
+
+describe("job title suggestions", () => {
+  it("combines titles for the workflows in use, without duplicates", () => {
+    const titles = jobTitleSuggestions(["marketing", "agency", "marketing"]);
+    expect(titles).toContain("Content Marketer");
+    expect(titles).toContain("Account Manager");
+    expect(titles.filter((title) => title === "Designer")).toHaveLength(1);
+  });
+  it("falls back to general titles", () => {
+    expect(jobTitleSuggestions([null, undefined])).toContain("Manager");
+    expect(jobTitleSuggestions(["unknown"])).toContain("Coordinator");
   });
 });

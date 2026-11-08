@@ -176,6 +176,13 @@
       "when": 1794125744725,
       "tag": "0024_email_blind_index",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794139765300,
+      "tag": "0025_member_job_title",
+      "breakpoints": true
     }
   ]
 }

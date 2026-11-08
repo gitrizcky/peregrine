@@ -14,11 +14,12 @@ import {
   workspaces,
 } from "@peregrine/database/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { jobRoleSchema, type JobRole } from "@peregrine/types";
+import { canManageEstimation, jobRoleSchema, type JobRole } from "@peregrine/types";
 import {
   copySprintCapacities,
   setCapacityTx,
   setJobRoleTx,
+  setJobTitleTx,
 } from "./estimation";
 import { createTaskTx, updateTaskTx, type Transaction } from "./tasks";
 import { importClickUp } from "./clickup-import";
@@ -225,6 +226,23 @@ describe.skipIf(!url)("PostgreSQL story points and capacity", () => {
           })
         ).parentId,
       ).toBe(parent.id);
+    }));
+
+  it("lets admins set descriptive job titles that never grant estimation rights", () =>
+    run(async (tx, f) => {
+      await expect(setJobTitleTx(tx, f.pm.id, f.workspace.id, f.developer.id, "Recruiter")).rejects.toMatchObject({ status: 403 });
+      await setJobTitleTx(tx, f.admin.id, f.workspace.id, f.developer.id, "  Recruiter ");
+      await setJobTitleTx(tx, f.admin.id, f.workspace.id, f.admin.id, "Project Manager");
+      const members = await tx.select().from(workspaceMembers).where(eq(workspaceMembers.workspaceId, f.workspace.id));
+      const byUser = new Map(members.map((member) => [member.userId, member]));
+      expect(byUser.get(f.developer.id)).toMatchObject({ jobTitle: "Recruiter", jobRole: "Developer" });
+      // A title that merely reads "Project Manager" leaves the permission-bearing role untouched.
+      expect(byUser.get(f.admin.id)).toMatchObject({ jobTitle: "Project Manager", jobRole: null });
+      expect(canManageEstimation(byUser.get(f.admin.id)!.jobRole)).toBe(false);
+      await setJobTitleTx(tx, f.admin.id, f.workspace.id, f.developer.id, "   ");
+      const [cleared] = await tx.select().from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, f.workspace.id), eq(workspaceMembers.userId, f.developer.id)));
+      expect(cleared.jobTitle).toBeNull();
+      await expect(setJobTitleTx(tx, f.admin.id, f.workspace.id, f.developer.id, "x".repeat(81))).rejects.toThrow();
     }));
 
   it("lets workspace admins assign roles without giving admins estimation rights", () =>

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const jobRoleSchema = z.enum(["Project Manager", "Solution Architect", "Tech Lead", "QA Lead", "Developer", "QA"]);
 export type JobRole = z.infer<typeof jobRoleSchema>;
+/** A descriptive title such as "Recruiter". It is a label only; estimation permissions follow `jobRole`. */
+export const jobTitleSchema = z.string().trim().min(1).max(80);
 export const pointValueSchema = z.number().int().min(0).max(2147483647);
 export const pointAllocationsSchema = z.record(z.uuid(), pointValueSchema);
 export const canManageEstimation = (role?: JobRole | null) =>
@@ -61,6 +63,7 @@ export const userSchema = z.object({
   timezone: z.string(),
   workspaceRole: roleSchema.optional(),
   jobRole: jobRoleSchema.nullable().optional(),
+  jobTitle: z.string().nullable().optional(),
 });
 
 export const workspaceSchema = z.object({

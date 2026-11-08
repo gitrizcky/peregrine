@@ -7,6 +7,7 @@ import { Archive, Building2, CreditCard, FileCheck2, Hash, Mail, Plus, RotateCcw
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
 import { MemberJobRole } from "./member-job-role";
+import { MemberJobTitle } from "./member-job-title";
 import { useAnyTeamEstimation } from "@/hooks/use-team-estimation";
 import { RemoveMember } from "./remove-member";
 import { StatusOrder } from "./status-order";
@@ -158,6 +159,7 @@ export function SettingsPanel({ reportingSettings, billing }: { reportingSetting
                       <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                     </div>
                     <RoleBadge role={user.workspaceRole ?? "Member"} />
+                    <MemberJobTitle user={user} />
                     {anyTeamEstimates && <MemberJobRole user={user} />}
                     <RemoveMember user={user} />
                   </li>

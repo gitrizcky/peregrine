@@ -78,7 +78,7 @@ import {
   updateTeamDeliverableAction,
   updateTeamFieldAction,
 } from "@/actions/workflow-actions";
-import { setCapacityAction, setJobRoleAction } from "@/actions/estimation-actions";
+import { setCapacityAction, setJobRoleAction, setJobTitleAction } from "@/actions/estimation-actions";
 import { nextIssueIdentifier } from "@/lib/domain";
 import { describeRequirement, evaluateEntryRequirements, type UnmetRequirement } from "@/lib/workflow/gates";
 
@@ -121,6 +121,7 @@ type WorkspaceState = WorkspaceSeed & {
   saveEstimation: (issueId: string, value: { storyPoints: number | null; storyPointAllocations: Record<string, number> }) => Promise<void>;
   saveIssueLabels: (issueId: string, labelIds: string[]) => Promise<void>;
   saveJobRole: (userId: string, jobRole: JobRole | null) => Promise<void>;
+  saveJobTitle: (userId: string, jobTitle: string | null) => Promise<void>;
   saveCapacity: (input: { teamId: string; userId: string; capacity: number | null; cycleId?: string }) => Promise<void>;
   currentUserId: string;
   selectedIssueId: string | null;
@@ -970,6 +971,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
   saveJobRole: async (userId, jobRole) => {
     await setJobRoleAction(get().workspace.id, userId, jobRole);
+    const data = await reloadWorkspaceAction(get().workspace.slug);
+    get().hydrateWorkspace(data, get().currentUserId);
+  },
+  saveJobTitle: async (userId, jobTitle) => {
+    await setJobTitleAction(get().workspace.id, userId, jobTitle);
     const data = await reloadWorkspaceAction(get().workspace.slug);
     get().hydrateWorkspace(data, get().currentUserId);
   },
