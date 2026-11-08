@@ -15,11 +15,13 @@ export const nonWorkspaceSegments = new Set([
 ]);
 
 /**
- * Files served at the site root, from public/ or from app metadata routes (robots.ts, sitemap.ts, icon.svg).
+ * Files served at the site root, from public/ or from app metadata routes (robots.ts, sitemap.ts, manifest.ts, icon.svg).
  * route-access.test.ts checks this against both, so a new root file must be listed here.
  */
 export const rootFiles = new Set([
   "/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/social-preview.png",
+  // PWA: app/manifest.ts and the service worker in public/.
+  "/manifest.webmanifest", "/sw.js",
 ]);
 
 /**

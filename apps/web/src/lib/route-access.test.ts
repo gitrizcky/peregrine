@@ -29,14 +29,16 @@ describe("route access", () => {
     const publicFiles = readdirSync(path.join(__dirname, "../../public"), { withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => `/${entry.name}`);
-    // app/robots.ts, app/sitemap.ts, app/icon.svg and app/llms.txt/route.ts are served at the root.
-    expect([...rootFiles].sort()).toEqual([...publicFiles, "/robots.txt", "/sitemap.xml", "/icon.svg", "/llms.txt"].sort());
+    // app/robots.ts, app/sitemap.ts, app/manifest.ts, app/icon.svg and app/llms.txt/route.ts are served at the root.
+    expect([...rootFiles].sort()).toEqual([...publicFiles, "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/icon.svg", "/llms.txt"].sort());
   });
 
   it("answers unknown root-level files with a 404 instead of the workspace route", () => {
     expect(isUnknownRootFile("/random.php")).toBe(true);
     expect(isUnknownRootFile("/wp-login.php")).toBe(true);
-    expect(isUnknownRootFile("/manifest.webmanifest")).toBe(true);
+    expect(isUnknownRootFile("/xmlrpc.php")).toBe(true);
+    expect(isUnknownRootFile("/manifest.webmanifest")).toBe(false);
+    expect(isUnknownRootFile("/sw.js")).toBe(false);
     expect(isUnknownRootFile("/favicon.ico")).toBe(false);
     expect(isUnknownRootFile("/robots.txt")).toBe(false);
     expect(isUnknownRootFile("/llms.txt")).toBe(false);

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
   icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
+  appleWebApp: { capable: true, title: "KanbanKita", statusBarStyle: "default" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <SiteDocument lang="id"><JsonLd value={siteGraph} /><div className="marketing">
