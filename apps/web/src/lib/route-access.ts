@@ -9,7 +9,7 @@ export const sessionCookieName = "peregrine_session";
 export const nonWorkspaceSegments = new Set([
   "api", "llms.txt",
   // (marketing)
-  "fitur", "harga", "ketentuan", "panduan", "privasi", "template", "tentang",
+  "fitur", "harga", "ketentuan", "panduan", "pesan", "privasi", "template", "tentang",
   // (auth)
   "forgot-password", "invite", "login", "register", "reset-password", "verify-email", "workspaces",
 ]);

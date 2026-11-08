@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { rupiah } from "@/lib/billing/plans";
+import { getCurrentUser } from "@/lib/server/auth";
+import { getOrderForUser, manualPaymentDetails } from "@/lib/server/orders";
+import { businessPhone, companyName, contact, whatsappUrl } from "@/lib/marketing/site";
+
+export const metadata: Metadata = { title: "Pesanan", robots: { index: false, follow: false } };
+
+const statusLabels = { pending: "Menunggu pembayaran", paid: "Lunas", cancelled: "Dibatalkan", expired: "Kedaluwarsa" } as const;
+const dateTime = (value: Date) => value.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB";
+
+export default async function Page({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params;
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/pesan/${orderId}`)}`);
+  const order = await getOrderForUser(orderId, user.id);
+  if (!order) notFound();
+  const payment = manualPaymentDetails();
+  const confirmText = `Halo KanbanKita, saya sudah membayar pesanan ${order.orderNumber} (paket ${order.plan.name}, ${order.period.label.toLowerCase()}, ${rupiah(order.amount)}) untuk workspace ${order.workspaceName}.`;
+
+  return <section className="mk-wrap mk-checkout">
+    <p className="mk-eyebrow"><span className="mk-dot" /> Pesanan {order.orderNumber}</p>
+    <h1>{order.status === "pending" ? "Selesaikan pembayaran" : statusLabels[order.status]}</h1>
+
+    <div className="mk-checkout-grid">
+      <div>
+        {order.status === "pending" && <>
+          <p className="mk-lead">Bayar <strong>{rupiah(order.amount)}</strong> sebelum {dateTime(order.expiresAt)}. Tulis nomor pesanan <strong>{order.orderNumber}</strong> pada berita transfer.</p>
+          <h2>Cara membayar</h2>
+          {payment.bank && <div className="mk-card">
+            <h3>Transfer bank</h3>
+            <dl>
+              <dt>Bank</dt><dd>{payment.bank.name}</dd>
+              <dt>Nomor rekening</dt><dd className="mk-mono">{payment.bank.accountNumber}</dd>
+              <dt>Atas nama</dt><dd>{payment.bank.accountName}</dd>
+              <dt>Jumlah</dt><dd>{rupiah(order.amount)}</dd>
+            </dl>
+          </div>}
+          {payment.qrisImageUrl && <div className="mk-card">
+            <h3>QRIS</h3>
+            {/* eslint-disable-next-line @next/next/no-img-element -- deployment-configured image, not a build asset */}
+            <img className="mk-qris" src={payment.qrisImageUrl} alt={`Kode QRIS ${companyName}`} width={240} height={240} />
+            <p>Pindai dengan aplikasi bank atau e-wallet, lalu masukkan {rupiah(order.amount)}.</p>
+          </div>}
+          {!payment.bank && !payment.qrisImageUrl && <div className="mk-card"><p>Detail rekening dan kode QRIS akan dikirim ke email Anda dalam 1 × 24 jam pada hari kerja. Anda juga dapat memintanya melalui WhatsApp.</p></div>}
+          <h2>Setelah membayar</h2>
+          <p>Kirim konfirmasi beserta bukti pembayaran. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima.</p>
+          <div className="mk-actions">
+            <a className="mk-button" href={`${whatsappUrl}?text=${encodeURIComponent(confirmText)}`} target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp</a>
+            <a className="mk-button secondary" href={`mailto:${contact}?subject=${encodeURIComponent(`Konfirmasi pembayaran ${order.orderNumber}`)}&body=${encodeURIComponent(confirmText)}`}>Konfirmasi via email</a>
+          </div>
+        </>}
+        {order.status === "paid" && <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. Paket {order.plan.name} aktif untuk workspace {order.workspaceName}.</p>}
+        {(order.status === "expired" || order.status === "cancelled") && <>
+          <p className="mk-lead">Pesanan ini tidak lagi dapat dibayar. Jika Anda sudah membayar, hubungi kami dengan menyertakan nomor pesanan.</p>
+          <div className="mk-actions"><Link className="mk-button" href={`/pesan?paket=${order.plan.id}&periode=${order.billingPeriod}`}>Buat pesanan baru</Link></div>
+        </>}
+        <p className="mk-caption">Dengan membayar, Anda menyetujui <Link href="/ketentuan">syarat dan ketentuan</Link> serta <Link href="/ketentuan#pengembalian-dana">kebijakan pengembalian dana</Link>.</p>
+      </div>
+
+      <aside className="mk-card mk-summary" aria-labelledby="ringkasan">
+        <h2 id="ringkasan">Ringkasan pesanan</h2>
+        <dl>
+          <dt>Nomor pesanan</dt><dd className="mk-mono">{order.orderNumber}</dd>
+          <dt>Status</dt><dd>{statusLabels[order.status]}</dd>
+          <dt>Workspace</dt><dd>{order.workspaceName}</dd>
+          <dt>Paket</dt><dd>{order.plan.name} ({order.plan.members})</dd>
+          <dt>Periode</dt><dd>{order.period.label} ({order.period.months} bulan)</dd>
+          <dt>Dibuat</dt><dd>{dateTime(order.createdAt)}</dd>
+          <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(order.amount)}</dd>
+        </dl>
+        <p className="mk-caption">Penjual: {companyName}. Bantuan: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> atau <a href={`mailto:${contact}`}>{contact}</a>.</p>
+      </aside>
+    </div>
+  </section>;
+}

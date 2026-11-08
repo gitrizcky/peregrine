@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { MAYA } from "../env";
+
+test.describe("checkout", () => {
+  test("an admin orders a paid plan from the pricing page and sees payment steps on the site", async ({ page }) => {
+    await page.goto("/harga");
+    await page.getByRole("article", { name: "50+" }).getByRole("link", { name: "Pesan paket" }).click();
+    await expect(page).toHaveURL(/\/pesan\?paket=50-plus$/);
+
+    await page.getByRole("list", { name: "Periode" }).getByRole("link", { name: /Tahunan/ }).click();
+    const summary = page.getByRole("complementary", { name: "Ringkasan pesanan" });
+    await expect(summary).toContainText("Rp 14.990.000");
+
+    const create = page.getByRole("button", { name: "Buat pesanan · Rp 14.990.000" });
+    await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
+    await create.click();
+
+    await expect(page).toHaveURL(/\/pesan\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Selesaikan pembayaran" })).toBeVisible();
+    const order = page.getByRole("complementary", { name: "Ringkasan pesanan" });
+    await expect(order).toContainText(/KK-\d{8}-[A-Z0-9]{6}/);
+    await expect(order).toContainText("Menunggu pembayaran");
+    await expect(order).toContainText("Rp 14.990.000");
+    await expect(page.getByRole("link", { name: "Konfirmasi via WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/6281311040040\?text=/);
+
+    // Submitting the same order again reuses the pending one instead of piling up duplicates.
+    const first = page.url();
+    await page.goto("/pesan?paket=50-plus&periode=tahunan");
+    await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
+    await page.getByRole("button", { name: /Buat pesanan/ }).click();
+    await expect(page).toHaveURL(first);
+  });
+
+  test("signed-out buyers sign in and return to checkout; signed-out visitors cannot open the order", async ({ page, browser, baseURL }) => {
+    await page.goto("/pesan?paket=tim");
+    await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
+    await page.getByRole("button", { name: /Buat pesanan/ }).click();
+    await expect(page).toHaveURL(/\/pesan\/[0-9a-f-]{36}$/);
+    const orderUrl = page.url();
+
+    const guest = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+    const visitor = await guest.newPage();
+    await visitor.goto("/pesan?paket=tim");
+    await expect(visitor.getByRole("complementary", { name: "Ringkasan pesanan" })).toContainText("Rp 299.000");
+    await visitor.getByRole("link", { name: "Masuk untuk memesan" }).click();
+    await expect(visitor).toHaveURL(/\/login\?next=%2Fpesan%3Fpaket%3Dtim%26periode%3Dbulanan$/);
+    await visitor.getByLabel("Email").fill(MAYA.email);
+    await visitor.getByLabel("Password", { exact: true }).fill(MAYA.password);
+    await visitor.getByRole("button", { name: "Log in" }).click();
+    await expect(visitor).toHaveURL(/\/pesan\?paket=tim&periode=bulanan$/);
+    await guest.close();
+
+    // A login link cannot redirect off-site.
+    const other = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+    const stranger = await other.newPage();
+    await stranger.goto("/login?next=https://evil.example/");
+    await expect(stranger.locator('input[name="next"]')).toHaveCount(0);
+    await stranger.goto(orderUrl);
+    await expect(stranger).toHaveURL(/\/login\?next=%2Fpesan%2F/);
+    await other.close();
+  });
+});

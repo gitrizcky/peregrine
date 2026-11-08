@@ -532,3 +532,31 @@ export const classificationMigrations = peregrineSchema.table("classification_mi
   audit: jsonb("audit").notNull().$type<unknown>(),
   appliedAt: timestamp("applied_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Paid-plan orders. Amounts are whole Rupiah. `paymentProvider` is "manual" (bank transfer/QRIS confirmed by hand)
+ * until a gateway such as Midtrans Snap is connected; `paymentReference` then holds the gateway's transaction id.
+ */
+export const orderStatusEnum = peregrineSchema.enum("order_status", ["pending", "paid", "cancelled", "expired"]);
+export const orders = peregrineSchema.table("orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderNumber: text("order_number").notNull().unique(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  plan: text("plan").notNull(),
+  billingPeriod: text("billing_period").notNull(),
+  memberLimit: integer("member_limit").notNull(),
+  amount: integer("amount").notNull(),
+  currency: text("currency").notNull().default("IDR"),
+  status: orderStatusEnum("status").notNull().default("pending"),
+  paymentProvider: text("payment_provider").notNull().default("manual"),
+  paymentReference: text("payment_reference"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+}, (table) => [
+  index("orders_workspace_id_idx").on(table.workspaceId),
+  check("orders_amount_positive", sql`${table.amount} > 0`),
+  check("orders_currency_idr", sql`${table.currency} = 'IDR'`),
+  check("orders_billing_period_valid", sql`${table.billingPeriod} IN ('bulanan','tahunan')`),
+]);

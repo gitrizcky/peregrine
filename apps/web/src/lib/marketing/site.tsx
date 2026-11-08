@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
 export const origin = "https://kanbankita.my.id";
 export const owner = "Rizcky Ramadhan";
-export const contact = "support@rizcky.com";
+/** Legal entity that operates KanbanKita and receives payments. */
+export const companyName = "PT Hayate Inovasi Digital";
+export const contact = "support@kanbankita.my.id";
+/** Business contact, shown on /harga and /ketentuan. WhatsApp chat links need the number without "+". */
+export const businessPhone = "+62 813-1104-0040";
+export const whatsappUrl = "https://wa.me/6281311040040";
+export const businessAddress = { street: "The Akasia Eight, Blok C8, Jl. Palapa No. 19, Serua", locality: "Kec. Ciputat, Kota Tangerang Selatan", region: "Banten", postalCode: "15414" };
+export const businessAddressText = `${businessAddress.street}, ${businessAddress.locality}, ${businessAddress.region} ${businessAddress.postalCode}`;
 /** Last content change of each static public page, for the sitemap. Update the date when a page's copy changes. */
-export const publicPages: Record<string, string> = { "/": "2026-10-31", "/fitur": "2026-10-31", "/harga": "2026-10-31", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-10-28", "/privasi": "2026-10-28", "/ketentuan": "2026-10-31" };
+export const publicPages: Record<string, string> = { "/": "2026-10-31", "/fitur": "2026-10-31", "/harga": "2026-11-08", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-11-08", "/privasi": "2026-11-08", "/ketentuan": "2026-11-08", "/pesan": "2026-11-08" };
 export const publicPaths = Object.keys(publicPages);
 type ArticleDates = { published: string; updated: string };
 /** `image` replaces the shared social preview with a page-specific 1200x630 image. */
@@ -24,7 +31,9 @@ export const siteGraph = {
       "@type": "Organization", "@id": organizationId, name: "KanbanKita", alternateName: ["Moovit", "PMFlow"], url: origin,
       // Google requires a crawlable raster logo of at least 112x112.
       logo: { "@type": "ImageObject", url: origin + "/apple-icon.png", width: 180, height: 180 },
-      email: contact, founder: { "@type": "Person", name: owner },
+      legalName: companyName, email: contact, telephone: businessPhone,
+      address: { "@type": "PostalAddress", streetAddress: businessAddress.street, addressLocality: "Kota Tangerang Selatan", addressRegion: businessAddress.region, postalCode: businessAddress.postalCode, addressCountry: "ID" },
+      founder: { "@type": "Person", name: owner },
     },
     { "@type": "WebSite", "@id": websiteId, name: "KanbanKita", alternateName: ["kanbankita.my.id", "Moovit", "PMFlow"], url: origin, inLanguage: "id", publisher: { "@id": organizationId } },
   ],

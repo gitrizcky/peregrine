@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { clearSession, createSession, verifyPassword } from "@/lib/server/auth";
 import { registerUser, RegistrationError } from "@/lib/server/registration";
 import { landingPath, lastWorkspaceCookie } from "@/lib/server/workspaces";
+import { safeCheckoutPath } from "@/lib/server/orders";
 
 export async function signupAction(formData: FormData) {
   let created;
@@ -25,11 +26,12 @@ export async function signupAction(formData: FormData) {
 export async function loginAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const next = safeCheckoutPath(formData.get("next"));
   const db = getDb();
   const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
 
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    redirect("/login?error=invalid");
+    redirect(next ? `/login?error=invalid&next=${encodeURIComponent(next)}` : "/login?error=invalid");
   }
 
   if (!user.emailVerifiedAt) redirect("/verify-email");
@@ -37,6 +39,7 @@ export async function loginAction(formData: FormData) {
   // Each browser keeps its own session so signing in on another device stays independent.
   await createSession(user.id);
 
+  if (next) redirect(next);
   // Reopen the workspace this browser used last; people without one can create their own.
   redirect(await landingPath(user.id, (await cookies()).get(lastWorkspaceCookie)?.value));
 }
