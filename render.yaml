@@ -57,5 +57,8 @@ services:
         sync: false
       - key: MIDTRANS_CLIENT_KEY
         sync: false
+      # Midtrans Access Keys → "Signature Secret Key"; verifies payment notifications.
+      - key: MIDTRANS_SIGNATURE_KEY
+        sync: false
       - key: MIDTRANS_IS_PRODUCTION
         value: "false"

@@ -13,6 +13,9 @@ export function midtransConfig() {
   const production = process.env.MIDTRANS_IS_PRODUCTION === "true";
   return {
     serverKey, clientKey, production,
+    // Newer Midtrans accounts sign notifications with a separate "Signature Secret Key" (Access Keys page);
+    // older ones sign with the server key.
+    signatureKey: process.env.MIDTRANS_SIGNATURE_KEY || serverKey,
     snapUrl: production ? "https://app.midtrans.com/snap/v1/transactions" : "https://app.sandbox.midtrans.com/snap/v1/transactions",
     snapScriptUrl: production ? "https://app.midtrans.com/snap/snap.js" : "https://app.sandbox.midtrans.com/snap/snap.js",
     apiUrl: production ? "https://api.midtrans.com" : "https://api.sandbox.midtrans.com",
@@ -63,11 +66,11 @@ export type MidtransStatus = {
   transaction_status?: string; fraud_status?: string; transaction_id?: string; payment_type?: string;
 };
 
-/** Notifications are authentic when signature_key = SHA512(order_id + status_code + gross_amount + server key). */
-export function validSignature(notification: Partial<MidtransStatus>, serverKey: string) {
+/** Notifications are authentic when signature_key = SHA512(order_id + status_code + gross_amount + signature key). */
+export function validSignature(notification: Partial<MidtransStatus>, signingKey: string) {
   const { order_id, status_code, gross_amount, signature_key } = notification;
   if (typeof order_id !== "string" || typeof status_code !== "string" || typeof gross_amount !== "string" || typeof signature_key !== "string") return false;
-  const expected = createHash("sha512").update(order_id + status_code + gross_amount + serverKey).digest("hex");
+  const expected = createHash("sha512").update(order_id + status_code + gross_amount + signingKey).digest("hex");
   return expected.length === signature_key.length && timingSafeEqual(Buffer.from(expected), Buffer.from(signature_key));
 }
 
