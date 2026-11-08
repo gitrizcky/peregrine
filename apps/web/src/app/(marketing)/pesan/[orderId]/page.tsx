@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { rupiah } from "@/lib/billing/plans";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getOrderForUser, manualPaymentDetails } from "@/lib/server/orders";
+import { workspaceHomePath } from "@/lib/server/workspaces";
 import { midtransBrowserConfig } from "@/lib/server/midtrans";
 import { SnapPayButton } from "@/components/marketing/snap-pay-button";
 import { businessPhone, companyName, contact, whatsappUrl } from "@/lib/marketing/site";
@@ -19,6 +20,8 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
   if (!user) redirect(`/login?next=${encodeURIComponent(`/pesan/${orderId}`)}`);
   const order = await getOrderForUser(orderId, user.id);
   if (!order) notFound();
+  // The buyer is signed in by now, so send them straight back to where they work.
+  const workspacePath = await workspaceHomePath(order.workspaceSlug, user.id);
   const payment = manualPaymentDetails();
   const snap = midtransBrowserConfig();
   const manual = Boolean(payment.bank || payment.qrisImageUrl);
@@ -64,11 +67,15 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           </div>
           </>}
         </>}
-        {order.status === "paid" && <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. Paket {order.plan.name} aktif untuk workspace {order.workspaceName}.</p>}
+        {order.status === "paid" && <>
+          <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. Paket {order.plan.name} aktif untuk workspace {order.workspaceName}.</p>
+          <div className="mk-actions"><Link className="mk-button" href={workspacePath}>Buka workspace {order.workspaceName} →</Link></div>
+        </>}
         {(order.status === "expired" || order.status === "cancelled") && <>
           <p className="mk-lead">Pesanan ini tidak lagi dapat dibayar. Jika Anda sudah membayar, hubungi kami dengan menyertakan nomor pesanan.</p>
-          <div className="mk-actions"><Link className="mk-button" href={`/pesan?paket=${order.plan.id}&periode=${order.billingPeriod}`}>Buat pesanan baru</Link></div>
+          <div className="mk-actions"><Link className="mk-button" href={`/pesan?paket=${order.plan.id}&periode=${order.billingPeriod}`}>Buat pesanan baru</Link><Link className="mk-button secondary" href={workspacePath}>Kembali ke workspace</Link></div>
         </>}
+        {order.status === "pending" && <p className="mk-caption"><Link href={workspacePath}>Kembali ke workspace {order.workspaceName}</Link> — pesanan ini tetap tersimpan dan bisa dibayar nanti dari tautan yang sama.</p>}
         <p className="mk-caption">Dengan membayar, Anda menyetujui <Link href="/ketentuan">syarat dan ketentuan</Link> serta <Link href="/ketentuan#pengembalian-dana">kebijakan pengembalian dana</Link>.</p>
       </div>
 

@@ -26,6 +26,9 @@ export default defineConfig({
       // Browser tests must never send real invitation emails.
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
+      // Checkout tests cover the manual-payment path; never reach Midtrans with real keys from .env.local.
+      MIDTRANS_SERVER_KEY: "",
+      MIDTRANS_CLIENT_KEY: "",
       NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-KANBANKITATEST",
     },
   },
