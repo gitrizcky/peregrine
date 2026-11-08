@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, MAYA } from "../env";
+import { emailHash, encryptEmail } from "../../../packages/database/src/email-crypto";
 import { markTourCompleted } from "../verification-fixtures";
 import { openView } from "./helpers";
 
@@ -11,10 +12,10 @@ async function invitation(email: string, expired = false, sent = true) {
   try {
     const [team] = await sql`select t.id, u.id as actor from peregrine.teams t
       join peregrine.workspaces w on w.id = t.workspace_id
-      join peregrine.users u on u.email = ${MAYA.email}
+      join peregrine.users u on u.email_hash = ${emailHash(MAYA.email)}
       where w.slug = 'acme' and t.name = 'Engineering' limit 1`;
-    await sql`insert into peregrine.team_invitations (team_id, invited_by, email, name, token_hash, expires_at, sent_at)
-      values (${team.id}, ${team.actor}, ${email}, 'Invited Guest',
+    await sql`insert into peregrine.team_invitations (team_id, invited_by, email, email_hash, name, token_hash, expires_at, sent_at)
+      values (${team.id}, ${team.actor}, ${encryptEmail(email)}, ${emailHash(email)}, 'Invited Guest',
       ${createHash("sha256").update(token).digest("base64url")},
       ${new Date(Date.now() + (expired ? -1000 : 86400000))}, ${sent ? new Date() : null})`;
     return `/invite?token=${token}`;
@@ -80,9 +81,9 @@ test("accounts created by the old invite flow can set a password without losing 
   const path = await invitation(email);
   const sql = postgres(E2E_DATABASE_URL, { max: 1 });
   try {
-    const [user] = await sql`insert into peregrine.users (email, name) values (${email}, 'Legacy Guest') returning id`;
+    const [user] = await sql`insert into peregrine.users (email, email_hash, name) values (${encryptEmail(email)}, ${emailHash(email)}, 'Legacy Guest') returning id`;
     const [invite] = await sql`select i.team_id, t.workspace_id from peregrine.team_invitations i
-      join peregrine.teams t on t.id = i.team_id where i.email = ${email}`;
+      join peregrine.teams t on t.id = i.team_id where i.email_hash = ${emailHash(email)}`;
     await sql`insert into peregrine.workspace_members (workspace_id, user_id, role) values (${invite.workspace_id}, ${user.id}, 'Admin')`;
     await sql`insert into peregrine.team_members (team_id, user_id, role) values (${invite.team_id}, ${user.id}, 'Admin')`;
     const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });

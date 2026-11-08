@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import postgres from "postgres";
 import { E2E_DATABASE_URL } from "../env";
+import { emailHash } from "../../../packages/database/src/email-crypto";
 const slug = `classification-${Date.now()}`;
 const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
 let workspaceId: string;
@@ -9,7 +10,7 @@ test.beforeAll(async () => {
   if (!/test|e2e/.test(new URL(E2E_DATABASE_URL).pathname))
     throw new Error("Disposable test database required");
   const [user] =
-    await sql`select id from peregrine.users where email='maya@example.com'`;
+    await sql`select id from peregrine.users where email_hash=${emailHash('maya@example.com')}`;
   const [workspace] =
     await sql`insert into peregrine.workspaces(name,slug,created_by) values('Classification browser test',${slug},${user.id}) returning id`;
   workspaceId = workspace.id;

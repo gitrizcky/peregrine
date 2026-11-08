@@ -20,14 +20,15 @@ import {
   teams,
   workspaces,
 } from "@peregrine/database/schema";
-import type { IssuePriority, ProjectStatus, RelationType, Role, StatusType } from "@peregrine/types";
+import { relationTypeSchema, type IssuePriority, type ProjectStatus, type RelationType, type Role, type StatusType } from "@peregrine/types";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { safeDocumentUrl } from "@/lib/import/clickup";
 import { requireUser } from "@/lib/server/auth";
-import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
+import { requireTeamAccess, requireWorkspaceAdminForTeam, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess, workspaceAccess } from "@/lib/server/tasks";
 import { ServiceError } from "@/lib/server/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
@@ -209,17 +210,27 @@ export async function removeWorkspaceMemberAction(workspaceId: string, userId: s
 }
 
 export async function deleteTeamAction(teamId: string) {
-  await requireUser();
+  // Deleting cascades to every issue, project, sprint and label in the team, so only workspace admins may do it.
+  await requireWorkspaceAdminForTeam(teamId);
   await getDb().delete(teams).where(eq(teams.id, teamId));
   revalidatePath("/", "layout");
 }
+
+// Only these fields may change. `.strict()` rejects anything else (workspaceId, id, nextIssueNumber, ...),
+// because Drizzle writes every key of the patch that names a column.
+const teamPatchSchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  identifier: z.string().trim().min(1).max(10).optional(),
+  archived: z.boolean().optional(),
+}).strict();
 
 export async function updateTeamAction(
   teamId: string,
   patch: { name?: string; identifier?: string; archived?: boolean },
 ) {
-  await requireUser();
-  const [team] = await getDb().update(teams).set(patch).where(eq(teams.id, teamId)).returning();
+  await requireWorkspaceAdminForTeam(teamId);
+  const values = teamPatchSchema.parse(patch);
+  const [team] = await getDb().update(teams).set(values).where(eq(teams.id, teamId)).returning();
   revalidatePath("/", "layout");
   return team;
 }
@@ -298,38 +309,54 @@ export async function deleteStatusAction(statusId: string) {
   revalidatePath("/", "layout");
 }
 
+// Label fields the client may set. `.strict()` rejects anything else (such as teamId), because Drizzle writes
+// every key of an object that names a column. Colors in the app are always #rrggbb swatches.
+const labelShape = { name: z.string().trim().min(1).max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/) };
+const labelSchema = z.strictObject(labelShape);
+const labelPatchSchema = z.strictObject({ name: labelShape.name.optional(), color: labelShape.color.optional() });
+
+/** Loads a label and requires the caller to belong to its team's workspace. */
+async function labelWithAccess(labelId: string) {
+  const [label] = await getDb().select().from(labels).where(eq(labels.id, z.uuid().parse(labelId)));
+  if (!label) throw new Error("Label not found.");
+  await requireTeamAccess(label.teamId);
+  return label;
+}
+
 export async function createLabelAction(teamId: string, name: string, color: string) {
-  await requireUser();
-  const [label] = await getDb().insert(labels).values({ teamId, name, color }).returning();
+  await requireTeamAccess(z.uuid().parse(teamId));
+  const values = labelSchema.parse({ name, color });
+  const [label] = await getDb().insert(labels).values({ teamId, ...values }).returning();
   revalidatePath("/", "layout");
   return label;
 }
 
 export async function updateLabelAction(labelId: string, patch: { name?: string; color?: string }) {
-  await requireUser();
-  const [label] = await getDb().update(labels).set(patch).where(eq(labels.id, labelId)).returning();
+  const current = await labelWithAccess(labelId);
+  const [label] = await getDb().update(labels).set(labelPatchSchema.parse(patch)).where(eq(labels.id, current.id)).returning();
   revalidatePath("/", "layout");
   return label;
 }
 
 export async function deleteLabelAction(labelId: string) {
-  await requireUser();
+  const current = await labelWithAccess(labelId);
   const db = getDb();
 
   await db.transaction(async (tx) => {
+    // Scoped to the label's own team as defense in depth; labels are only ever assigned within their team.
     const labeledIssues = await tx
       .select({ id: issues.id, labelIds: issues.labelIds })
       .from(issues)
-      .where(sql`${issues.labelIds}::jsonb @> ${JSON.stringify([labelId])}::jsonb`);
+      .where(and(eq(issues.teamId, current.teamId), sql`${issues.labelIds}::jsonb @> ${JSON.stringify([current.id])}::jsonb`));
     await Promise.all(
       labeledIssues.map((issue) =>
         tx
           .update(issues)
-          .set({ labelIds: issue.labelIds.filter((candidate) => candidate !== labelId) })
+          .set({ labelIds: issue.labelIds.filter((candidate) => candidate !== current.id) })
           .where(eq(issues.id, issue.id)),
       ),
     );
-    await tx.delete(labels).where(eq(labels.id, labelId));
+    await tx.delete(labels).where(eq(labels.id, current.id));
   });
 
   revalidatePath("/", "layout");
@@ -431,10 +458,12 @@ export async function updateCycleAction(
 }
 
 export async function deleteCycleAction(cycleId: string) {
-  await requireUser();
+  const [cycle] = await getDb().select().from(cycles).where(eq(cycles.id, z.uuid().parse(cycleId)));
+  if (!cycle) return;
+  await requireTeamAccess(cycle.teamId);
   await getDb().transaction(async (tx) => {
-    await tx.delete(cycleIssues).where(eq(cycleIssues.cycleId, cycleId));
-    await tx.delete(cycles).where(eq(cycles.id, cycleId));
+    await tx.delete(cycleIssues).where(eq(cycleIssues.cycleId, cycle.id));
+    await tx.delete(cycles).where(eq(cycles.id, cycle.id));
   });
   revalidatePath("/", "layout");
 }
@@ -464,21 +493,30 @@ export async function createIssueRelationAction(input: {
   relatedIssueId: string;
   type: RelationType;
 }) {
-  await requireUser();
+  const user = await requireUser();
+  const values = z.strictObject({ issueId: z.uuid(), relatedIssueId: z.uuid(), type: relationTypeSchema }).parse(input);
 
-  if (input.issueId === input.relatedIssueId) {
+  if (values.issueId === values.relatedIssueId) {
     throw new Error("A task cannot be related to itself.");
   }
 
+  // The caller must be able to access both tasks, and both must live in the same workspace.
+  const [from, to] = await Promise.all([taskAccess(user.id, values.issueId), taskAccess(user.id, values.relatedIssueId)]);
+
   const db = getDb();
+  const owners = await db.select({ workspaceId: teams.workspaceId }).from(teams).where(inArray(teams.id, [from.teamId, to.teamId]));
+  if (new Set(owners.map((owner) => owner.workspaceId)).size !== 1) {
+    throw new Error("Related tasks must be in the same workspace.");
+  }
+
   const [existing] = await db
     .select()
     .from(issueRelations)
     .where(
       and(
-        eq(issueRelations.issueId, input.issueId),
-        eq(issueRelations.relatedIssueId, input.relatedIssueId),
-        eq(issueRelations.type, input.type),
+        eq(issueRelations.issueId, values.issueId),
+        eq(issueRelations.relatedIssueId, values.relatedIssueId),
+        eq(issueRelations.type, values.type),
       ),
     )
     .limit(1);
@@ -487,14 +525,17 @@ export async function createIssueRelationAction(input: {
     return existing;
   }
 
-  const [relation] = await db.insert(issueRelations).values(input).returning();
+  const [relation] = await db.insert(issueRelations).values(values).returning();
   revalidatePath("/", "layout");
   return relation;
 }
 
 export async function deleteIssueRelationAction(relationId: string) {
-  await requireUser();
-  await getDb().delete(issueRelations).where(eq(issueRelations.id, relationId));
+  const user = await requireUser();
+  const [relation] = await getDb().select().from(issueRelations).where(eq(issueRelations.id, z.uuid().parse(relationId)));
+  if (!relation) return;
+  await taskAccess(user.id, relation.issueId);
+  await getDb().delete(issueRelations).where(eq(issueRelations.id, relation.id));
   revalidatePath("/", "layout");
 }
 

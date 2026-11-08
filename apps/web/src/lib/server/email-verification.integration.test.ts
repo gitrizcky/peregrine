@@ -11,6 +11,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({
 }) }));
 
 import { closeDb, getDb } from "@peregrine/database";
+import { emailColumns, emailHash, encryptEmail } from "@peregrine/database/email-crypto";
 import { emailVerifications, users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword, hashSessionToken, verifyPassword, createSession, getCurrentUser } from "./auth";
@@ -71,7 +72,7 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
   });
   async function pending() {
     const [user] = await getDb().insert(users).values({
-      email: `pending-${randomBytes(8).toString("hex")}@example.com`, name: "Guest", passwordHash,
+      ...emailColumns(`pending-${randomBytes(8).toString("hex")}@example.com`), name: "Guest", passwordHash,
     }).returning();
     return user;
   }
@@ -100,7 +101,7 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
   it("validates registration before accessing email or creating records", async () => {
     const email = `invalid-${randomBytes(8).toString("hex")}`;
     await expect(registerUser({ name: "Guest", email, password })).rejects.toMatchObject({ code: "invalid" });
-    expect(await sql`select id from peregrine.users where email=${email}`).toHaveLength(0);
+    expect(await sql`select id from peregrine.users where email_hash=${emailHash(email)}`).toHaveLength(0);
     expect(mocks.send).not.toHaveBeenCalled();
   });
   it("normalizes input, creates a pending workspace, and stores only a delivered token hash", async () => {
@@ -127,7 +128,7 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
     expect(results.find(r => r.status === "rejected")).toMatchObject({ reason: { code: "exists" } });
     const winner = results.find(r => r.status === "fulfilled")!;
     if (winner.status !== "fulfilled") throw new Error("Expected a winner");
-    const [user] = await getDb().select().from(users).where(eq(users.email, email));
+    const [user] = await getDb().select().from(users).where(eq(users.emailHash, emailHash(email)));
     expect(user.name).toBe(winner.value.user.name);
     expect(user.passwordHash).toBe(winner.value.user.passwordHash);
     await expect(registerUser({ name: "Overwrite", email, password })).rejects.toMatchObject({ code: "exists" });
@@ -138,7 +139,7 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
     vi.stubEnv("RESEND_API_KEY", "");
     const email = `unconfigured-${randomBytes(8).toString("hex")}@example.com`;
     await expect(registerUser({ name: "Guest", email, password })).rejects.toMatchObject({ code: "email" });
-    expect(await sql`select id from peregrine.users where email=${email}`).toHaveLength(0);
+    expect(await sql`select id from peregrine.users where email_hash=${emailHash(email)}`).toHaveLength(0);
   });
   it("keeps a pending registration recoverable after initial delivery failure", async () => {
     mocks.send.mockRejectedValueOnce(new Error("Delivery failed"));
@@ -217,8 +218,8 @@ describe.skipIf(!testUrl)("email verification with PostgreSQL", () => {
   it("accepting an invitation verifies a pending user and removes outstanding verification links", async () => {
     const created = await registered(); const token = mocks.send.mock.calls[0][0].token;
     const invitationToken = randomBytes(32).toString("base64url");
-    await sql`insert into peregrine.team_invitations (team_id, invited_by, email, name, token_hash, expires_at, sent_at)
-      values (${created.team.id},${legacyId},${created.user.email},'Guest',${hashSessionToken(invitationToken)},now()+interval '1 day',now())`;
+    await sql`insert into peregrine.team_invitations (team_id, invited_by, email, email_hash, name, token_hash, expires_at, sent_at)
+      values (${created.team.id},${legacyId},${encryptEmail(created.user.email)},${emailHash(created.user.email)},'Guest',${hashSessionToken(invitationToken)},now()+interval '1 day',now())`;
     await acceptInvitation(invitationToken, password);
     const [saved] = await getDb().select().from(users).where(eq(users.id, created.user.id));
     expect(saved.emailVerifiedAt).toBeInstanceOf(Date);

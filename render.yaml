@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: starter
     buildCommand: node scripts/build-deployment.mjs web
-    preDeployCommand: cd .deploy/web && npm run db:migrate
+    preDeployCommand: cd .deploy/web && npm run db:migrate && npm run db:encrypt-emails
     startCommand: node .deploy/web/apps/web/.next/standalone/apps/web/server.js
     buildFilter:
       paths:
@@ -33,6 +33,11 @@ services:
         sync: false
       - key: APP_URL
         value: https://kanbankita.my.id
+      # Encrypts stored email addresses (AES-256-GCM) and keys their lookup hash. Generate once with
+      #   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+      # and never change or lose it: every stored email becomes unreadable. The service refuses to run without it.
+      - key: EMAIL_ENCRYPTION_KEY
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM

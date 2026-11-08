@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
+import { emailColumns, emailHash } from "@peregrine/database/email-crypto";
 import { emailVerifications, teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, count, countDistinct, eq, gt, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -45,14 +46,16 @@ export async function inviteToTeam(input: unknown) {
   if (!team) return { error: "Only team or workspace administrators can invite people." };
 
   // Seats in use are current members plus people with an invitation still open; existing members re-invited to another team are free.
-  const members = db.select({ email: users.email }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(eq(workspaceMembers.workspaceId, team.workspaceId));
+  // Compared by blind index: encrypted emails differ on every write, so they can be neither matched nor de-duplicated.
+  const invitedHash = emailHash(values.email);
+  const members = db.select({ emailHash: users.emailHash }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(and(eq(workspaceMembers.workspaceId, team.workspaceId), isNotNull(users.emailHash)));
   const [[{ memberCount }], [alreadyMember], [{ pending }], { limit, planName }] = await Promise.all([
     db.select({ memberCount: count() }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, team.workspaceId)),
-    db.select({ email: users.email }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId))
-      .where(and(eq(workspaceMembers.workspaceId, team.workspaceId), eq(users.email, values.email))).limit(1),
-    db.select({ pending: countDistinct(teamInvitations.email) }).from(teamInvitations).innerJoin(teams, eq(teams.id, teamInvitations.teamId))
+    db.select({ id: users.id }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId))
+      .where(and(eq(workspaceMembers.workspaceId, team.workspaceId), eq(users.emailHash, invitedHash))).limit(1),
+    db.select({ pending: countDistinct(teamInvitations.emailHash) }).from(teamInvitations).innerJoin(teams, eq(teams.id, teamInvitations.teamId))
       .where(and(eq(teams.workspaceId, team.workspaceId), gt(teamInvitations.expiresAt, new Date()), isNull(teamInvitations.acceptedAt), isNotNull(teamInvitations.sentAt),
-        ne(teamInvitations.email, values.email), notInArray(teamInvitations.email, members))),
+        ne(teamInvitations.emailHash, invitedHash), notInArray(teamInvitations.emailHash, members))),
     workspaceMemberLimit(team.workspaceId),
   ]);
   if (!alreadyMember && memberCount + pending + 1 > limit) return { error: fullMessage(planName, limit, "admin") };
@@ -64,6 +67,7 @@ export async function inviteToTeam(input: unknown) {
   const token = randomBytes(32).toString("base64url");
   const [invitation] = await db.insert(teamInvitations).values({
     ...values,
+    ...emailColumns(values.email),
     invitedBy: actor.id,
     tokenHash: hashSessionToken(token),
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -99,10 +103,10 @@ export async function acceptInvitation(token: string, password: string) {
       .where(eq(teams.id, invitation.teamId)).limit(1);
     if (!team) throw new InvitationError("This team no longer exists.");
 
-    await tx.insert(users).values({ email: invitation.email, name: invitation.name })
-      .onConflictDoNothing({ target: users.email });
+    await tx.insert(users).values({ ...emailColumns(invitation.email), name: invitation.name })
+      .onConflictDoNothing({ target: users.emailHash });
     // Also lock the account: invitations to different teams may target the same email.
-    const [user] = await tx.select().from(users).where(eq(users.email, invitation.email)).limit(1).for("update");
+    const [user] = await tx.select().from(users).where(eq(users.emailHash, emailHash(invitation.email))).limit(1).for("update");
     if (user.passwordHash) {
       if (!(await verifyPassword(password, user.passwordHash))) {
         throw new InvitationError("This email already has an account. Enter its existing password to accept the invitation.");

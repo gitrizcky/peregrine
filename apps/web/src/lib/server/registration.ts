@@ -1,4 +1,5 @@
 import { getDb } from "@peregrine/database";
+import { emailColumns, emailHash } from "@peregrine/database/email-crypto";
 import { users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "./auth";
@@ -17,7 +18,7 @@ export async function registerUser(input: unknown) {
   const { name, email, password } = parsed.data;
 
   const db = getDb();
-  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.emailHash, emailHash(email))).limit(1);
 
   if (existing) {
     throw new RegistrationError("exists");
@@ -33,13 +34,13 @@ export async function registerUser(input: unknown) {
     const [user] = await tx
       .insert(users)
       .values({
-        email,
+        ...emailColumns(email),
         name,
         passwordHash,
         avatarUrl: initials(name),
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
       })
-      .onConflictDoNothing({ target: users.email })
+      .onConflictDoNothing({ target: users.emailHash })
       .returning();
     if (!user) throw new RegistrationError("exists");
 

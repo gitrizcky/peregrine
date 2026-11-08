@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, MAYA } from "../env";
+import { emailHash } from "../../../packages/database/src/email-crypto";
 
 test("an admin on a paid plan upgrades from settings and pays only the difference", async ({ page }) => {
   const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
   const slug = `billing-${Date.now().toString(36)}`;
   try {
     // A workspace of its own, on Tim since 20 days ago, so other checkout tests keep seeing new orders.
-    const [{ id: userId }] = await sql`select id from peregrine.users where email = ${MAYA.email}`;
+    const [{ id: userId }] = await sql`select id from peregrine.users where email_hash = ${emailHash(MAYA.email)}`;
     const [{ id: workspaceId }] = await sql`insert into peregrine.workspaces (name, slug, created_by) values ('Billing Co', ${slug}, ${userId}) returning id`;
     await sql`insert into peregrine.workspace_members (workspace_id, user_id, role) values (${workspaceId}, ${userId}, 'Admin')`;
     await sql`insert into peregrine.orders (order_number, workspace_id, user_id, plan, billing_period, member_limit, amount, status, expires_at, paid_at)

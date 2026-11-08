@@ -20,8 +20,20 @@ import { sql } from "drizzle-orm";
 
 import type { JobRole } from "@peregrine/types";
 import type { SchedulePlan } from "@peregrine/types/scheduling";
+import { decryptEmail, encryptEmail } from "./email-crypto";
 
 export const peregrineSchema = pgSchema("peregrine");
+
+/**
+ * An email address stored encrypted: written encrypted and read back decrypted by every query, so call sites
+ * keep working with plain strings. Its ciphertext is random per write, so NEVER compare or de-duplicate on this
+ * column (`eq(users.email, x)` can never match); use the table's `emailHash` column with `emailHash()` instead.
+ */
+const encryptedEmail = customType<{ data: string; driverData: string }>({
+  dataType: () => "text",
+  toDriver: (value) => encryptEmail(value),
+  fromDriver: (value) => decryptEmail(value),
+});
 
 export const roleEnum = peregrineSchema.enum("role", ["Admin", "Member"]);
 export const statusTypeEnum = peregrineSchema.enum("status_type", [
@@ -62,7 +74,10 @@ const tsvector = customType<{ data: string }>({
 
 export const users = peregrineSchema.table("users", {
   id: uuid("id").primaryKey().defaultRandom(),
-  email: text("email").notNull().unique(),
+  email: encryptedEmail("email").notNull(),
+  // Keyed hash of the normalized email: the lookup key and the uniqueness guarantee. Nullable only until the
+  // one-time backfill (npm run db:encrypt-emails) has run on an existing database.
+  emailHash: text("email_hash").unique(),
   passwordHash: text("password_hash"),
   name: text("name").notNull(),
   avatarUrl: text("avatar_url"),
@@ -95,7 +110,8 @@ export const teamInvitations = peregrineSchema.table("team_invitations", {
   id: uuid("id").primaryKey().defaultRandom(),
   teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
   invitedBy: uuid("invited_by").notNull().references(() => users.id, { onDelete: "cascade" }),
-  email: text("email").notNull(),
+  email: encryptedEmail("email").notNull(),
+  emailHash: text("email_hash"),
   name: text("name").notNull(),
   role: roleEnum("role").notNull().default("Member"),
   tokenHash: text("token_hash").notNull().unique(),
@@ -103,7 +119,7 @@ export const teamInvitations = peregrineSchema.table("team_invitations", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({ emailHashIdx: index("team_invitations_email_hash_idx").on(table.emailHash) }));
 
 export const sessions = peregrineSchema.table("sessions", {
   id: uuid("id").primaryKey().defaultRandom(),

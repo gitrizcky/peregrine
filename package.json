@@ -15,6 +15,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx packages/database/scripts/seed.ts",
+    "db:encrypt-emails": "tsx packages/database/scripts/encrypt-emails.ts",
     "e2e": "playwright test",
     "e2e:db": "docker compose -f docker-compose.e2e.yml up -d",
     "e2e:db:down": "docker compose -f docker-compose.e2e.yml down",

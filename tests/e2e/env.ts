@@ -1,3 +1,6 @@
+// Stored emails are encrypted; the server, the seed scripts and the fixtures below must all use this same key.
+export const E2E_EMAIL_ENCRYPTION_KEY = Buffer.alloc(32, "kanbankita-e2e-email-key").toString("base64");
+process.env.EMAIL_ENCRYPTION_KEY = E2E_EMAIL_ENCRYPTION_KEY;
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3200);
 /** Same build, but with an unreachable database (started by serve.mjs). */
 export const E2E_BROKEN_URL = `http://localhost:${E2E_PORT + 1}`;
