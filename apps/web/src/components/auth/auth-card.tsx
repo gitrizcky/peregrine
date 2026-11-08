@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { authErrorMessages, type AuthErrorCode, type AuthMode } from "@/lib/auth-errors";
 import { PasswordField, SubmitButton } from "./auth-form-controls";
 import { BrandMark } from "@/components/marketing/brand-mark";
+import { TemplatePicker } from "./template-picker";
 import { FeatureTour } from "./feature-tour";
 
 const ERROR_ID = "auth-error";
@@ -131,6 +132,7 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
                   </p>
                 )}
               </div>
+              {isRegister && <TemplatePicker idPrefix="register-template" />}
               {isRegister && <p className="text-xs text-muted-foreground">We’ll email you a confirmation link. Verify your email before logging in.</p>}
               <div className="pt-1">
                 <SubmitButton

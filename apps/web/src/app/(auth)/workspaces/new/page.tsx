@@ -3,6 +3,7 @@ import Link from "next/link";
 import { logoutAction } from "@/actions/auth-actions";
 import { createWorkspaceAction } from "@/actions/workspace-actions";
 import { SubmitButton } from "@/components/auth/auth-form-controls";
+import { TemplatePicker } from "@/components/auth/template-picker";
 import { Input } from "@/components/ui/input";
 import { requireUser } from "@/lib/server/auth";
 import { listUserWorkspaces } from "@/lib/server/workspaces";
@@ -32,6 +33,11 @@ export default async function NewWorkspacePage({ searchParams }: {
             Enter a workspace name of up to 80 characters.
           </p>
         )}
+        {error === "template" && (
+          <p role="alert" className="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-3 text-sm">
+            Choose one of the available templates.
+          </p>
+        )}
         <form action={createWorkspaceAction} className="mt-6 space-y-5">
           <div className="space-y-2">
             <label htmlFor="workspace-name" className="block text-sm font-medium">
@@ -46,6 +52,7 @@ export default async function NewWorkspacePage({ searchParams }: {
               required
             />
           </div>
+          <TemplatePicker idPrefix="workspace-template" />
           <SubmitButton label="Create workspace" pendingLabel="Creating workspace…" />
         </form>
         <div className="mt-6 flex items-center justify-between text-sm">

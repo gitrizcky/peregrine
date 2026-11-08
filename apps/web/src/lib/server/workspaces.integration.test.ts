@@ -6,8 +6,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { closeDb, getDb } from "@peregrine/database";
-import { cycles, labels, statuses, teamMembers, teams, users, workspaceMembers } from "@peregrine/database/schema";
+import { cycles, issues, labels, projects, statuses, teamMembers, teams, users, workspaceMembers } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
+import { findWorkflowTemplate } from "../workflow/templates";
+import { workspaceTemplates } from "../workspace-templates";
 import { createStarterWorkspace, listUserWorkspaces, workspaceHomePath } from "./workspaces";
 
 const testUrl = process.env.WORKSPACES_TEST_DATABASE_URL;
@@ -80,5 +82,31 @@ describe.skipIf(!testUrl)("creating and opening workspaces with PostgreSQL", () 
     const { workspace, team } = await db.transaction((tx) => createStarterWorkspace(tx, owner, { name: "Empty", slugBase: "Empty" }));
     await db.delete(teams).where(eq(teams.id, team.id));
     expect(await workspaceHomePath(workspace.slug, owner.id)).toBe(`/${workspace.slug}/settings#teams`);
+  });
+
+  it.each(workspaceTemplates.map((template) => [template.id, template] as const))("builds the %s template with example work", async (templateId, template) => {
+    const db = getDb();
+    const owner = await person("Owner");
+    const { team, cycle } = await db.transaction((tx) =>
+      createStarterWorkspace(tx, owner, { name: "T", slugBase: "t", templateId, includeExamples: true }),
+    );
+    expect(team.name).toBe(template.team.name);
+    expect(team.identifier).toBe(template.team.identifier);
+    expect(Boolean(cycle)).toBe(template.sprint);
+    const rows = await db.select().from(statuses).where(eq(statuses.teamId, team.id)).orderBy(statuses.position);
+    expect(rows.map((status) => status.name)).toEqual(findWorkflowTemplate(template.workflowTemplateId)!.statuses.map((status) => status.name));
+    expect((await db.select().from(labels).where(eq(labels.teamId, team.id))).map((l) => l.name)).toContain("Example");
+    const created = await db.select().from(issues).where(eq(issues.teamId, team.id));
+    expect(created).toHaveLength(template.projects.flatMap((project) => project.tasks).length);
+    expect(created.every((issue) => issue.identifier.startsWith(`${template.team.identifier}-`) && issue.labelIds.length > 1)).toBe(true);
+    expect(await db.select().from(projects).where(eq(projects.teamId, team.id))).toHaveLength(template.projects.length);
+  });
+
+  it("creates no example work unless asked", async () => {
+    const db = getDb();
+    const owner = await person("Owner");
+    const { team } = await db.transaction((tx) => createStarterWorkspace(tx, owner, { name: "Plain", slugBase: "plain", templateId: "sales" }));
+    expect(await db.select().from(issues).where(eq(issues.teamId, team.id))).toHaveLength(0);
+    expect((await db.select().from(labels).where(eq(labels.teamId, team.id))).map((l) => l.name)).not.toContain("Example");
   });
 });

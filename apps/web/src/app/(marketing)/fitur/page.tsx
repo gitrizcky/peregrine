@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata(
   "Fitur aplikasi project management",
-  "Fitur KanbanKita untuk tim kecil: Tasks, Board Kanban, Sprints dengan story points, Projects, Timeline, Reports, kolaborasi tim, dan import dari ClickUp. Tersedia juga opsi untuk tim yang lebih besar.",
+  "Fitur KanbanKita untuk tim kecil: Tasks, Board Kanban, Sprints dengan story points, Projects, Timeline, Reports, kolaborasi tim, 16 template per bidang kerja, serta import dari ClickUp. Tersedia juga opsi untuk tim yang lebih besar.",
   "/fitur",
 );
 
@@ -74,6 +74,11 @@ export default function Page() {
           <strong>Template workflow.</strong> Selain template Simple, tersedia template Enterprise Change Request dengan tahapan dari desain sampai release, field yang diharapkan terisi pada tahap tertentu, dan daftar dokumen yang perlu siap. Jika ada yang belum terpenuhi, KanbanKita memberi peringatan sebelum task dipindah, dan pengecualiannya tercatat. Template dipilih saat membuat tim atau melalui halaman Workflow.
         </li>
       </ul>
+
+      <h2>Template sesuai kebutuhan</h2>
+      <p>
+        Saat mendaftar atau membuat workspace baru, pilih kebutuhan Anda dari 16 pilihan, misalnya Engineering &amp; Product, Content management, Marketing, Sales &amp; CRM, IT, Customer support, HR &amp; recruiting, Finance, Operations, PMO, Creative, Community, Professional services, Agency, Personal use, atau Other. KanbanKita menyiapkan status, label, field, dan beberapa contoh project serta task yang sudah ditandai Example, sehingga Anda tidak mulai dari halaman kosong dan bisa menghapus contohnya kapan saja.
+      </p>
 
       <h2>Akses KanbanKita</h2>
       <p>

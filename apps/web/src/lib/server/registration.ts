@@ -15,7 +15,7 @@ export class RegistrationError extends Error {
 export async function registerUser(input: unknown) {
   const parsed = registrationSchema.safeParse(input);
   if (!parsed.success) throw new RegistrationError("invalid");
-  const { name, email, password } = parsed.data;
+  const { name, email, password, template } = parsed.data;
 
   const db = getDb();
   const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.emailHash, emailHash(email))).limit(1);
@@ -47,6 +47,8 @@ export async function registerUser(input: unknown) {
     const starter = await createStarterWorkspace(tx, user, {
       name: `${name.split(" ")[0] ?? "My"} Workspace`,
       slugBase: email.split("@")[0] ?? name,
+      templateId: template,
+      includeExamples: true,
     });
     return { user, ...starter };
   });

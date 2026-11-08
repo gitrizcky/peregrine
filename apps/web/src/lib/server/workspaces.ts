@@ -1,18 +1,36 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
-import { cycles, labels, statuses, teamMembers, teams, workspaceMembers, workspaces } from "@peregrine/database/schema";
+import { cycles, labels, projects, statuses, teamMembers, teams, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Transaction } from "./tasks";
-import { defaultLabels, defaultStatuses, slugify } from "./defaults";
+import { slugify } from "./defaults";
+import { createTaskTx, type Transaction } from "./tasks";
+import { applyTemplateTx } from "./workflow-templates";
+import { findWorkflowTemplate } from "../workflow/templates";
+import { defaultWorkspaceTemplateId, exampleLabel, exampleProjectNote, findWorkspaceTemplate } from "../workspace-templates";
 
 /** Cookie holding the slug of the workspace a browser opened last; login reopens it. */
 export const lastWorkspaceCookie = "kanbankita_workspace";
 
 export const workspaceNameSchema = z.string().trim().min(1).max(80);
 
-/** Creates a workspace owned by the user, with the same starter team, workflow, labels, and sprint as registration. */
-export async function createStarterWorkspace(tx: Transaction, owner: { id: string }, input: { name: string; slugBase: string }) {
+function isoDay(offsetDays: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Creates a workspace owned by the user from a use-case template: team, workflow (statuses, labels, custom fields),
+ * an optional first sprint and, when `includeExamples` is set, example projects and tasks labelled "Example".
+ * Without a template id it creates the plain Software starter, as registration always did.
+ */
+export async function createStarterWorkspace(
+  tx: Transaction,
+  owner: { id: string },
+  input: { name: string; slugBase: string; templateId?: string; includeExamples?: boolean },
+) {
+  const template = findWorkspaceTemplate(input.templateId) ?? findWorkspaceTemplate(defaultWorkspaceTemplateId)!;
   const [workspace] = await tx
     .insert(workspaces)
     .values({
@@ -32,8 +50,8 @@ export async function createStarterWorkspace(tx: Transaction, owner: { id: strin
     .insert(teams)
     .values({
       workspaceId: workspace.id,
-      name: "Engineering",
-      identifier: "ENG",
+      name: template.team.name,
+      identifier: template.team.identifier,
     })
     .returning();
 
@@ -43,28 +61,59 @@ export async function createStarterWorkspace(tx: Transaction, owner: { id: strin
     role: "Admin",
   });
 
-  const createdStatuses = await tx
-    .insert(statuses)
-    .values(defaultStatuses.map((status) => ({ ...status, teamId: team.id })))
-    .returning();
+  // Statuses, labels and custom fields come from the workflow template, the same code path as Settings.
+  const applied = await applyTemplateTx(tx, team.id, template.workflowTemplateId);
+  const workflow = findWorkflowTemplate(template.workflowTemplateId)!;
+  const createdStatuses = await tx.select().from(statuses).where(eq(statuses.teamId, team.id)).orderBy(asc(statuses.position));
+  // `applyTemplateTx` stores statuses in template order, so a key's index is its position.
+  const statusIdByKey = new Map(workflow.statuses.map((status, index) => [status.key, createdStatuses[index].id]));
 
-  await tx.insert(labels).values(defaultLabels.map((label) => ({ ...label, teamId: team.id })));
+  let cycle: typeof cycles.$inferSelect | undefined;
+  if (template.sprint) {
+    [cycle] = await tx
+      .insert(cycles)
+      .values({ teamId: team.id, name: "Sprint 1", startsAt: isoDay(0), endsAt: isoDay(14) })
+      .returning();
+  }
 
-  const now = new Date();
-  const endsAt = new Date(now);
-  endsAt.setDate(endsAt.getDate() + 14);
+  if (input.includeExamples && template.projects.length) {
+    const teamLabels = await tx.select().from(labels).where(eq(labels.teamId, team.id));
+    const [example] = await tx.insert(labels).values({ ...exampleLabel, teamId: team.id }).returning();
+    const labelIdByName = new Map([...teamLabels, example].map((label) => [label.name, label.id]));
+    for (const project of template.projects) {
+      const [createdProject] = await tx
+        .insert(projects)
+        .values({
+          teamId: team.id,
+          name: project.name,
+          description: `${exampleProjectNote} ${project.description}`,
+          status: project.status,
+          leadId: owner.id,
+          targetDate: isoDay(project.targetInDays),
+        })
+        .returning();
+      for (const task of project.tasks) {
+        await createTaskTx(
+          tx,
+          owner.id,
+          {
+            teamId: team.id,
+            title: task.title,
+            description: task.description,
+            statusId: statusIdByKey.get(task.statusKey)!,
+            priority: task.priority,
+            projectId: createdProject.id,
+            labelIds: [...task.labels, example.name].map((name) => labelIdByName.get(name)).filter((id): id is string => !!id),
+            dueDate: task.dueInDays === undefined ? null : isoDay(task.dueInDays),
+            assigneeIds: [owner.id],
+          },
+          { recalculate: false, seedChecklist: false },
+        );
+      }
+    }
+  }
 
-  const [cycle] = await tx
-    .insert(cycles)
-    .values({
-      teamId: team.id,
-      name: "Sprint 1",
-      startsAt: now.toISOString().slice(0, 10),
-      endsAt: endsAt.toISOString().slice(0, 10),
-    })
-    .returning();
-
-  return { workspace, team, cycle, statuses: createdStatuses };
+  return { workspace, team: applied.team, cycle, statuses: createdStatuses };
 }
 
 /** Workspaces the user belongs to, oldest membership first by workspace creation. */

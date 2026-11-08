@@ -1,4 +1,5 @@
 import type { DeliverableState, StatusType, TeamFieldType } from "@peregrine/types";
+import { useCaseWorkflows } from "./use-case-templates";
 
 // Templates reference their own statuses and fields by key; applying a template resolves keys to row ids.
 export type WorkflowTemplate = {
@@ -99,6 +100,84 @@ export const workflowTemplates: WorkflowTemplate[] = [
     ],
     checklistPrompts: { "Request CRQ number": "crq-request" },
   },
+  {
+    id: "marketing",
+    name: "Marketing campaign",
+    description: "Ideas → Briefed → In Production → In Review → Scheduled → Published. Good for content and campaign teams.",
+    statuses: [
+      { key: "ideas", name: "Ideas", color: "#8b8d98", type: "backlog" },
+      { key: "briefed", name: "Briefed", color: "#6e8ffb", type: "backlog" },
+      { key: "in-production", name: "In Production", color: "#f2b84b", type: "started" },
+      { key: "in-review", name: "In Review", color: "#b66dff", type: "started" },
+      { key: "scheduled", name: "Scheduled", color: "#3fb7c6", type: "started" },
+      { key: "published", name: "Published", color: "#4fc88a", type: "completed" },
+      { key: "cancelled", name: "Cancelled", color: "#f56f6f", type: "cancelled" },
+    ],
+    labels: [
+      { name: "Social", color: "#6e8ffb" },
+      { name: "Email", color: "#f2b84b" },
+      { name: "Blog", color: "#4fc88a" },
+      { name: "Paid Ads", color: "#e879b9" },
+    ],
+    fields: [
+      { key: "channel", name: "Channel", type: "select", options: ["Instagram", "LinkedIn", "Email", "Website", "Paid"] },
+      { key: "campaign", name: "Campaign", type: "text" },
+    ],
+    deliverables: [],
+    checklist: [],
+  },
+  {
+    id: "sales",
+    name: "Sales pipeline",
+    description: "Lead → Contacted → Qualified → Proposal → Negotiation → Won or Lost. Good for tracking deals.",
+    statuses: [
+      { key: "lead", name: "Lead", color: "#8b8d98", type: "backlog" },
+      { key: "contacted", name: "Contacted", color: "#6e8ffb", type: "started" },
+      { key: "qualified", name: "Qualified", color: "#b66dff", type: "started" },
+      { key: "proposal", name: "Proposal", color: "#f2b84b", type: "started" },
+      { key: "negotiation", name: "Negotiation", color: "#e879b9", type: "started" },
+      { key: "won", name: "Won", color: "#4fc88a", type: "completed" },
+      { key: "lost", name: "Lost", color: "#f56f6f", type: "cancelled" },
+    ],
+    labels: [
+      { name: "Inbound", color: "#4fc88a" },
+      { name: "Outbound", color: "#6e8ffb" },
+      { name: "Partner", color: "#f2b84b" },
+    ],
+    fields: [
+      { key: "deal-value", name: "Deal value", type: "text" },
+      { key: "source", name: "Source", type: "select", options: ["Website", "Referral", "Event", "Cold outreach", "Partner"] },
+    ],
+    deliverables: [],
+    checklist: [],
+  },
+  {
+    id: "agency",
+    name: "Agency client work",
+    description: "Backlog → Brief → In Progress → Client Review → Approved → Delivered. Good for client projects with revisions.",
+    statuses: [
+      { key: "backlog", name: "Backlog", color: "#8b8d98", type: "backlog" },
+      { key: "brief", name: "Brief", color: "#6e8ffb", type: "backlog" },
+      { key: "in-progress", name: "In Progress", color: "#f2b84b", type: "started" },
+      { key: "client-review", name: "Client Review", color: "#b66dff", type: "started" },
+      { key: "approved", name: "Approved", color: "#3fb7c6", type: "started" },
+      { key: "delivered", name: "Delivered", color: "#4fc88a", type: "completed" },
+      { key: "cancelled", name: "Cancelled", color: "#f56f6f", type: "cancelled" },
+    ],
+    labels: [
+      { name: "Design", color: "#b66dff" },
+      { name: "Development", color: "#6e8ffb" },
+      { name: "Content", color: "#4fc88a" },
+      { name: "Revision", color: "#f2b84b" },
+    ],
+    fields: [
+      { key: "client", name: "Client", type: "text" },
+      { key: "revision-round", name: "Revision round", type: "select", options: ["Round 1", "Round 2", "Round 3", "Final"] },
+    ],
+    deliverables: [],
+    checklist: ["Brief received and confirmed", "Internal review done", "Client sign-off received"],
+  },
+  ...useCaseWorkflows,
 ];
 
 export function findWorkflowTemplate(id: string) {

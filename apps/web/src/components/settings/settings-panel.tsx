@@ -7,6 +7,7 @@ import { Archive, Building2, CreditCard, FileCheck2, Hash, Mail, Plus, RotateCcw
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
 import { MemberJobRole } from "./member-job-role";
+import { useAnyTeamEstimation } from "@/hooks/use-team-estimation";
 import { RemoveMember } from "./remove-member";
 import { StatusOrder } from "./status-order";
 import { ApplyTemplateButton, CustomFieldsEditor, DeliverablesEditor, TemplateSelect } from "./workflow-settings";
@@ -39,6 +40,7 @@ const sections = [
 ] as const;
 
 export function SettingsPanel({ reportingSettings, billing }: { reportingSettings?: React.ReactNode; billing?: React.ReactNode }) {
+  const anyTeamEstimates = useAnyTeamEstimation();
   const ready = useWorkspaceReady();
   const workspace = useWorkspaceStore((state) => state.workspace);
   const teams = useWorkspaceStore((state) => state.teams);
@@ -156,7 +158,7 @@ export function SettingsPanel({ reportingSettings, billing }: { reportingSetting
                       <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                     </div>
                     <RoleBadge role={user.workspaceRole ?? "Member"} />
-                    <MemberJobRole user={user} />
+                    {anyTeamEstimates && <MemberJobRole user={user} />}
                     <RemoveMember user={user} />
                   </li>
                 ))}

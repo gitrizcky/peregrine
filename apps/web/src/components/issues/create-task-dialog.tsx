@@ -1,6 +1,7 @@
 "use client";
 
 import { EstimationFields, type EstimateValue } from "./task-estimation";
+import { useTeamEstimation } from "@/hooks/use-team-estimation";
 import { canManageEstimation, canReceivePoints, workTypeLabels, type WorkType, isDeliveryType } from "@peregrine/types";
 import { createIssueAction, createIssueWithSubIssueAction } from "@/actions/workspace-actions";
 import { CalendarDays, Check, CircleDot, FolderKanban, GitBranch, Plus, Tags, UserRound } from "lucide-react";
@@ -58,7 +59,8 @@ export function CreateTaskDialog({ team, initialType = "task" }: { team?: Team; 
   const [pending, setPending] = useState(false);
   const [estimate, setEstimate] = useState<EstimateValue>({ storyPoints: null, storyPointAllocations: {} });
   const currentUserId = useWorkspaceStore((state) => state.currentUserId);
-  const canEstimate = (!active || isDeliveryType(workType)) && canManageEstimation(users.find(user => user.id === currentUserId)?.jobRole);
+  const teamEstimates = useTeamEstimation(team?.id);
+  const canEstimate = teamEstimates && (!active || isDeliveryType(workType)) && canManageEstimation(users.find(user => user.id === currentUserId)?.jobRole);
   const teamStatuses = statuses.filter((status) => status.teamId === team?.id && (status.workflowScope ?? "delivery") === (active && workType === "epic" ? "epic" : "delivery")).sort((a, b) => a.position - b.position);
   const teamLabels = labels.filter((label) => label.teamId === team?.id);
   const teamProjects = projects.filter((project) => project.teamId === team?.id);

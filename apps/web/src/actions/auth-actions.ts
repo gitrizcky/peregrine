@@ -15,7 +15,7 @@ import { safeCheckoutPath } from "@/lib/server/orders";
 export async function signupAction(formData: FormData) {
   let created;
   try {
-    created = await registerUser({ name: formData.get("name"), email: formData.get("email"), password: formData.get("password") });
+    created = await registerUser({ name: formData.get("name"), email: formData.get("email"), password: formData.get("password"), template: formData.get("template") || undefined });
   } catch (error) {
     if (error instanceof RegistrationError) redirect(`/register?error=${error.code}`);
     throw error;

@@ -33,6 +33,7 @@ import { createTaskTx, updateTaskTx, commentTx, taskAccess, workspaceAccess } fr
 import { ServiceError } from "@/lib/server/errors";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { removeWorkspaceMember } from "@/lib/server/members";
+import { workspaceTemplateSchema } from "@/lib/registration-validation";
 import { createStarterWorkspace, lastWorkspaceCookie, workspaceNameSchema } from "@/lib/server/workspaces";
 import { lockScheduleTeam, recalculateProjects } from "@/lib/server/scheduling";
 import { applyTemplateTx } from "@/lib/server/workflow-templates";
@@ -196,8 +197,10 @@ export async function createWorkspaceAction(formData: FormData) {
   const user = await requireUser();
   const name = workspaceNameSchema.safeParse(formData.get("name"));
   if (!name.success) redirect("/workspaces/new?error=name");
+  const template = workspaceTemplateSchema.safeParse(formData.get("template") || undefined);
+  if (!template.success) redirect("/workspaces/new?error=template");
   const { workspace, team } = await getDb().transaction((tx) =>
-    createStarterWorkspace(tx, user, { name: name.data, slugBase: name.data }),
+    createStarterWorkspace(tx, user, { name: name.data, slugBase: name.data, templateId: template.data, includeExamples: true }),
   );
   (await cookies()).set(lastWorkspaceCookie, workspace.slug, { sameSite: "lax", path: "/", maxAge: 365 * 86400 });
   redirect(`/${workspace.slug}/team/${team.id}/issues`);

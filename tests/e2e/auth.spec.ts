@@ -227,6 +227,12 @@ test.describe("auth form", () => {
     await expect(page).toHaveURL(/\/register$/);
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
     await expect(page.getByLabel("Display name")).toBeVisible();
+    // Use-case template picker: Engineering & Product is preselected and the others are one choice away.
+    const template = page.getByLabel("What will you use KanbanKita for?");
+    await expect(template.locator("option")).toHaveCount(16);
+    await expect(template).toHaveValue("software");
+    await template.selectOption("content");
+    await expect(page.getByText("Open → Concept → In Development → In Review → Published → Cancelled")).toBeVisible();
 
     await page.getByRole("link", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/login$/);

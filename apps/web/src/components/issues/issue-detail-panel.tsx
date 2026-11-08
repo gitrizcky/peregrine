@@ -5,6 +5,7 @@ import { WorkTypeBadge } from "./work-type-badge";
 import { WorkClassificationEditor } from "./work-classification-editor";
 
 import { TaskEstimation } from "./task-estimation";
+import { useTeamEstimation } from "@/hooks/use-team-estimation";
 import { ScheduleFields } from "@/components/planning/schedule-fields";
 import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
@@ -78,6 +79,7 @@ export function IssueDetailPanel() {
   const restoreFocus = useRestoreFocus();
 
   const issue = issues.find((c) => c.id === selectedIssueId);
+  const showPoints = useTeamEstimation(issue?.teamId);
   const workflow = useTeamWorkflow(issue?.teamId);
   const workflowTemplate = useWorkspaceStore((state) => state.teams.find((team) => team.id === issue?.teamId)?.workflowTemplate);
   const status = issue ? statuses.find((c) => c.id === issue.statusId) : null;
@@ -337,9 +339,11 @@ export function IssueDetailPanel() {
                         </DropdownMenu>
                       </div>
                     </PropCell>
-                    <PropCell icon={<Hash className="size-4" />} label="Story points">
-                      <TaskEstimation issue={issue} />
-                    </PropCell>
+                    {showPoints && (
+                      <PropCell icon={<Hash className="size-4" />} label="Story points">
+                        <TaskEstimation issue={issue} />
+                      </PropCell>
+                    )}
                     {(issue.workType === "epic" ? [] : workflow.fields).map((field) => (
                       <PropCell key={field.id} icon={<Hash className="size-4" />} label={field.name} htmlFor={`detail-field-${field.id}`}>
                         <IssueFieldInput issueId={issue.id} field={field} id={`detail-field-${field.id}`} />
