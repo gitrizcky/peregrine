@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import postgres from "postgres";
-import { E2E_DATABASE_URL } from "./env";
+import { E2E_DATABASE_URL, E2E_EMAIL_ENCRYPTION_KEY } from "./env";
 
 /** Recreates the dedicated E2E database from the real migrations and seed script before every run. */
 export default async function globalSetup() {
@@ -19,7 +19,7 @@ export default async function globalSetup() {
     await sql.end({ timeout: 5 });
   }
 
-  const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
+  const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL, EMAIL_ENCRYPTION_KEY: E2E_EMAIL_ENCRYPTION_KEY };
   execSync("npx drizzle-kit migrate", { env, stdio: "pipe" });
   execSync("npx tsx packages/database/scripts/seed.ts", { env, stdio: "pipe" });
   execSync("npx tsx tests/e2e/seed-fixtures.ts", { env, stdio: "pipe" });

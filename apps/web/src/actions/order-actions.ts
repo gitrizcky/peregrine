@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createOrder } from "@/lib/server/orders";
-import { refreshOrderPayment, snapTokenForOrder } from "@/lib/server/order-payments";
+import { changePaymentMethod, refreshOrderPayment, snapTokenForOrder } from "@/lib/server/order-payments";
 
 export async function createOrderAction(formData: FormData) {
   const plan = String(formData.get("plan") ?? "");
@@ -21,4 +21,8 @@ export async function snapTokenAction(orderId: string) {
 
 export async function refreshOrderPaymentAction(orderId: string) {
   await refreshOrderPayment(orderId);
+}
+
+export async function changePaymentMethodAction(orderId: string) {
+  return changePaymentMethod(orderId);
 }

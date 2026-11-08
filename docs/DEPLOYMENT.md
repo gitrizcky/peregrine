@@ -374,9 +374,21 @@ After deployment, verify these in order:
 | `BETTER_AUTH_URL` | ✅ Yes | Same as `NEXT_PUBLIC_APP_URL`. Must match the deployed URL exactly. |
 | `BETTER_AUTH_SECRET` | ✅ Yes | Random 32-byte secret for signing session tokens. Generate: `openssl rand -base64 32` |
 | `APP_URL` | For registration and invitations | Public origin used in verification and invitation links: `https://kanbankita.my.id`. Falls back to `NEXT_PUBLIC_APP_URL` if absent. |
+| `EMAIL_ENCRYPTION_KEY` | ✅ Yes (production) | Base64 of 32+ random bytes. Encrypts stored email addresses and keys their lookup hash. Generate once: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. **Back it up and never change it**: without it every stored email is unreadable and nobody can sign in. The app refuses to run in production without it. |
 | `RESEND_API_KEY` | For registration and invitations | Server-only Resend API key with sending access to the verified sending domain. |
 | `EMAIL_FROM` | For registration and invitations | Sender on the verified domain: `KanbanKita <invites@kanbankita.my.id>`. |
 | `NODE_ENV` | ⬜ Auto-set | Set to `production` by hosting platforms automatically. Affects DB pool size (20 in prod, 10 in dev). |
+
+### Encrypted email addresses
+
+Email addresses in `users` and `team_invitations` are stored encrypted (AES-256-GCM) next to a keyed lookup hash (`email_hash`, HMAC-SHA256 of the lowercased address). Login, registration, password reset and invitations find people by that hash; the plain address only exists in memory.
+
+Rolling this out to a database that already has users takes two steps, both in the Pre-Deploy Command (`render.yaml` already runs them in this order):
+
+1. `npm run db:migrate` applies `0024_email_blind_index` (adds `email_hash`, replaces the unique constraint on `users.email`).
+2. `npm run db:encrypt-emails` converts every existing row. It is safe to repeat, changes nothing for rows already converted, and fails without touching a table if two addresses collide once lowercased.
+
+Set `EMAIL_ENCRYPTION_KEY` **before** the first deploy with this change. Until step 2 has run, existing accounts cannot be found by email, so do not serve traffic in between. Local development and tests fall back to a fixed insecure key, so `npm run db:seed` and `next dev` work without configuration, but a local database must be re-seeded (or converted with `npm run db:encrypt-emails` using the same key) if you later set a real key. A follow-up migration can make `email_hash` `NOT NULL` once every environment has been converted.
 
 ### Registration email verification
 

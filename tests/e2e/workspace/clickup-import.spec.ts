@@ -4,6 +4,7 @@ import { previewClickUp } from "../../../apps/web/src/lib/import/clickup";
 import { importedDescriptionHtml, legacyImportedDescriptionCandidates, legacyImportedDescriptionHtml } from "../../../apps/web/src/lib/import/clickup-content";
 import { sanitizeDescriptionHtml } from "../../../apps/web/src/lib/rich-text/sanitize";
 import { E2E_DATABASE_URL, MAYA } from "../env";
+import { emailHash, encryptEmail } from "../../../packages/database/src/email-crypto";
 import { openView, taskRow, uniqueName } from "./helpers";
 function sourceCsv(suffix: string) {
   const headers=['Task ID','Task Name','Parent ID','Task Content','Status','Priority','Due Date','Due Date Text','Start Date Text','Date Created Text','Assignees','Tags','List Name','Checklists','Comments','Attachments'];
@@ -103,7 +104,7 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   // A regular team member cannot replay an administrator's import action.
   const memberEmail=`import-member-${suffix}@example.com`;const db=postgres(E2E_DATABASE_URL,{max:1});
   try{
-    const [member]=await db`insert into peregrine.users(email,name,password_hash,email_verified_at) select ${memberEmail},'Import Member',password_hash,now() from peregrine.users where email=${MAYA.email} returning id`;
+    const [member]=await db`insert into peregrine.users(email,email_hash,name,password_hash,email_verified_at) select ${encryptEmail(memberEmail)},${emailHash(memberEmail)},'Import Member',password_hash,now() from peregrine.users where email_hash=${emailHash(MAYA.email)} returning id`;
     const [team]=await db`select workspace_id from peregrine.teams where id=${teamId}`;
     await db`insert into peregrine.workspace_members(workspace_id,user_id,role) values(${team.workspace_id},${member.id},'Member')`;
     await db`insert into peregrine.team_members(team_id,user_id,role) values(${teamId},${member.id},'Member')`;

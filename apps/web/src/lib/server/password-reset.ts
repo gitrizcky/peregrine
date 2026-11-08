@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
+import { emailHash } from "@peregrine/database/email-crypto";
 import { passwordResets, sessions, users } from "@peregrine/database/schema";
 import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { normalizedEmailSchema } from "../registration-validation";
@@ -62,7 +63,7 @@ export async function requestPasswordReset(input: unknown) {
   // response time and outcome never reveal which emails are registered.
   emailConfig("password-reset");
   const [user] = await getDb().select({ id: users.id, email: users.email, name: users.name })
-    .from(users).where(eq(users.email, email)).limit(1);
+    .from(users).where(eq(users.emailHash, emailHash(email))).limit(1);
   if (user) {
     try { await deliverReset(user); } catch {
       // Swallow delivery failures here too: surfacing them would tell the caller this email has an account.

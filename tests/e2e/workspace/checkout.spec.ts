@@ -3,6 +3,7 @@ import { MAYA } from "../env";
 
 test.describe("checkout", () => {
   test("an admin orders a paid plan from the pricing page and sees payment steps on the site", async ({ page }) => {
+    test.skip(Boolean(process.env.E2E_MIDTRANS_SERVER_KEY), "covers manual payment; midtrans-sandbox.spec.ts covers Snap");
     await page.goto("/harga");
     await page.getByRole("article", { name: "50+" }).getByRole("link", { name: "Pesan paket" }).click();
     await expect(page).toHaveURL(/\/pesan\?paket=50-plus$/);
@@ -64,6 +65,7 @@ test.describe("checkout", () => {
 });
 
 test("the Midtrans notification endpoint refuses requests when payments are not configured", async ({ request }) => {
+  test.skip(Boolean(process.env.E2E_MIDTRANS_SERVER_KEY), "payments are configured in sandbox runs");
   const response = await request.post("/api/payments/midtrans/notification", { data: { order_id: "KK-20261108-ABCDEF-1", status_code: "200", gross_amount: "299000.00", signature_key: "forged", transaction_status: "settlement" } });
   expect(response.status()).toBe(503);
 });

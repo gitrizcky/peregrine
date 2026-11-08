@@ -99,3 +99,16 @@ export function paymentOutcome(status: Pick<MidtransStatus, "transaction_status"
 export function orderNumberFromGatewayId(gatewayOrderId: string) {
   return /^(KK-\d{8}-[A-Z0-9]{6})-\d+$/.exec(gatewayOrderId)?.[1] ?? null;
 }
+
+/**
+ * Ends a pending transaction so its virtual account or QR code stops accepting money (POST /v2/{order_id}/expire).
+ * Midtrans refuses for settled transactions; callers re-read the status afterwards instead of trusting this reply.
+ */
+export async function expireTransaction(config: MidtransConfig, gatewayOrderId: string) {
+  const response = await fetch(`${config.apiUrl}/v2/${encodeURIComponent(gatewayOrderId)}/expire`, {
+    method: "POST",
+    headers: { Accept: "application/json", Authorization: authHeader(config) },
+    signal: AbortSignal.timeout(15_000),
+  });
+  return (await response.json().catch(() => null)) as { status_code?: string; status_message?: string } | null;
+}

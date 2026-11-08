@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
+import { emailHash } from "@peregrine/database/email-crypto";
 import { emailVerifications, users } from "@peregrine/database/schema";
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -89,7 +90,7 @@ export async function resendVerification(input: unknown) {
   if (!parsed.success) throw new EmailVerificationError("Enter a valid email address and your password.");
   const { email, password } = parsed.data;
   await reserveAttempt(email);
-  const [user] = await getDb().select().from(users).where(eq(users.email, email)).limit(1);
+  const [user] = await getDb().select().from(users).where(eq(users.emailHash, emailHash(email))).limit(1);
   const valid = await verifyPassword(password, user?.passwordHash ?? `00000000000000000000000000000000:${"0".repeat(128)}`);
   if (!user || !valid) throw new EmailVerificationError("That email and password don't match an account.");
   await deliverVerification(user.id);
