@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { GateWarningDialog } from "@/components/workflow/gate-warning-dialog";
+import { InstallAppPrompt } from "@/components/workspace/install-app-prompt";
 import { ProductTour } from "@/components/workspace/product-tour";
 import { AppSidebar, type WorkspaceSummary } from "@/components/workspace/app-sidebar";
 import { WorkspaceTopbar } from "@/components/workspace/workspace-topbar";
@@ -124,6 +125,8 @@ export function WorkspaceFrame({
       <CommandMenu />
       <GateWarningDialog />
       {tourRunning && <ProductTour onMobileNavChange={setMobileNavOpen} onFinish={() => setTourRunning(false)} />}
+      {/* Offered once per device, after the first-login tour so the two never overlap. */}
+      <InstallAppPrompt enabled={!tourRunning} />
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { clearSession, createSession, verifyPassword } from "@/lib/server/auth";
 import { registerUser, RegistrationError } from "@/lib/server/registration";
-import { lastWorkspaceCookie, listUserWorkspaces, workspaceHomePath } from "@/lib/server/workspaces";
+import { landingPath, lastWorkspaceCookie } from "@/lib/server/workspaces";
 
 export async function signupAction(formData: FormData) {
   let created;
@@ -38,10 +38,7 @@ export async function loginAction(formData: FormData) {
   await createSession(user.id);
 
   // Reopen the workspace this browser used last; people without one can create their own.
-  const memberships = await listUserWorkspaces(user.id);
-  const lastSlug = (await cookies()).get(lastWorkspaceCookie)?.value;
-  const workspace = memberships.find((item) => item.slug === lastSlug) ?? memberships[0];
-  redirect(workspace ? await workspaceHomePath(workspace.slug, user.id) : "/workspaces/new");
+  redirect(await landingPath(user.id, (await cookies()).get(lastWorkspaceCookie)?.value));
 }
 
 export async function logoutAction() {

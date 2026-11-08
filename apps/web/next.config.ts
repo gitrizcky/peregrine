@@ -17,6 +17,18 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@peregrine/scheduling", "@peregrine/database", "@peregrine/types"],
   // The app has three root layouts, so a single app/not-found.tsx cannot cover unmatched URLs.
   experimental: { globalNotFound: true },
+  // The service worker must never be served stale, or installed apps keep running an old copy.
+  headers() {
+    return Promise.resolve([
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ]);
+  },
   redirects() {
     return [
       // PMFlow became Moovit (October 2026), and Moovit became KanbanKita (November 2026, to leave the

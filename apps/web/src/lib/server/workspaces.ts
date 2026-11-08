@@ -89,3 +89,10 @@ export async function workspaceHomePath(slug: string, userId: string) {
     .limit(1);
   return team ? `/${slug}/team/${team.id}/issues` : `/${slug}/settings#teams`;
 }
+
+/** Where a signed-in person lands: the workspace this browser used last, else their first, else workspace creation. */
+export async function landingPath(userId: string, lastSlug: string | undefined) {
+  const memberships = await listUserWorkspaces(userId);
+  const workspace = memberships.find((item) => item.slug === lastSlug) ?? memberships[0];
+  return workspace ? workspaceHomePath(workspace.slug, userId) : "/workspaces/new";
+}
