@@ -47,6 +47,14 @@ test("a buyer switches away from an issued BCA virtual account, and a paid attem
     await page.getByRole("button", { name: "Ganti metode pembayaran" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Lunas" })).toBeVisible({ timeout: 30_000 });
     expect((await status(second!)).transaction_status).toBe("capture");
+
+    // A notification whose signature does not match our key (Midtrans signs with the account's current key) is
+    // still accepted: the status is re-read from Midtrans, so Midtrans stops retrying and nothing is trusted blindly.
+    const notified = await page.request.post("/api/payments/midtrans/notification", {
+      data: { order_id: second, status_code: "200", gross_amount: "849000.00", transaction_status: "capture", fraud_status: "accept", signature_key: "0".repeat(128) },
+    });
+    expect(notified.status()).toBe(200);
+    expect(await notified.json()).toEqual({ status: "ok" });
   } finally {
     await sql.end();
   }
