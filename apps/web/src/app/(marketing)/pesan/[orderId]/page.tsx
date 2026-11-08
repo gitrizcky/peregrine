@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           {snap && <div className="mk-card">
             <h3>Bayar online</h3>
             <p>Virtual account bank, QRIS, e-wallet, atau kartu kredit/debit. Pembayaran diproses oleh Midtrans di halaman ini, dan status pesanan diperbarui otomatis setelah pembayaran berhasil.</p>
-            <SnapPayButton orderId={order.id} amountLabel={rupiah(order.amount)} scriptUrl={snap.scriptUrl} clientKey={snap.clientKey} />
+            <SnapPayButton orderId={order.id} amountLabel={rupiah(order.amount)} scriptUrl={snap.scriptUrl} clientKey={snap.clientKey} canChangeMethod={Boolean(order.gatewayOrderId)} />
           </div>}
           {snap && manual && <h3 className="mk-or">Atau transfer manual</h3>}
           {payment.bank && <div className="mk-card">

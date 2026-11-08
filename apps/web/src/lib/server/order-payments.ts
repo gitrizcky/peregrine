@@ -4,7 +4,7 @@ import { orders } from "@peregrine/database/schema";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { requireUser } from "./auth";
 import {
-  createSnapTransaction, fetchTransactionStatus, midtransConfig, orderNumberFromGatewayId, paymentOutcome, validSignature,
+  createSnapTransaction, expireTransaction, fetchTransactionStatus, midtransConfig, orderNumberFromGatewayId, paymentOutcome, validSignature,
   type MidtransConfig, type MidtransStatus,
 } from "./midtrans";
 import { getOrderForUser } from "./orders";
@@ -48,6 +48,39 @@ export async function snapTokenForOrder(orderId: string): Promise<SnapTokenResul
     console.error("Midtrans Snap token request failed", error);
     return { error: "gateway" };
   }
+}
+
+export type ChangeMethodResult = { ok: true } | { paid: true } | { error: "unavailable" | "not-payable" | "gateway" };
+
+/**
+ * Lets the buyer pick another payment method after one was chosen (e.g. a BCA virtual account was issued).
+ * Midtrans binds a transaction to its method, so the current attempt is expired (its VA or QR code stops
+ * accepting money) and its token dropped; the next "Bayar sekarang" opens a new attempt with every method.
+ * If the old attempt was paid in the meantime, Midtrans refuses to expire it and the order is marked paid instead.
+ */
+export async function changePaymentMethod(orderId: string): Promise<ChangeMethodResult> {
+  const config = midtransConfig();
+  if (!config) return { error: "unavailable" };
+  const user = await requireUser();
+  const order = await getOrderForUser(orderId, user.id);
+  if (!order || order.status !== "pending") return { error: "not-payable" };
+  if (!order.gatewayOrderId) return { ok: true };
+
+  try {
+    await expireTransaction(config, order.gatewayOrderId);
+    // Trust only a fresh status read: the attempt may have been paid just before the expiry request.
+    const status = await fetchTransactionStatus(config, order.gatewayOrderId);
+    const outcome = status ? await applyStatus(order, status) : "failed";
+    if (outcome === "paid") return { paid: true };
+    if (outcome === "pending") return { error: "gateway" };
+  } catch (error) {
+    console.error("Midtrans expire failed", error);
+    return { error: "gateway" };
+  }
+  // A transaction that never existed (popup opened, no method chosen) or one now expired: start over.
+  await getDb().update(orders).set({ snapToken: null, snapTokenExpiresAt: null })
+    .where(and(eq(orders.id, order.id), eq(orders.gatewayOrderId, order.gatewayOrderId)));
+  return { ok: true };
 }
 
 /** Re-reads an order's latest Midtrans attempt, e.g. right after the popup closes, without waiting for the notification. */

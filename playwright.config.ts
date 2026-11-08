@@ -28,9 +28,10 @@ export default defineConfig({
       // Browser tests must never send real invitation emails.
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
-      // Checkout tests cover the manual-payment path; never reach Midtrans with real keys from .env.local.
-      MIDTRANS_SERVER_KEY: "",
-      MIDTRANS_CLIENT_KEY: "",
+      // Checkout tests cover the manual-payment path and never reach Midtrans with keys from .env.local.
+      // Sandbox checks opt in with E2E_MIDTRANS_SERVER_KEY / E2E_MIDTRANS_CLIENT_KEY.
+      MIDTRANS_SERVER_KEY: process.env.E2E_MIDTRANS_SERVER_KEY ?? "",
+      MIDTRANS_CLIENT_KEY: process.env.E2E_MIDTRANS_CLIENT_KEY ?? "",
       NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-KANBANKITATEST",
     },
   },
