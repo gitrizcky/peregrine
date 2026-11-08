@@ -7,9 +7,11 @@ import { refreshOrderPayment, snapTokenForOrder } from "@/lib/server/order-payme
 export async function createOrderAction(formData: FormData) {
   const plan = String(formData.get("plan") ?? "");
   const period = String(formData.get("period") ?? "");
-  if (formData.get("terms") !== "on") redirect(`/pesan?paket=${encodeURIComponent(plan)}&periode=${encodeURIComponent(period)}&error=terms`);
-  const result = await createOrder({ workspaceId: formData.get("workspaceId"), plan, period });
-  if ("error" in result) redirect(`/pesan?paket=${encodeURIComponent(plan)}&periode=${encodeURIComponent(period)}&error=${result.error}`);
+  const workspaceId = String(formData.get("workspaceId") ?? "");
+  const back = (error: string) => `/pesan?${new URLSearchParams({ paket: plan, periode: period, workspace: workspaceId, error })}`;
+  if (formData.get("terms") !== "on") redirect(back("terms"));
+  const result = await createOrder({ workspaceId, plan, period });
+  if ("error" in result) redirect(back(result.error));
   redirect(`/pesan/${result.orderId}`);
 }
 

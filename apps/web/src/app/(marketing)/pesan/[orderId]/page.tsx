@@ -68,7 +68,7 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           </>}
         </>}
         {order.status === "paid" && <>
-          <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. Paket {order.plan.name} aktif untuk workspace {order.workspaceName}.</p>
+          <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. {order.kind === "upgrade" ? `Workspace ${order.workspaceName} kini memakai paket ${order.plan.name} sampai akhir periode yang sudah dibayar.` : `Paket ${order.plan.name} aktif untuk workspace ${order.workspaceName}.`}</p>
           <div className="mk-actions"><Link className="mk-button" href={workspacePath}>Buka workspace {order.workspaceName} →</Link></div>
         </>}
         {(order.status === "expired" || order.status === "cancelled") && <>
@@ -86,7 +86,8 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           <dt>Status</dt><dd>{statusLabels[order.status]}</dd>
           <dt>Workspace</dt><dd>{order.workspaceName}</dd>
           <dt>Paket</dt><dd>{order.plan.name} ({order.plan.members})</dd>
-          <dt>Periode</dt><dd>{order.period.label} ({order.period.months} bulan)</dd>
+          <dt>Jenis</dt><dd>{order.kind === "upgrade" ? "Upgrade (selisih sisa periode)" : "Periode berlangganan"}</dd>
+          {order.kind === "period" && <><dt>Periode</dt><dd>{order.period.label} ({order.period.months} bulan)</dd></>}
           <dt>Dibuat</dt><dd>{dateTime(order.createdAt)}</dd>
           <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(order.amount)}</dd>
         </dl>
