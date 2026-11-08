@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import { config as loadEnv } from "dotenv";
 
 // A prepared build lives inside .deploy/<target>; do not let Next.js infer
 // the original checkout's outer lockfile as its tracing/bundler root.
 const workspaceRoot = path.resolve(__dirname, "../..");
+// Local secrets (DATABASE_URL, MIDTRANS_*) live in the repo-root .env.local; Next.js only reads apps/web by default.
+// dotenv never overrides variables already set, so platform-set values (Render) always win.
+loadEnv({ path: path.join(workspaceRoot, ".env.local"), quiet: true });
 
 const nextConfig: NextConfig = {
   output: "standalone",

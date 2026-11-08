@@ -15,6 +15,12 @@ const errors = {
   script: "Halaman pembayaran belum termuat. Periksa koneksi lalu coba lagi.",
 } as const;
 
+/** snap.js loads after hydration, so a quick click can arrive first; wait for it briefly. */
+async function loadedSnap(timeoutMs = 10_000) {
+  for (const start = Date.now(); !window.snap && Date.now() - start < timeoutMs;) await new Promise((resolve) => setTimeout(resolve, 100));
+  return window.snap ?? null;
+}
+
 /** Opens the Midtrans Snap popup on this page, so buyers never leave kanbankita.my.id to pay. */
 export function SnapPayButton({ orderId, amountLabel, scriptUrl, clientKey }: { orderId: string; amountLabel: string; scriptUrl: string; clientKey: string }) {
   const router = useRouter();
@@ -34,8 +40,9 @@ export function SnapPayButton({ orderId, amountLabel, scriptUrl, clientKey }: { 
     const result = await snapTokenAction(orderId);
     if ("paid" in result) return settle();
     if ("error" in result) { setError(result.error); setPending(false); return; }
-    if (!window.snap) { setError("script"); setPending(false); return; }
-    window.snap.pay(result.token, { onSuccess: settle, onPending: settle, onError: settle, onClose: () => setPending(false) });
+    const snap = await loadedSnap();
+    if (!snap) { setError("script"); setPending(false); return; }
+    snap.pay(result.token, { onSuccess: settle, onPending: settle, onError: settle, onClose: () => setPending(false) });
   }
 
   return <div className="mk-pay">
