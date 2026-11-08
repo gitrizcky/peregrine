@@ -22,6 +22,8 @@ test.describe("checkout", () => {
     await expect(order).toContainText("Menunggu pembayaran");
     await expect(order).toContainText("Rp 14.990.000");
     await expect(page.getByRole("link", { name: "Konfirmasi via WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/6281311040040\?text=/);
+    const back = page.getByRole("link", { name: /Kembali ke workspace/ });
+    await expect(back).toHaveAttribute("href", /^\/[a-z0-9-]+\/team\/[0-9a-f-]+\/issues$/);
 
     // Submitting the same order again reuses the pending one instead of piling up duplicates.
     const first = page.url();
