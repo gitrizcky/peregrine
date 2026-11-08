@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { MAYA } from "./env";
 import { pendingRegistration } from "./verification-fixtures";
-const paths = ["/", "/fitur", "/harga", "/panduan", "/template", "/tentang", "/privasi", "/ketentuan", "/panduan/sprint-planning-tim-kecil"];
+const paths = ["/", "/fitur", "/harga", "/panduan", "/template", "/tentang", "/privasi", "/ketentuan", "/pesan", "/panduan/sprint-planning-tim-kecil"];
 test("public pages are crawlable, localized, canonical and usable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage(); const titles = new Set<string>();
@@ -130,7 +130,7 @@ test("pricing lists every plan without JavaScript and /pricing redirects to it",
   await expect(page.getByRole("heading", { level: 2, name: "Pilihan paket", exact: true })).toBeAttached();
   for (const plan of ["Gratis", "Tim", "Tumbuh", "Skala", "50+"]) await expect(page.getByRole("heading", { level: 3, name: plan, exact: true })).toBeVisible();
   await expect(page.getByRole("article", { name: "Tim" })).toContainText("Rp 149.000");
-  await expect(page.getByRole("article", { name: "Tim" }).getByRole("link", { name: "Hubungi kami" })).toHaveAttribute("href", /^mailto:support@rizcky\.com\?subject=/);
+  await expect(page.getByRole("article", { name: "Tim" }).getByRole("link", { name: "Pesan paket" })).toHaveAttribute("href", "/pesan?paket=tim");
   await expect(page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Harga" })).toHaveAttribute("href", "/harga");
   await context.close();
 });

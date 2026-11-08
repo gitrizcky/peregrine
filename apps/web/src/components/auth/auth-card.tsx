@@ -8,7 +8,7 @@ import { FeatureTour } from "./feature-tour";
 
 const ERROR_ID = "auth-error";
 
-export function AuthCard({ mode, error, verified = false, reset = false }: { mode: AuthMode; error?: AuthErrorCode; verified?: boolean; reset?: boolean }) {
+export function AuthCard({ mode, error, verified = false, reset = false, next }: { mode: AuthMode; error?: AuthErrorCode; verified?: boolean; reset?: boolean; next?: string }) {
   const isRegister = mode === "register";
   const describedBy = error ? ERROR_ID : undefined;
   const nameInvalid = error === "invalid-registration";
@@ -71,6 +71,7 @@ export function AuthCard({ mode, error, verified = false, reset = false }: { mod
             )}
 
             <form action={isRegister ? signupAction : loginAction} className="mt-6 space-y-5">
+              {next && <input type="hidden" name="next" value={next} />}
               {isRegister && (
                 <div className="space-y-2">
                   <label htmlFor="auth-name" className="block text-sm font-medium">

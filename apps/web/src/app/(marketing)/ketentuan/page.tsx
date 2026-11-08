@@ -1,4 +1,106 @@
 import Link from "next/link";
-import { pageMetadata } from "@/lib/marketing/site";
-export const metadata = pageMetadata('Ketentuan penggunaan', 'Ketentuan penggunaan KanbanKita: aturan akun dan ruang kerja, konten yang Anda tambahkan, informasi layanan, panduan dan template, serta kontak pengelola.', "/ketentuan");
-export default function Page() { return <section className="mk-wrap mk-prose"><h1>Ketentuan penggunaan</h1><p>Diperbarui 31 Oktober 2026. Halaman ini menjelaskan penggunaan KanbanKita yang dikelola Rizcky Ramadhan. Hubungi <a href="mailto:support@rizcky.com">support@rizcky.com</a> untuk pertanyaan atau kebutuhan penggunaan khusus.</p><h2>Akun dan ruang kerja</h2><p>Gunakan alamat email yang Anda kuasai dan jaga kerahasiaan password. Undang hanya orang yang memang berhak mengakses pekerjaan tim. Jangan menggunakan aplikasi untuk mengganggu layanan, mencoba mengakses ruang kerja tanpa izin, atau membagikan konten yang tidak berhak Anda bagikan.</p><h2>Konten yang Anda tambahkan</h2><p>Pastikan tugas, komentar, dan materi yang Anda masukkan boleh diproses dan dibagikan dalam ruang kerja. Simpan salinan materi penting sesuai kebutuhan tim. Laporkan dugaan akses yang tidak semestinya melalui alamat dukungan.</p><h2>Informasi layanan</h2><p>Fitur dapat berkembang seiring pengembangan aplikasi. Paket dan harga tercantum di halaman <Link href="/harga">Harga</Link>. Saat ini paket berbayar dibayar secara manual melalui transfer bank atau QRIS. Hubungi <a href="mailto:support@rizcky.com">support@rizcky.com</a> untuk upgrade. Paket berbayar tidak termasuk jaminan ketersediaan atau perjanjian tingkat layanan komersial. Hubungi pengelola sebelum menjadikan KanbanKita bagian dari proses yang membutuhkan komitmen layanan khusus.</p><h2>Panduan dan template</h2><p>Panduan menjelaskan contoh proses, bukan jaminan hasil bisnis. Template unduhan boleh digunakan dan disesuaikan untuk kebutuhan internal tim. Jangan menyajikan contoh fiktif sebagai pengalaman pelanggan nyata.</p><h2>Privasi</h2><p>Baca <Link href="/privasi">informasi privasi</Link> untuk memahami penggunaan data dan pilihan analitik.</p></section>; }
+import { businessAddressText, businessPhone, companyName, contact, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
+
+export const metadata = pageMetadata("Syarat dan ketentuan", "Syarat dan ketentuan KanbanKita: penggunaan akun dan workspace, lisensi, paket dan pembayaran, pengembalian dana, penghentian layanan, serta kontak bisnis pengelola.", "/ketentuan");
+
+// Structure follows the Midtrans terms-and-conditions template for digital goods (13 Jan 2017).
+export default function Page() {
+  const email = <a href={`mailto:${contact}`}>{contact}</a>;
+  const whatsapp = <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">{businessPhone}</a>;
+  return <section className="mk-wrap mk-prose">
+    <h1>Syarat dan ketentuan</h1>
+    <p>Diperbarui 8 November 2026. KanbanKita adalah aplikasi project management berbasis web yang dikelola oleh {companyName} (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
+
+    <h2>1. Syarat penggunaan</h2>
+    <p>KanbanKita disediakan untuk Anda dengan syarat Anda menerima syarat, ketentuan, dan pemberitahuan di halaman ini, termasuk ketentuan tambahan yang berlaku pada halaman atau bagian tertentu situs, seperti halaman <Link href="/harga">Harga</Link> dan <Link href="/privasi">Privasi</Link>.</p>
+
+    <h2>2. Ringkasan</h2>
+    <p>Dengan membuat akun, menggunakan aplikasi, atau melakukan pembayaran, Anda menyetujui syarat dan ketentuan ini. Bacalah dengan saksama. Jika Anda tidak setuju, hentikan penggunaan situs dan aplikasi KanbanKita.</p>
+
+    <h2>3. Perubahan layanan dan ketentuan</h2>
+    <p>Kami dapat mengubah, menambah, atau menghentikan fitur, harga, konten, dan ketentuan ini dari waktu ke waktu. Perubahan penting akan diumumkan melalui situs atau email akun. Perubahan harga tidak berlaku untuk periode yang sudah Anda bayar. Jika terjadi kesalahan pencantuman harga, kami berhak menolak atau membatalkan pesanan dan akan mengembalikan pembayaran yang sudah diterima. Dengan terus menggunakan layanan setelah perubahan berlaku, Anda dianggap menyetujui perubahan tersebut.</p>
+
+    <h2>4. Lisensi penggunaan</h2>
+    <p>Kami memberikan hak yang tidak eksklusif dan tidak dapat dialihkan untuk mengakses dan menggunakan KanbanKita bagi keperluan tim Anda selama akun atau paket Anda aktif. Anda tidak diperbolehkan: (a) mengubah, membongkar, atau melakukan rekayasa balik atas aplikasi; (b) membuat karya turunan dari aplikasi; (c) menjual kembali atau memberikan akses aplikasi kepada pihak lain di luar anggota workspace; atau (d) mengganggu, membebani secara berlebihan, atau mencoba mengakses workspace tanpa izin.</p>
+
+    <h2>5. Hak kekayaan intelektual</h2>
+    <p>Aplikasi, nama, logo, desain, panduan, dan materi situs KanbanKita adalah milik {companyName} dan dilindungi hukum hak cipta Indonesia serta hukum yang berlaku. Template unduhan boleh digunakan dan disesuaikan untuk kebutuhan internal tim. Materi lain tidak boleh disalin, diterbitkan ulang, atau didistribusikan tanpa izin tertulis. Konten yang Anda masukkan ke workspace tetap menjadi milik Anda atau tim Anda.</p>
+
+    <h2>6. Akun dan workspace</h2>
+    <p>Anda perlu mendaftar dengan alamat email yang Anda kuasai dan memberikan informasi yang benar. Anda bertanggung jawab menjaga kerahasiaan password serta seluruh aktivitas yang terjadi pada akun Anda. Jangan membagikan akun, menyamar sebagai orang atau organisasi lain, atau mengundang orang yang tidak berhak mengakses pekerjaan tim. Admin workspace bertanggung jawab atas anggota yang diundang ke workspace tersebut.</p>
+
+    <h2>7. Komunikasi elektronik</h2>
+    <p>Anda setuju menerima email terkait akun, undangan, tagihan, perubahan layanan, dan ketentuan ini. Kami tidak mengirim email promosi tanpa persetujuan Anda.</p>
+
+    <h2>8. Deskripsi layanan</h2>
+    <p>Fitur yang tersedia dijelaskan di halaman <Link href="/fitur">Fitur</Link> dan <Link href="/harga">Harga</Link>. Fitur yang ditandai &ldquo;segera hadir&rdquo; belum tersedia dan bukan bagian dari layanan yang Anda bayar sampai fitur tersebut dirilis. Panduan di situs menjelaskan contoh proses, bukan jaminan hasil bisnis.</p>
+
+    <h2 id="pembayaran">9. Paket, harga, dan pembayaran</h2>
+    <ul>
+      <li>Paket Gratis berlaku untuk workspace dengan 1–8 anggota. Paket berbayar ditentukan berdasarkan jumlah anggota workspace sesuai daftar di halaman <Link href="/harga">Harga</Link>.</li>
+      <li>Harga dicantumkan dalam Rupiah (IDR) per workspace. Pajak yang berlaku, jika ada, akan dicantumkan pada tagihan.</li>
+      <li>Pembayaran dilakukan di muka untuk periode bulanan atau tahunan. Paket tahunan dibayar seharga 10 bulan untuk 12 bulan layanan.</li>
+      <li>Pesanan dibuat oleh admin workspace melalui halaman <Link href="/pesan">Pesan paket</Link>. Setelah pesanan dibuat, nomor pesanan, total tagihan, batas waktu pembayaran, dan instruksi pembayaran ditampilkan di halaman pesanan di situs KanbanKita. Pesanan yang tidak dibayar dalam 3 hari otomatis kedaluwarsa.</li>
+      <li>Pembayaran dapat dilakukan melalui transfer bank, QRIS, atau metode lain yang tersedia pada halaman pembayaran, termasuk yang diproses oleh mitra payment gateway. Rincian kartu atau rekening Anda diproses oleh penyedia pembayaran dan tidak disimpan oleh KanbanKita.</li>
+      <li>Paket diaktifkan untuk workspace Anda paling lambat 2 × 24 jam setelah pembayaran kami terima. Bukti pembayaran dan tagihan dikirim ke email admin workspace.</li>
+      <li>Paket tidak diperpanjang otomatis. Kami akan mengirim pengingat sebelum periode berakhir. Jika tidak diperpanjang dan jumlah anggota melebihi 8 orang, workspace tetap dapat dibaca, dan kami dapat membatasi penambahan anggota atau konten baru sampai paket diperpanjang atau jumlah anggota disesuaikan. Data workspace tidak dihapus karena perubahan paket.</li>
+      <li>Jika jumlah anggota bertambah melewati batas paket, admin workspace perlu memilih paket berikutnya. Selisih biaya untuk sisa periode akan kami informasikan sebelum ditagihkan.</li>
+    </ul>
+
+    <h2 id="pengembalian-dana">10. Pembatalan dan pengembalian dana</h2>
+    <ul>
+      <li>Anda dapat berhenti berlangganan kapan saja dengan tidak memperpanjang paket. Layanan tetap berjalan sampai akhir periode yang sudah dibayar.</li>
+      <li>Pengembalian dana penuh diberikan jika: terjadi pembayaran ganda atau kelebihan bayar; paket tidak kami aktifkan dalam 2 × 24 jam setelah pembayaran diterima; atau permintaan diajukan dalam 7 hari sejak pembayaran pertama untuk sebuah workspace.</li>
+      <li>Di luar kondisi tersebut, pembayaran untuk periode yang sedang berjalan tidak dapat dikembalikan.</li>
+      <li>Jika kami menghentikan layanan atau mengakhiri akun Anda bukan karena pelanggaran ketentuan ini, kami mengembalikan dana secara proporsional untuk sisa periode yang belum digunakan.</li>
+      <li>Ajukan permintaan ke {email} atau WhatsApp {whatsapp} dengan menyebutkan nama workspace dan bukti pembayaran. Dana yang disetujui dikembalikan ke metode atau rekening pembayaran asal paling lambat 14 hari kerja.</li>
+    </ul>
+
+    <h2>11. Dukungan</h2>
+    <p>Dukungan tersedia melalui email {email} dan WhatsApp {whatsapp} pada hari kerja. Paket berbayar tidak termasuk jaminan ketersediaan atau perjanjian tingkat layanan (SLA) komersial. Hubungi kami sebelum menjadikan KanbanKita bagian dari proses yang membutuhkan komitmen layanan khusus.</p>
+
+    <h2>12. Penangguhan dan penghentian</h2>
+    <p>Kami dapat menangguhkan atau menghentikan akses akun atau workspace jika:</p>
+    <ul>
+      <li>terdapat dugaan penggunaan yang membahayakan keamanan atau stabilitas aplikasi;</li>
+      <li>Anda melanggar ketentuan ini secara material;</li>
+      <li>terdapat tagihan yang belum dibayar setelah pengingat; atau</li>
+      <li>diwajibkan oleh hukum atau permintaan otoritas yang berwenang.</li>
+    </ul>
+    <p>Jika memungkinkan, kami memberi tahu Anda terlebih dahulu dan memberi kesempatan mengunduh data workspace. Tagihan yang sudah jatuh tempo tetap wajib dibayar.</p>
+
+    <h2>13. Konten dan kewajiban pengguna</h2>
+    <p>Anda menjamin bahwa Anda berhak menggunakan dan membagikan tugas, komentar, file, dan materi yang Anda masukkan ke workspace, dan bahwa konten tersebut:</p>
+    <ul>
+      <li>tidak mengandung virus, malware, atau kode berbahaya lainnya;</li>
+      <li>tidak melanggar hak kekayaan intelektual atau privasi pihak lain; dan</li>
+      <li>tidak melanggar hukum, mengancam, melecehkan, memfitnah, cabul, atau mengandung pornografi.</li>
+    </ul>
+    <p>Simpan salinan materi penting sesuai kebutuhan tim. Laporkan dugaan akses yang tidak semestinya melalui {email}.</p>
+
+    <h2>14. Kerahasiaan dan keamanan</h2>
+    <p>Kami menjaga kerahasiaan konten workspace dan hanya mengaksesnya bila diperlukan untuk dukungan yang Anda minta, keamanan, atau kewajiban hukum. Kami mengambil langkah yang wajar untuk mencegah akses tanpa izin ke server dan data aplikasi, termasuk penyimpanan password dalam bentuk hash.</p>
+
+    <h2>15. Jaminan dan batasan tanggung jawab</h2>
+    <p>Kami berupaya secara wajar menyediakan layanan dengan cermat sesuai ketentuan ini. Di luar itu, layanan disediakan &ldquo;sebagaimana adanya&rdquo;. Kami tidak menjamin layanan selalu bebas gangguan atau kesalahan, dan tidak bertanggung jawab atas keakuratan materi situs yang sudah tidak diperbarui atau sudah dihapus. Sejauh diizinkan hukum, tanggung jawab kami atas kerugian yang timbul dari penggunaan layanan dibatasi pada jumlah yang Anda bayarkan untuk workspace terkait dalam 3 bulan terakhir.</p>
+
+    <h2>16. Ganti rugi</h2>
+    <p>Anda setuju membebaskan {companyName} dari klaim, kerugian, dan biaya pihak ketiga (termasuk biaya hukum yang wajar) yang timbul dari pelanggaran Anda terhadap ketentuan ini atau dari konten yang Anda masukkan ke workspace.</p>
+
+    <h2>17. Privasi</h2>
+    <p>Kami tidak menjual data pribadi Anda. Baca <Link href="/privasi">informasi privasi</Link> untuk memahami data yang kami simpan, layanan pendukung yang memprosesnya, dan pilihan analitik.</p>
+
+    <h2>18. Hukum yang berlaku</h2>
+    <p>Syarat dan ketentuan ini diatur oleh hukum yang berlaku di Republik Indonesia. Perselisihan akan diupayakan diselesaikan secara musyawarah terlebih dahulu.</p>
+
+    <h2>19. Pertanyaan dan kontak</h2>
+    <p>Kami menerima pertanyaan, masukan, dan keluhan tentang layanan, pembayaran, atau privasi.</p>
+    <ul>
+      <li>Email dukungan: {email}</li>
+      <li>Kontak bisnis (telepon dan WhatsApp): {whatsapp}</li>
+      <li>Nama perusahaan: {companyName}</li>
+      <li>Alamat bisnis: {businessAddressText}</li>
+    </ul>
+    <p className="mk-caption">KanbanKita (sebelumnya Moovit dan PMFlow) adalah produk milik {companyName}. © 2026 {companyName}. Seluruh hak dilindungi.</p>
+  </section>;
+}

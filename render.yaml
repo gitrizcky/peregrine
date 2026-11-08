@@ -37,3 +37,12 @@ services:
         sync: false
       - key: EMAIL_FROM
         value: KanbanKita <invites@kanbankita.my.id>
+      # Manual payment details shown on /pesan/[orderId]. Leave unset to tell buyers the details arrive by email.
+      - key: PAYMENT_BANK_NAME
+        sync: false
+      - key: PAYMENT_BANK_ACCOUNT_NUMBER
+        sync: false
+      - key: PAYMENT_BANK_ACCOUNT_NAME
+        sync: false
+      - key: PAYMENT_QRIS_IMAGE_URL
+        sync: false
