@@ -60,3 +60,8 @@ test.describe("checkout", () => {
     await other.close();
   });
 });
+
+test("the Midtrans notification endpoint refuses requests when payments are not configured", async ({ request }) => {
+  const response = await request.post("/api/payments/midtrans/notification", { data: { order_id: "KK-20261108-ABCDEF-1", status_code: "200", gross_amount: "299000.00", signature_key: "forged", transaction_status: "settlement" } });
+  expect(response.status()).toBe(503);
+});

@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { rupiah } from "@/lib/billing/plans";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getOrderForUser, manualPaymentDetails } from "@/lib/server/orders";
+import { midtransBrowserConfig } from "@/lib/server/midtrans";
+import { SnapPayButton } from "@/components/marketing/snap-pay-button";
 import { businessPhone, companyName, contact, whatsappUrl } from "@/lib/marketing/site";
 
 export const metadata: Metadata = { title: "Pesanan", robots: { index: false, follow: false } };
@@ -18,6 +20,8 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
   const order = await getOrderForUser(orderId, user.id);
   if (!order) notFound();
   const payment = manualPaymentDetails();
+  const snap = midtransBrowserConfig();
+  const manual = Boolean(payment.bank || payment.qrisImageUrl);
   const confirmText = `Halo KanbanKita, saya sudah membayar pesanan ${order.orderNumber} (paket ${order.plan.name}, ${order.period.label.toLowerCase()}, ${rupiah(order.amount)}) untuk workspace ${order.workspaceName}.`;
 
   return <section className="mk-wrap mk-checkout">
@@ -27,8 +31,14 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
     <div className="mk-checkout-grid">
       <div>
         {order.status === "pending" && <>
-          <p className="mk-lead">Bayar <strong>{rupiah(order.amount)}</strong> sebelum {dateTime(order.expiresAt)}. Tulis nomor pesanan <strong>{order.orderNumber}</strong> pada berita transfer.</p>
+          <p className="mk-lead">Bayar <strong>{rupiah(order.amount)}</strong> sebelum {dateTime(order.expiresAt)}.{!snap && <> Tulis nomor pesanan <strong>{order.orderNumber}</strong> pada berita transfer.</>}</p>
           <h2>Cara membayar</h2>
+          {snap && <div className="mk-card">
+            <h3>Bayar online</h3>
+            <p>Virtual account bank, QRIS, e-wallet, atau kartu kredit/debit. Pembayaran diproses oleh Midtrans di halaman ini, dan status pesanan diperbarui otomatis setelah pembayaran berhasil.</p>
+            <SnapPayButton orderId={order.id} amountLabel={rupiah(order.amount)} scriptUrl={snap.scriptUrl} clientKey={snap.clientKey} />
+          </div>}
+          {snap && manual && <h3 className="mk-or">Atau transfer manual</h3>}
           {payment.bank && <div className="mk-card">
             <h3>Transfer bank</h3>
             <dl>
@@ -44,13 +54,15 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
             <img className="mk-qris" src={payment.qrisImageUrl} alt={`Kode QRIS ${companyName}`} width={240} height={240} />
             <p>Pindai dengan aplikasi bank atau e-wallet, lalu masukkan {rupiah(order.amount)}.</p>
           </div>}
-          {!payment.bank && !payment.qrisImageUrl && <div className="mk-card"><p>Detail rekening dan kode QRIS akan dikirim ke email Anda dalam 1 × 24 jam pada hari kerja. Anda juga dapat memintanya melalui WhatsApp.</p></div>}
-          <h2>Setelah membayar</h2>
-          <p>Kirim konfirmasi beserta bukti pembayaran. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima.</p>
+          {!snap && !manual && <div className="mk-card"><p>Detail rekening dan kode QRIS akan dikirim ke email Anda dalam 1 × 24 jam pada hari kerja. Anda juga dapat memintanya melalui WhatsApp.</p></div>}
+          {(manual || !snap) && <>
+          <h2>Setelah transfer manual</h2>
+          <p>Tulis nomor pesanan <strong>{order.orderNumber}</strong> pada berita transfer, lalu kirim konfirmasi beserta bukti pembayaran. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima.</p>
           <div className="mk-actions">
             <a className="mk-button" href={`${whatsappUrl}?text=${encodeURIComponent(confirmText)}`} target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp</a>
             <a className="mk-button secondary" href={`mailto:${contact}?subject=${encodeURIComponent(`Konfirmasi pembayaran ${order.orderNumber}`)}&body=${encodeURIComponent(confirmText)}`}>Konfirmasi via email</a>
           </div>
+          </>}
         </>}
         {order.status === "paid" && <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. Paket {order.plan.name} aktif untuk workspace {order.workspaceName}.</p>}
         {(order.status === "expired" || order.status === "cancelled") && <>

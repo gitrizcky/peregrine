@@ -551,6 +551,11 @@ export const orders = peregrineSchema.table("orders", {
   status: orderStatusEnum("status").notNull().default("pending"),
   paymentProvider: text("payment_provider").notNull().default("manual"),
   paymentReference: text("payment_reference"),
+  /** Midtrans order_id of the latest Snap attempt (orderNumber-attempt); Midtrans allows each id only once. */
+  gatewayOrderId: text("gateway_order_id").unique(),
+  paymentAttempts: integer("payment_attempts").notNull().default(0),
+  snapToken: text("snap_token"),
+  snapTokenExpiresAt: timestamp("snap_token_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
