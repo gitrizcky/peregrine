@@ -169,6 +169,13 @@
       "when": 1794121233127,
       "tag": "0023_order_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794125744725,
+      "tag": "0024_email_blind_index",
+      "breakpoints": true
     }
   ]
 }

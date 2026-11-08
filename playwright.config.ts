@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_DATABASE_URL, E2E_PORT, MAYA_STORAGE_STATE } from "./tests/e2e/env";
+import { E2E_DATABASE_URL, E2E_EMAIL_ENCRYPTION_KEY, E2E_PORT, MAYA_STORAGE_STATE } from "./tests/e2e/env";
 
 const baseURL = `http://localhost:${E2E_PORT}`;
 
@@ -22,6 +22,8 @@ export default defineConfig({
     timeout: 300_000,
     env: {
       DATABASE_URL: E2E_DATABASE_URL,
+      // The production-mode server refuses to start without it; seed scripts and fixtures use the same key.
+      EMAIL_ENCRYPTION_KEY: E2E_EMAIL_ENCRYPTION_KEY,
       E2E_PORT: String(E2E_PORT),
       // Browser tests must never send real invitation emails.
       RESEND_API_KEY: "",

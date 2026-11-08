@@ -1,4 +1,5 @@
 import { closeDb, getDb } from "../src/client";
+import { emailColumns } from "../src/email-crypto";
 import {
   comments,
   cycles,
@@ -105,9 +106,9 @@ async function upsertUser(email: string, name: string, passwordHash: string | nu
 
   return getDb()
     .insert(users)
-    .values({ email, name, passwordHash, avatarUrl, timezone: "Asia/Jakarta", emailVerifiedAt: new Date() })
+    .values({ ...emailColumns(email), name, passwordHash, avatarUrl, timezone: "Asia/Jakarta", emailVerifiedAt: new Date() })
     .onConflictDoUpdate({
-      target: users.email,
+      target: users.emailHash,
       set: { name, passwordHash, avatarUrl, emailVerifiedAt: new Date() },
     })
     .returning();

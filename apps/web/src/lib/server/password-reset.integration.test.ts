@@ -8,6 +8,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("./password-reset-email", () => ({ sendPasswordResetEmail: mocks.send }));
 
 import { closeDb, getDb } from "@peregrine/database";
+import { emailColumns } from "@peregrine/database/email-crypto";
 import { passwordResets, sessions, users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword, hashSessionToken, verifyPassword } from "./auth";
@@ -60,7 +61,7 @@ describe.skipIf(!testUrl)("password reset with PostgreSQL", () => {
 
   async function registered() {
     const [user] = await getDb().insert(users).values({
-      email: `reset-${randomBytes(8).toString("hex")}@example.com`, name: "Guest", passwordHash, emailVerifiedAt: new Date(),
+      ...emailColumns(`reset-${randomBytes(8).toString("hex")}@example.com`), name: "Guest", passwordHash, emailVerifiedAt: new Date(),
     }).returning();
     return user;
   }

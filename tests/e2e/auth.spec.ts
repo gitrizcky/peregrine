@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, MAYA } from "./env";
+import { emailHash } from "../../packages/database/src/email-crypto";
 import { pendingRegistration } from "./verification-fixtures";
 
 const ROTATE_MS = 6000;
@@ -300,7 +301,7 @@ test.describe("registration email verification", () => {
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page.locator("#auth-error")).toContainText("Email verification is not configured");
     const sql = postgres(E2E_DATABASE_URL, { max: 1 });
-    try { expect(await sql`select id from peregrine.users where email=${email}`).toHaveLength(0); }
+    try { expect(await sql`select id from peregrine.users where email_hash=${emailHash(email)}`).toHaveLength(0); }
     finally { await sql.end(); }
   });
 

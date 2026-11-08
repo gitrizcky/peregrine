@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { E2E_DATABASE_URL } from "../env";
+import { emailHash } from "../../../packages/database/src/email-crypto";
 import { expectNoHorizontalOverflow, openView, uniqueName } from "./helpers";
 
 test("workspace roles, manual allocation, sprint capacity, and read-only developer access", async ({
@@ -156,7 +157,7 @@ test("workspace roles, manual allocation, sprint capacity, and read-only develop
 
     // The regular seed intentionally gives colleagues no password. Enable this
     // disposable fixture account for the browser authorization check below.
-    await sql`update peregrine.users n set password_hash=m.password_hash from peregrine.users m where n.email='nolan@example.com' and m.email='maya@example.com'`;
+    await sql`update peregrine.users n set password_hash=m.password_hash from peregrine.users m where n.email_hash=${emailHash('nolan@example.com')} and m.email_hash=${emailHash('maya@example.com')}`;
 
     const context = await browser.newContext({
       baseURL,
@@ -197,8 +198,8 @@ test("workspace roles, manual allocation, sprint capacity, and read-only develop
     }
   } finally {
     // Restore roles for other browser suites and retain immutable audit events.
-    await sql`update peregrine.workspace_members m set job_role=null from peregrine.users u where u.id=m.user_id and u.email in ('maya@example.com','nolan@example.com')`;
-    await sql`update peregrine.users set password_hash=null where email='nolan@example.com'`;
+    await sql`update peregrine.workspace_members m set job_role=null from peregrine.users u where u.id=m.user_id and u.email_hash in (${emailHash('maya@example.com')},${emailHash('nolan@example.com')})`;
+    await sql`update peregrine.users set password_hash=null where email_hash=${emailHash('nolan@example.com')}`;
     await sql.end();
   }
 });

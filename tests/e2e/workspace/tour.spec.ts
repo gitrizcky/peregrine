@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, MAYA } from "../env";
+import { emailHash } from "../../../packages/database/src/email-crypto";
 import { uniqueName } from "./helpers";
 
 // The tour flag is per user, and every other workspace spec shares Maya's session; always restore it.
 async function setTourCompleted(completed: boolean) {
   const sql = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
   try {
-    await sql`update peregrine.users set tour_completed_at = ${completed ? new Date() : null} where email = ${MAYA.email}`;
-    const [row] = await sql`select tour_completed_at from peregrine.users where email = ${MAYA.email}`;
+    await sql`update peregrine.users set tour_completed_at = ${completed ? new Date() : null} where email_hash = ${emailHash(MAYA.email)}`;
+    const [row] = await sql`select tour_completed_at from peregrine.users where email_hash = ${emailHash(MAYA.email)}`;
     return row.tour_completed_at as Date | null;
   } finally {
     await sql.end({ timeout: 5 });

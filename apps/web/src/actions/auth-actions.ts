@@ -1,6 +1,7 @@
 "use server";
 
 import { getDb } from "@peregrine/database";
+import { emailHash } from "@peregrine/database/email-crypto";
 import { users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
@@ -36,7 +37,7 @@ export async function loginAction(formData: FormData) {
   }
 
   const db = getDb();
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const [user] = await db.select().from(users).where(eq(users.emailHash, emailHash(email))).limit(1);
 
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     redirect(next ? `/login?error=invalid&next=${encodeURIComponent(next)}` : "/login?error=invalid");
