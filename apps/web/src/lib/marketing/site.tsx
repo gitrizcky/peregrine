@@ -10,7 +10,7 @@ export const whatsappUrl = "https://wa.me/6281311040040";
 export const businessAddress = { street: "The Akasia Eight, Blok C8, Jl. Palapa No. 19, Serua", locality: "Kec. Ciputat, Kota Tangerang Selatan", region: "Banten", postalCode: "15414" };
 export const businessAddressText = `${businessAddress.street}, ${businessAddress.locality}, ${businessAddress.region} ${businessAddress.postalCode}`;
 /** Last content change of each static public page, for the sitemap. Update the date when a page's copy changes. */
-export const publicPages: Record<string, string> = { "/": "2026-10-31", "/fitur": "2026-10-31", "/harga": "2026-11-08", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-11-08", "/privasi": "2026-11-08", "/ketentuan": "2026-11-08", "/pesan": "2026-11-08" };
+export const publicPages: Record<string, string> = { "/": "2026-11-08", "/fitur": "2026-11-08", "/harga": "2026-11-08", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-11-08", "/privasi": "2026-11-08", "/ketentuan": "2026-11-08", "/pesan": "2026-11-08" };
 export const publicPaths = Object.keys(publicPages);
 type ArticleDates = { published: string; updated: string };
 /** `image` replaces the shared social preview with a page-specific 1200x630 image. */

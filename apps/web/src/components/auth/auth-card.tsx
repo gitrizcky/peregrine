@@ -4,6 +4,7 @@ import { loginAction, signupAction } from "@/actions/auth-actions";
 import { Input } from "@/components/ui/input";
 import { authErrorMessages, type AuthErrorCode, type AuthMode } from "@/lib/auth-errors";
 import { PasswordField, SubmitButton } from "./auth-form-controls";
+import { BrandMark } from "@/components/marketing/brand-mark";
 import { FeatureTour } from "./feature-tour";
 
 const ERROR_ID = "auth-error";
@@ -22,8 +23,8 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
         <section aria-labelledby="auth-title" className="lg:order-2">
           <div className="auth-panel mx-auto w-full max-w-[28rem] rounded-2xl border p-6 sm:p-8">
             <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground">
-                MV
+              <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+                <BrandMark />
               </span>
               <span className="text-[15px] font-semibold tracking-tight">KanbanKita</span>
             </div>
