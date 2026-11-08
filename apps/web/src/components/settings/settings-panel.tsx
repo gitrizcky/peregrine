@@ -3,7 +3,7 @@
 import { ClassificationSettings } from "./classification-settings";
 import { ReplayTour } from "./replay-tour";
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
-import { Archive, Building2, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
+import { Archive, Building2, CreditCard, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
 import { MemberJobRole } from "./member-job-role";
@@ -32,12 +32,13 @@ const swatches = [
 ];
 const sections = [
   { id: "workspace", label: "Workspace", icon: Building2 },
+  { id: "billing", label: "Plan & billing", icon: CreditCard },
   { id: "members", label: "Members", icon: ShieldCheck },
   { id: "teams", label: "Teams", icon: Users },
   { id: "import", label: "Import", icon: Archive },
 ] as const;
 
-export function SettingsPanel({ reportingSettings }: { reportingSettings?: React.ReactNode }) {
+export function SettingsPanel({ reportingSettings, billing }: { reportingSettings?: React.ReactNode; billing?: React.ReactNode }) {
   const ready = useWorkspaceReady();
   const workspace = useWorkspaceStore((state) => state.workspace);
   const teams = useWorkspaceStore((state) => state.teams);
@@ -132,6 +133,11 @@ export function SettingsPanel({ reportingSettings }: { reportingSettings?: React
             {reportingSettings}
             <ClassificationSettings />
             <ReplayTour />
+          </section>
+
+          <section id="billing" aria-labelledby="billing-heading" className="scroll-mt-20 lg:scroll-mt-6">
+            <SectionHeading id="billing-heading" title="Plan & billing" description="Your plan, member limit, and orders. Prices are in Rupiah." />
+            {billing}
           </section>
 
           <section id="members" aria-labelledby="members-heading" className="scroll-mt-20 lg:scroll-mt-6">

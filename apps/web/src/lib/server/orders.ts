@@ -1,14 +1,17 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
 import { orders, workspaceMembers, workspaces } from "@peregrine/database/schema";
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount } from "@/lib/billing/plans";
+import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, type BillingPeriod, type PaidPlan } from "@/lib/billing/plans";
+import { buildSegments, currentSubscription, upgradeQuote, type OrderKind } from "@/lib/billing/subscription";
 import { requireUser } from "./auth";
 
 /** How long a pending order and its payment instructions stay valid. */
 const orderLifetimeMs = 3 * 24 * 60 * 60 * 1000;
+/** Upgrade prices shrink as paid time runs down, so their quotes are short-lived. */
+const upgradeLifetimeMs = 24 * 60 * 60 * 1000;
 /** Error codes the checkout page turns into messages; codes keep free text out of URLs. */
 export type OrderError = "invalid" | "not-admin" | "too-many-members";
 const orderSchema = z.object({ workspaceId: z.uuid(), plan: z.string(), period: z.string() });
@@ -37,17 +40,64 @@ export async function createOrder(input: unknown): Promise<{ orderId: string } |
   if (members > plan.upTo) return { error: "too-many-members" };
 
   const now = new Date();
+  const price = await priceOrder(workspaceId, plan, period, now);
   const [existing] = await db.select({ id: orders.id }).from(orders).where(and(
-    eq(orders.workspaceId, workspaceId), eq(orders.plan, plan.id), eq(orders.billingPeriod, period),
-    eq(orders.status, "pending"), gt(orders.expiresAt, now),
+    eq(orders.workspaceId, workspaceId), eq(orders.plan, plan.id), eq(orders.billingPeriod, price.billingPeriod),
+    eq(orders.kind, price.kind), eq(orders.amount, price.amount), eq(orders.status, "pending"), gt(orders.expiresAt, now),
   )).limit(1);
   if (existing) return { orderId: existing.id };
 
   const [order] = await db.insert(orders).values({
-    orderNumber: newOrderNumber(now), workspaceId, userId: user.id, plan: plan.id, billingPeriod: period,
-    memberLimit: plan.upTo, amount: orderAmount(plan, period), expiresAt: new Date(now.getTime() + orderLifetimeMs),
+    orderNumber: newOrderNumber(now), workspaceId, userId: user.id, plan: plan.id, billingPeriod: price.billingPeriod, kind: price.kind,
+    memberLimit: plan.upTo, amount: price.amount, expiresAt: price.expiresAt,
   }).returning({ id: orders.id });
   return { orderId: order.id };
+}
+
+/** The workspace's paid time, derived from its paid orders. */
+export async function workspaceSegments(workspaceId: string) {
+  const paid = await getDb().select({ plan: orders.plan, billingPeriod: orders.billingPeriod, kind: orders.kind, paidAt: orders.paidAt })
+    .from(orders).where(and(eq(orders.workspaceId, workspaceId), eq(orders.status, "paid"), isNotNull(orders.paidAt)));
+  return buildSegments(paid.flatMap((order) => isBillingPeriod(order.billingPeriod) && order.paidAt
+    ? [{ plan: order.plan, billingPeriod: order.billingPeriod, kind: order.kind, paidAt: order.paidAt }] : []));
+}
+
+export type OrderPrice = {
+  kind: OrderKind; amount: number; billingPeriod: BillingPeriod; expiresAt: Date;
+  current: ReturnType<typeof currentSubscription>; startsAt: Date; endsAt: Date | null;
+};
+
+/**
+ * What ordering `plan` costs this workspace right now. A bigger plan during paid time is an upgrade priced as the
+ * difference for the time left (same end date); anything else buys a new period that starts when paid time ends.
+ */
+export async function priceOrder(workspaceId: string, plan: PaidPlan, period: BillingPeriod, now = new Date()): Promise<OrderPrice> {
+  const segments = await workspaceSegments(workspaceId);
+  const current = currentSubscription(segments, now);
+  const quote = upgradeQuote(segments, plan, now);
+  if (quote) {
+    // Never let an upgrade quote outlive the paid time it prices.
+    const expiresAt = new Date(Math.min(now.getTime() + upgradeLifetimeMs, quote.paidUntil.getTime()));
+    return { kind: "upgrade", amount: quote.amount, billingPeriod: quote.billingPeriod, expiresAt, current, startsAt: now, endsAt: quote.paidUntil };
+  }
+  const startsAt = current && current.paidUntil > now ? current.paidUntil : now;
+  return { kind: "period", amount: orderAmount(plan, period), billingPeriod: period, expiresAt: new Date(now.getTime() + orderLifetimeMs), current, startsAt, endsAt: null };
+}
+
+/** Plan, paid-until date, member use, and recent orders for a workspace's billing settings. */
+export async function workspaceBilling(workspaceId: string) {
+  const db = getDb();
+  const [segments, [{ members }], recent] = await Promise.all([
+    workspaceSegments(workspaceId),
+    db.select({ members: count() }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, workspaceId)),
+    db.select({ id: orders.id, orderNumber: orders.orderNumber, plan: orders.plan, kind: orders.kind, billingPeriod: orders.billingPeriod, amount: orders.amount, status: orders.status, expiresAt: orders.expiresAt, createdAt: orders.createdAt, paidAt: orders.paidAt })
+      .from(orders).where(eq(orders.workspaceId, workspaceId)).orderBy(desc(orders.createdAt)).limit(10),
+  ]);
+  const now = new Date();
+  return {
+    current: currentSubscription(segments, now), members,
+    orders: recent.map((order) => ({ ...order, status: order.status === "pending" && order.expiresAt <= now ? "expired" as const : order.status, planName: findPaidPlan(order.plan)?.name ?? order.plan })),
+  };
 }
 
 /** An order as its workspace's admins see it, or null when it does not exist or the user may not view it. */

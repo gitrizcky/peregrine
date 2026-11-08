@@ -162,6 +162,13 @@
       "when": 1794118617743,
       "tag": "0022_order_snap_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794121233127,
+      "tag": "0023_order_kind",
+      "breakpoints": true
     }
   ]
 }

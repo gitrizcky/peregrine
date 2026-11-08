@@ -545,6 +545,8 @@ export const orders = peregrineSchema.table("orders", {
   userId: uuid("user_id").notNull().references(() => users.id),
   plan: text("plan").notNull(),
   billingPeriod: text("billing_period").notNull(),
+  /** "period" buys billing time; "upgrade" moves the remaining paid time to a bigger plan (apps/web/src/lib/billing/subscription.ts). */
+  kind: text("kind").$type<"period" | "upgrade">().notNull().default("period"),
   memberLimit: integer("member_limit").notNull(),
   amount: integer("amount").notNull(),
   currency: text("currency").notNull().default("IDR"),
@@ -563,5 +565,7 @@ export const orders = peregrineSchema.table("orders", {
   index("orders_workspace_id_idx").on(table.workspaceId),
   check("orders_amount_positive", sql`${table.amount} > 0`),
   check("orders_currency_idr", sql`${table.currency} = 'IDR'`),
+  check("orders_kind_valid", sql`${table.kind} IN ('period','upgrade')`),
+  index("orders_workspace_paid_idx").on(table.workspaceId, table.paidAt),
   check("orders_billing_period_valid", sql`${table.billingPeriod} IN ('bulanan','tahunan')`),
 ]);

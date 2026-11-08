@@ -36,8 +36,8 @@ export async function snapTokenForOrder(orderId: string): Promise<SnapTokenResul
 
   try {
     const token = await createSnapTransaction(config, {
-      gatewayOrderId: attempt.gatewayOrderId, amount: order.amount, itemId: `${order.plan.id}-${order.billingPeriod}`,
-      itemName: `KanbanKita ${order.plan.name} ${order.period.label}`, customer: { name: user.name, email: user.email },
+      gatewayOrderId: attempt.gatewayOrderId, amount: order.amount, itemId: order.kind === "upgrade" ? `upgrade-${order.plan.id}` : `${order.plan.id}-${order.billingPeriod}`,
+      itemName: order.kind === "upgrade" ? `KanbanKita upgrade ke ${order.plan.name}` : `KanbanKita ${order.plan.name} ${order.period.label}`, customer: { name: user.name, email: user.email },
       expiresAt: order.expiresAt, finishUrl: `${process.env.APP_URL ?? "https://kanbankita.my.id"}/pesan/${order.id}`,
     }, now);
     const expiresAt = new Date(Math.min(now.getTime() + snapTokenLifetimeMs, order.expiresAt.getTime()));
