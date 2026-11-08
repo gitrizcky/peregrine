@@ -4,8 +4,9 @@ import { getDb } from "@peregrine/database";
 import { users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { clearSession, createSession, verifyPassword } from "@/lib/server/auth";
+import { loginAttemptBlocked } from "@/lib/server/login-limits";
 import { registerUser, RegistrationError } from "@/lib/server/registration";
 import { landingPath, lastWorkspaceCookie } from "@/lib/server/workspaces";
 import { safeCheckoutPath } from "@/lib/server/orders";
@@ -27,6 +28,13 @@ export async function loginAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const next = safeCheckoutPath(formData.get("next"));
+  const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+
+  // Count the attempt before checking the password, so guesses cannot be tried without limit.
+  if (await loginAttemptBlocked(email, clientIp)) {
+    redirect(next ? `/login?error=rate&next=${encodeURIComponent(next)}` : "/login?error=rate");
+  }
+
   const db = getDb();
   const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
 

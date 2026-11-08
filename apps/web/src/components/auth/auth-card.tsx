@@ -12,7 +12,7 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
   const isRegister = mode === "register";
   const describedBy = error ? ERROR_ID : undefined;
   const nameInvalid = error === "invalid-registration";
-  const emailInvalid = error !== undefined && error !== "email-unavailable";
+  const emailInvalid = error !== undefined && error !== "email-unavailable" && error !== "too-many-attempts";
   const passwordInvalid = error === "invalid-credentials" || error === "invalid-registration";
 
   return (
