@@ -1,7 +1,7 @@
 // Extra E2E data layered on top of the regular seed: enough tasks, projects, and cycles to exercise
 // grouping, long titles, progress, and cycle planning. Run only against the dedicated E2E database.
 import { closeDb, getDb } from "../../packages/database/src/client";
-import { cycleIssues, cycles, issues, labels, projects, statuses, teams, users } from "../../packages/database/src/schema";
+import { cycleIssues, cycles, issues, labels, orders, projects, statuses, teams, users } from "../../packages/database/src/schema";
 import { eq } from "drizzle-orm";
 import { LONG_TITLE } from "./env";
 
@@ -79,6 +79,14 @@ async function main() {
   await db.insert(cycleIssues).values(
     created.filter((issue) => [31, 32, 35, 37].includes(issue.sequenceNumber)).map((issue) => ({ cycleId: cycle.id, issueId: issue.id })),
   );
+
+  // A full E2E run grows Acme past Gratis's 8 members (invitations, imports), and invites are limited to the plan.
+  // Put it on the largest plan, paid yesterday for a year, so only billing.spec.ts exercises plan limits.
+  const paidAt = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  await db.insert(orders).values({
+    orderNumber: "KK-20260101-SEEDED", workspaceId: team.workspaceId, userId: maya.id, plan: "50-plus", billingPeriod: "tahunan",
+    memberLimit: 100, amount: 14_990_000, status: "paid", paidAt, expiresAt: paidAt,
+  });
 }
 
 main()

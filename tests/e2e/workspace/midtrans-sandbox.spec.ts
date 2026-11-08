@@ -18,7 +18,7 @@ test("a buyer switches away from an issued BCA virtual account, and a paid attem
   try {
     await page.goto("/pesan?paket=skala&periode=bulanan");
     await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
-    await page.getByRole("button", { name: /Buat pesanan/ }).click();
+    await page.getByRole("button", { name: /^(Buat pesanan|Perpanjang) · / }).click();
     await expect(page).toHaveURL(/\/pesan\/[0-9a-f-]{36}$/);
     const orderId = page.url().split("/").at(-1)!;
     const gatewayId = async () => (await sql`select gateway_order_id from peregrine.orders where id = ${orderId}`)[0].gateway_order_id as string | null;

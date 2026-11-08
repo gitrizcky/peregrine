@@ -12,7 +12,8 @@ test.describe("checkout", () => {
     const summary = page.getByRole("complementary", { name: "Ringkasan pesanan" });
     await expect(summary).toContainText("Rp 14.990.000");
 
-    const create = page.getByRole("button", { name: "Buat pesanan · Rp 14.990.000" });
+    // Acme is seeded on 50+, so ordering it again is a renewal at full price.
+    const create = page.getByRole("button", { name: "Perpanjang · Rp 14.990.000" });
     await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
     await create.click();
 
@@ -30,14 +31,14 @@ test.describe("checkout", () => {
     const first = page.url();
     await page.goto("/pesan?paket=50-plus&periode=tahunan");
     await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
-    await page.getByRole("button", { name: /Buat pesanan/ }).click();
+    await page.getByRole("button", { name: /^(Buat pesanan|Perpanjang) · / }).click();
     await expect(page).toHaveURL(first);
   });
 
   test("signed-out buyers sign in and return to checkout; signed-out visitors cannot open the order", async ({ page, browser, baseURL }) => {
     await page.goto("/pesan?paket=tim");
     await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
-    await page.getByRole("button", { name: /Buat pesanan/ }).click();
+    await page.getByRole("button", { name: /^(Buat pesanan|Perpanjang) · / }).click();
     await expect(page).toHaveURL(/\/pesan\/[0-9a-f-]{36}$/);
     const orderUrl = page.url();
 
