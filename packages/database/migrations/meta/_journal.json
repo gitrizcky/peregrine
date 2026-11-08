@@ -183,6 +183,13 @@
       "when": 1794139765300,
       "tag": "0025_member_job_title",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794153812912,
+      "tag": "0026_wise_the_fallen",
+      "breakpoints": true
     }
   ]
 }

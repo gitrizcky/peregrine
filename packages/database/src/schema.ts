@@ -131,6 +131,21 @@ export const sessions = peregrineSchema.table("sessions", {
   userIdx: index("sessions_user_id_idx").on(table.userId),
 }));
 
+/**
+ * A third-party identity (Google) linked to a user. Login still uses `sessions`; this only records which
+ * provider account may sign in as which user. No provider tokens are stored.
+ */
+export const oauthAccounts = peregrineSchema.table("oauth_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  providerAccountId: text("provider_account_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  providerAccountUnique: unique("oauth_accounts_provider_account_unique").on(table.provider, table.providerAccountId),
+  userIdx: index("oauth_accounts_user_id_idx").on(table.userId),
+}));
+
 export const workspaces = peregrineSchema.table("workspaces", {
   classificationActivatedAt: timestamp("classification_activated_at", { withTimezone: true }),
   id: uuid("id").primaryKey().defaultRandom(),

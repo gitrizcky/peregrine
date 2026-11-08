@@ -33,6 +33,15 @@ services:
         sync: false
       - key: APP_URL
         value: https://kanbankita.my.id
+      # Google sign-in (Auth.js). Register https://kanbankita.my.id/api/auth/callback/google in Google Cloud.
+      - key: AUTH_URL
+        value: https://kanbankita.my.id
+      - key: AUTH_SECRET
+        sync: false
+      - key: AUTH_GOOGLE_ID
+        sync: false
+      - key: AUTH_GOOGLE_SECRET
+        sync: false
       # Encrypts stored email addresses (AES-256-GCM) and keys their lookup hash. Generate once with
       #   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
       # and never change or lose it: every stored email becomes unreadable. The service refuses to run without it.

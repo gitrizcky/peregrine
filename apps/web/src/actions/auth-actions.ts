@@ -6,6 +6,7 @@ import { users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
+import { signIn } from "@/auth";
 import { clearSession, createSession, verifyPassword } from "@/lib/server/auth";
 import { loginAttemptBlocked } from "@/lib/server/login-limits";
 import { registerUser, RegistrationError } from "@/lib/server/registration";
@@ -51,6 +52,11 @@ export async function loginAction(formData: FormData) {
   if (next) redirect(next);
   // Reopen the workspace this browser used last; people without one can create their own.
   redirect(await landingPath(user.id, (await cookies()).get(lastWorkspaceCookie)?.value));
+}
+
+export async function googleSignInAction(formData: FormData) {
+  const next = safeCheckoutPath(formData.get("next"));
+  await signIn("google", { redirectTo: next ? `/api/auth/complete?next=${encodeURIComponent(next)}` : "/api/auth/complete" });
 }
 
 export async function logoutAction() {
