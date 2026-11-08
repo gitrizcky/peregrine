@@ -96,9 +96,9 @@ export async function refreshOrderPayment(orderId: string) {
  * Handles Midtrans's HTTP notification. The body is only trusted to name the transaction: the status is always
  * re-read from Midtrans with our server key, so a replayed or crafted body cannot mark an order paid.
  *
- * The signature is checked but not required. Midtrans signs with the account's current server key, which can
- * differ from an older key that still authenticates API calls; rejecting then makes Midtrans retry for days
- * while orders wait. A mismatch is logged so the configured key can be updated. Bodies that name no known
+ * The signature is checked but not required: it needs MIDTRANS_SIGNATURE_KEY on newer accounts, and rejecting a
+ * genuine notification over a missing or wrong key makes Midtrans retry for days while orders wait. A mismatch
+ * is logged so the configuration can be fixed. Bodies that name no known
  * order are dropped before any request to Midtrans, so the endpoint cannot be used to make us call out freely.
  */
 export async function handleMidtransNotification(body: unknown): Promise<"ok" | "ignored" | "unavailable"> {
@@ -108,8 +108,8 @@ export async function handleMidtransNotification(body: unknown): Promise<"ok" | 
   if (typeof notification.order_id !== "string") return "ignored";
   const orderNumber = orderNumberFromGatewayId(notification.order_id);
   if (!orderNumber) return "ignored";
-  if (!validSignature(notification, config.serverKey)) {
-    console.warn("Midtrans notification signature does not match MIDTRANS_SERVER_KEY; verifying through the status API", { gatewayOrderId: notification.order_id });
+  if (!validSignature(notification, config.signatureKey)) {
+    console.warn("Midtrans notification signature does not match MIDTRANS_SIGNATURE_KEY (or the server key); verifying through the status API", { gatewayOrderId: notification.order_id });
   }
   const [order] = await getDb().select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
   if (!order) return "ignored";
