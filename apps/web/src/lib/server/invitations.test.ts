@@ -5,19 +5,24 @@ const mocks = vi.hoisted(() => ({
   actor: { id: "actor", name: "Owner" },
   team: { id: "00000000-0000-4000-8000-000000000001", name: "Engineering" } as { id: string; name: string } | undefined,
   config: vi.fn(), send: vi.fn(), insert: vi.fn(), update: vi.fn(), remove: vi.fn(),
+  // Seat check: the first .limit() query is the team lookup; later ones ask whether the invitee is already a member.
+  limitCalls: 0, existingMember: false, memberCount: 1, pending: 0, limit: { limit: 8, planName: "Gratis" },
 }));
 
 vi.mock("./auth", () => ({
   requireUser: vi.fn(async () => mocks.actor),
   hashSessionToken: (token: string) => `hash:${token}`,
 }));
+vi.mock("./orders", () => ({ workspaceMemberLimit: async () => mocks.limit }));
 vi.mock("./invitation-email", () => ({ invitationEmailConfig: mocks.config, sendInvitationEmail: mocks.send }));
 vi.mock("@peregrine/database", () => ({
   getDb: () => ({
     select: () => {
       const query = {
         from: () => query, innerJoin: () => query, leftJoin: () => query, where: () => query,
-        limit: async () => mocks.team ? [mocks.team] : [],
+        limit: async () => mocks.limitCalls++ === 0 ? (mocks.team ? [mocks.team] : []) : (mocks.existingMember ? [{ email: input.email }] : []),
+        // Count queries are awaited without .limit().
+        then: (resolve: (rows: unknown[]) => void) => resolve([{ memberCount: mocks.memberCount, pending: mocks.pending }]),
       };
       return query;
     },
@@ -32,6 +37,7 @@ const input = { teamId: "00000000-0000-4000-8000-000000000001", name: "Guest", e
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.team = { id: input.teamId, name: "Engineering" };
+  Object.assign(mocks, { limitCalls: 0, existingMember: false, memberCount: 1, pending: 0, limit: { limit: 8, planName: "Gratis" } });
   mocks.insert.mockReturnValue({ values: () => ({ returning: async () => [{ id: "invitation-id" }] }) });
   mocks.update.mockReturnValue({ set: () => ({ where: async () => undefined }) });
   mocks.remove.mockReturnValue({ where: async () => undefined });
@@ -71,5 +77,16 @@ describe("sending team invitations", () => {
       await expect(inviteToTeam(bad)).resolves.toHaveProperty("error");
     }
     expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses a new person when members and open invitations fill the plan", async () => {
+    Object.assign(mocks, { memberCount: 6, pending: 2 });
+    await expect(inviteToTeam(input)).resolves.toEqual({ error: expect.stringContaining("Gratis plan (up to 8 members)") });
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("still lets a full workspace invite an existing member to another team", async () => {
+    Object.assign(mocks, { memberCount: 8, existingMember: true });
+    await expect(inviteToTeam(input)).resolves.toEqual({ success: true });
   });
 });

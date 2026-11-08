@@ -1,12 +1,17 @@
 import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
 import { emailVerifications, teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
-import { and, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
+import { and, count, countDistinct, eq, gt, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { hashPassword, hashSessionToken, requireUser, verifyPassword } from "./auth";
 import { invitationEmailConfig, sendInvitationEmail } from "./invitation-email";
+import { workspaceMemberLimit } from "./orders";
 
 export class InvitationError extends Error {}
+
+/** Shown to the inviting admin ("admin") or to the person accepting ("invitee") when the plan has no free seat. */
+const fullMessage = (planName: string, limit: number, reader: "admin" | "invitee") =>
+  `This workspace is on the ${planName} plan (up to ${limit} members). ${reader === "admin" ? "Upgrade" : "Ask a workspace admin to upgrade"} in Settings → Plan & billing to add more people.`;
 
 const inviteSchema = z.object({
   teamId: z.uuid(),
@@ -31,13 +36,26 @@ export async function inviteToTeam(input: unknown) {
   if (!parsed.success) return { error: "Enter a valid name, email address, and role." };
   const values = parsed.data;
   const db = getDb();
-  const [team] = await db.select({ id: teams.id, name: teams.name })
+  const [team] = await db.select({ id: teams.id, name: teams.name, workspaceId: teams.workspaceId })
     .from(teams)
     .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, teams.workspaceId), eq(workspaceMembers.userId, actor.id)))
     .leftJoin(teamMembers, and(eq(teamMembers.teamId, teams.id), eq(teamMembers.userId, actor.id)))
     .where(and(eq(teams.id, values.teamId), or(eq(workspaceMembers.role, "Admin"), eq(teamMembers.role, "Admin"))))
     .limit(1);
   if (!team) return { error: "Only team or workspace administrators can invite people." };
+
+  // Seats in use are current members plus people with an invitation still open; existing members re-invited to another team are free.
+  const members = db.select({ email: users.email }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId)).where(eq(workspaceMembers.workspaceId, team.workspaceId));
+  const [[{ memberCount }], [alreadyMember], [{ pending }], { limit, planName }] = await Promise.all([
+    db.select({ memberCount: count() }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, team.workspaceId)),
+    db.select({ email: users.email }).from(workspaceMembers).innerJoin(users, eq(users.id, workspaceMembers.userId))
+      .where(and(eq(workspaceMembers.workspaceId, team.workspaceId), eq(users.email, values.email))).limit(1),
+    db.select({ pending: countDistinct(teamInvitations.email) }).from(teamInvitations).innerJoin(teams, eq(teams.id, teamInvitations.teamId))
+      .where(and(eq(teams.workspaceId, team.workspaceId), gt(teamInvitations.expiresAt, new Date()), isNull(teamInvitations.acceptedAt), isNotNull(teamInvitations.sentAt),
+        ne(teamInvitations.email, values.email), notInArray(teamInvitations.email, members))),
+    workspaceMemberLimit(team.workspaceId),
+  ]);
+  if (!alreadyMember && memberCount + pending + 1 > limit) return { error: fullMessage(planName, limit, "admin") };
 
   // Validate configuration before creating any invitation or account.
   try { invitationEmailConfig(); } catch (error) {
@@ -96,6 +114,17 @@ export async function acceptInvitation(token: string, password: string) {
     if (!user.emailVerifiedAt) {
       await tx.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, user.id));
       await tx.delete(emailVerifications).where(eq(emailVerifications.userId, user.id));
+    }
+    // Same lock as member removal, so concurrent acceptances cannot both take the last seat.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"members:" + team.workspaceId}, 0))`);
+    const [member] = await tx.select({ userId: workspaceMembers.userId }).from(workspaceMembers)
+      .where(and(eq(workspaceMembers.workspaceId, team.workspaceId), eq(workspaceMembers.userId, user.id))).limit(1);
+    if (!member) {
+      const [[{ memberCount }], { limit, planName }] = await Promise.all([
+        tx.select({ memberCount: count() }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, team.workspaceId)),
+        workspaceMemberLimit(team.workspaceId),
+      ]);
+      if (memberCount >= limit) throw new InvitationError(fullMessage(planName, limit, "invitee"));
     }
     await tx.insert(workspaceMembers).values({ workspaceId: team.workspaceId, userId: user.id, role: "Member" }).onConflictDoNothing();
     // Inviting an existing member never changes their current role.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteDocument } from "@/components/site-document";
 import { BrandMark } from "@/components/marketing/brand-mark";
+import { AccountLinks } from "@/components/marketing/account-links";
 import { JsonLd, businessAddressText, companyName, businessPhone, contact, origin, siteGraph, whatsappUrl } from "@/lib/marketing/site";
 import "@/components/marketing/marketing.css";
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <a href="#konten" className="skip-link">Langsung ke konten</a>
     <header className="mk-header"><Link className="mk-logo" href="/" aria-label="KanbanKita beranda"><BrandMark /> KanbanKita</Link>
       <nav aria-label="Navigasi utama"><Link href="/fitur">Fitur</Link><Link href="/harga">Harga</Link><Link href="/panduan">Panduan</Link><Link href="/template">Template</Link></nav>
-      <div className="mk-auth"><Link className="mk-button secondary" href="/login">Masuk</Link><Link className="mk-button" href="/register">Buat akun <span aria-hidden>↗</span></Link></div>
+      <AccountLinks />
     </header>
     <main id="konten">{children}</main>
     <footer className="mk-footer"><div><Link className="mk-logo" href="/">KanbanKita<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.</p></div>

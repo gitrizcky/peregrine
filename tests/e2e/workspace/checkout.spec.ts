@@ -67,3 +67,18 @@ test("the Midtrans notification endpoint refuses requests when payments are not 
   const response = await request.post("/api/payments/midtrans/notification", { data: { order_id: "KK-20261108-ABCDEF-1", status_code: "200", gross_amount: "299000.00", signature_key: "forged", transaction_status: "settlement" } });
   expect(response.status()).toBe(503);
 });
+
+test("the marketing header shows the signed-in person and a link to their workspace", async ({ page, browser, baseURL }) => {
+  await page.goto("/harga");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: /Buka workspace/ })).toHaveAttribute("href", /^\/[a-z0-9-]+\/team\/[0-9a-f-]+\/issues$/);
+  await expect(header).toContainText("Maya");
+  await expect(header.getByRole("link", { name: "Masuk" })).toHaveCount(0);
+
+  const guest = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  const visitor = await guest.newPage();
+  await visitor.goto("/harga");
+  await expect(visitor.getByRole("banner").getByRole("link", { name: "Masuk" })).toBeVisible();
+  await expect((await visitor.request.get("/api/session")).json()).resolves.toEqual({ name: null });
+  await guest.close();
+});
