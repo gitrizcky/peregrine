@@ -4,7 +4,7 @@ import { orders, workspaceMembers, workspaces } from "@peregrine/database/schema
 import { and, count, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, type BillingPeriod, type PaidPlan } from "@/lib/billing/plans";
+import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, plans, type BillingPeriod, type PaidPlan } from "@/lib/billing/plans";
 import { buildSegments, currentSubscription, upgradeQuote, type OrderKind } from "@/lib/billing/subscription";
 import { requireUser } from "./auth";
 
@@ -147,4 +147,10 @@ export async function orderableWorkspaces(userId: string) {
 /** Only checkout pages may be used as a post-login destination, so the login form cannot become an open redirect. */
 export function safeCheckoutPath(next: unknown) {
   return typeof next === "string" && /^\/pesan(\/[0-9a-f-]{36})?(\?[\w=&%.-]*)?$/.test(next) ? next : null;
+}
+
+/** The member limit in force for a workspace: its paid plan's, or Gratis's when nothing is paid for now. */
+export async function workspaceMemberLimit(workspaceId: string) {
+  const current = currentSubscription(await workspaceSegments(workspaceId));
+  return { limit: current?.plan.upTo ?? plans[0].upTo, planName: current?.plan.name ?? plans[0].name };
 }
