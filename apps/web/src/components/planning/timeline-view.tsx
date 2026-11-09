@@ -9,6 +9,44 @@ import {
 } from "@/components/ui/dialog";
 import { ScheduleFields } from "./schedule-fields";
 import { addDays } from "@/lib/reporting/model";
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const noon = (d: string) => new Date(`${d}T12:00:00Z`);
+const weekStart = (d: string) => addDays(d, -((noon(d).getUTCDay() + 6) % 7));
+function headerGroups(
+  start: string,
+  days: number,
+  keyOf: (date: string) => string,
+) {
+  const groups: { key: string; first: string; count: number }[] = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(start, i),
+      key = keyOf(date),
+      g = groups[groups.length - 1];
+    if (g && g.key === key) g.count++;
+    else groups.push({ key, first: date, count: 1 });
+  }
+  return groups;
+}
+function monthLabel(date: string, short: boolean) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: short ? "short" : "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(noon(date));
+}
+function shortDay(date: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    timeZone: "UTC",
+  }).format(noon(date));
+}
+// ISO-8601 week number of the week starting on the given Monday.
+function isoWeek(monday: string) {
+  const thursday = noon(addDays(monday, 3)),
+    jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  return Math.floor((thursday.getTime() - jan1) / 86400000 / 7) + 1;
+}
 export type TimelineRow = {
   id: string;
   kind: "task" | "project" | "cycle";
@@ -195,25 +233,73 @@ export function TimelineView({
           aria-label="Consolidated timeline"
         >
           <div className="min-w-max">
-            <div className="sticky top-0 z-30 flex h-10 border-b border-border bg-card">
+            <div className="sticky top-0 z-30 flex border-b border-border bg-card">
               <div className="sticky left-0 z-40 w-36 shrink-0 border-r border-border bg-card px-3 py-2 text-sm font-medium sm:w-64">
                 Schedule
               </div>
-              <div className="relative flex" style={{ width }}>
-                {Array.from({ length: days }, (_, i) => (
-                  <span
-                    key={i}
-                    title={
-                      addDays(start, i) === today
-                        ? `Today: ${today}`
-                        : addDays(start, i)
-                    }
-                    className={`shrink-0 overflow-hidden whitespace-nowrap border-r border-border px-1 py-2 text-center text-xs ${addDays(start, i) === today ? "bg-destructive/15 font-semibold text-foreground" : "text-muted-foreground"}`}
-                    style={{ width: unit }}
-                  >
-                    {days > 31 && i % 7 !== 0 ? "" : addDays(start, i).slice(8)}
-                  </span>
-                ))}
+              <div className="relative flex flex-col" style={{ width }}>
+                <div className="flex border-b border-border">
+                  {headerGroups(
+                    start,
+                    days,
+                    (d) => d.slice(0, 7),
+                  ).map((g) => (
+                    <span
+                      key={g.key}
+                      className="shrink-0 overflow-hidden whitespace-nowrap border-r border-border px-2 py-1 text-xs font-semibold text-foreground"
+                      style={{ width: g.count * unit }}
+                    >
+                      {monthLabel(g.first, g.count * unit < 100)}
+                    </span>
+                  ))}
+                </div>
+                {days > 7 && (
+                  <div className="flex border-b border-border">
+                    {headerGroups(start, days, weekStart).map((g) => (
+                      <span
+                        key={g.key}
+                        className="shrink-0 overflow-hidden whitespace-nowrap border-r border-border px-2 py-0.5 text-[11px] text-muted-foreground"
+                        style={{ width: g.count * unit }}
+                      >
+                        {g.count * unit < 60
+                          ? ""
+                          : `W${isoWeek(g.key)}${g.count * unit >= 110 ? ` · ${shortDay(g.key)}` : ""}`}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="flex">
+                  {Array.from({ length: days }, (_, i) => {
+                    const date = addDays(start, i),
+                      isToday = date === today,
+                      dow = new Date(`${date}T12:00:00Z`).getUTCDay(),
+                      weekend = dow === 0 || dow === 6,
+                      wd = WEEKDAYS[dow];
+                    return (
+                      <span
+                        key={i}
+                        title={isToday ? `Today: ${date}` : date}
+                        className={`flex shrink-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap border-r border-border px-0.5 py-1 text-center text-xs leading-tight ${isToday ? "bg-destructive/15 font-semibold text-foreground" : weekend ? "bg-muted/50 text-muted-foreground" : "text-muted-foreground"}`}
+                        style={{ width: unit }}
+                      >
+                        {days > 31 ? (
+                          i % 7 === 0 ? (
+                            date.slice(8)
+                          ) : (
+                            ""
+                          )
+                        ) : days <= 7 ? (
+                          `${wd} ${date.slice(8)}`
+                        ) : (
+                          <>
+                            <span className="text-[10px]">{wd[0]}</span>
+                            <span>{date.slice(8)}</span>
+                          </>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             </div>
             {teams.map((team) => (
