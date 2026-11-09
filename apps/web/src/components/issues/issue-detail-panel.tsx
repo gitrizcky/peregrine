@@ -159,7 +159,7 @@ export function IssueDetailPanel() {
                     )}
                     <div className="flex items-start gap-3">
                       <PriorityIcon priority={issue.priority} className="mt-1.5" />
-                      <DialogTitle className="text-xl leading-7 font-semibold tracking-tight break-words">{issue.title}</DialogTitle>
+                      <TaskTitleEditor key={issue.id} title={issue.title} onSave={(title) => updateIssue(issue.id, { title })} />
                     </div>
                     <DialogDescription className="sr-only">
                       Edit properties, description, sub-tasks, relations, checklist, attachments, and comments.
@@ -749,6 +749,68 @@ export function IssueDetailPanel() {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TaskTitleEditor({ title, onSave }: { title: string; onSave: (title: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(title);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+
+  function finishEditing() {
+    setEditing(false);
+    requestAnimationFrame(() => editButtonRef.current?.focus());
+  }
+
+  return (
+    <div className="min-w-0 flex-1">
+      <DialogTitle aria-label={title} className={cn("text-xl leading-7 font-semibold tracking-tight break-words", editing && "sr-only")}>
+        {editing ? title : (
+          <button
+            ref={editButtonRef}
+            type="button"
+            aria-label="Rename task"
+            className="w-full rounded-md text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => { setDraft(title); setEditing(true); }}
+          >
+            {title}
+          </button>
+        )}
+      </DialogTitle>
+      {editing && (
+        <form
+          className="space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const nextTitle = draft.trim();
+            if (!nextTitle || nextTitle.length > 500) return;
+            if (nextTitle !== title) onSave(nextTitle);
+            finishEditing();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              finishEditing();
+            }
+          }}
+        >
+          <Input
+            autoFocus
+            aria-label="Task name"
+            value={draft}
+            maxLength={500}
+            required
+            onChange={(event) => setDraft(event.target.value)}
+            onFocus={(event) => event.target.select()}
+          />
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={!draft.trim()}>Save name</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={finishEditing}>Cancel</Button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }
 
