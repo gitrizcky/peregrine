@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { businessPhone, companyName, contact, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
+import { businessPhone, companyName, contact, owner, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata("Syarat dan ketentuan", "Syarat dan ketentuan KanbanKita: penggunaan akun dan workspace, lisensi, paket dan pembayaran, pengembalian dana, penghentian layanan, serta kontak bisnis pengelola.", "/ketentuan");
 
@@ -9,7 +9,7 @@ export default function Page() {
   const whatsapp = <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">{businessPhone}</a>;
   return <section className="mk-wrap mk-prose">
     <h1>Syarat dan ketentuan</h1>
-    <p>Diperbarui 8 November 2026. KanbanKita adalah aplikasi project management berbasis web yang dikelola oleh {companyName} (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
+    <p>Diperbarui 8 November 2026. KanbanKita adalah aplikasi project management berbasis web yang dikelola oleh {owner} (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
 
     <h2>1. Syarat penggunaan</h2>
     <p>KanbanKita disediakan untuk Anda dengan syarat Anda menerima syarat, ketentuan, dan pemberitahuan di halaman ini, termasuk ketentuan tambahan yang berlaku pada halaman atau bagian tertentu situs, seperti halaman <Link href="/harga">Harga</Link> dan <Link href="/privasi">Privasi</Link>.</p>
@@ -24,7 +24,7 @@ export default function Page() {
     <p>Kami memberikan hak yang tidak eksklusif dan tidak dapat dialihkan untuk mengakses dan menggunakan KanbanKita bagi keperluan tim Anda selama akun atau paket Anda aktif. Anda tidak diperbolehkan: (a) mengubah, membongkar, atau melakukan rekayasa balik atas aplikasi; (b) membuat karya turunan dari aplikasi; (c) menjual kembali atau memberikan akses aplikasi kepada pihak lain di luar anggota workspace; atau (d) mengganggu, membebani secara berlebihan, atau mencoba mengakses workspace tanpa izin.</p>
 
     <h2>5. Hak kekayaan intelektual</h2>
-    <p>Aplikasi, nama, logo, desain, panduan, dan materi situs KanbanKita adalah milik {companyName} dan dilindungi hukum hak cipta Indonesia serta hukum yang berlaku. Template unduhan boleh digunakan dan disesuaikan untuk kebutuhan internal tim. Materi lain tidak boleh disalin, diterbitkan ulang, atau didistribusikan tanpa izin tertulis. Konten yang Anda masukkan ke workspace tetap menjadi milik Anda atau tim Anda.</p>
+    <p>Aplikasi, nama, logo, desain, panduan, dan materi situs KanbanKita adalah milik pengelola KanbanKita dan dilindungi hukum hak cipta Indonesia serta hukum yang berlaku. Template unduhan boleh digunakan dan disesuaikan untuk kebutuhan internal tim. Materi lain tidak boleh disalin, diterbitkan ulang, atau didistribusikan tanpa izin tertulis. Konten yang Anda masukkan ke workspace tetap menjadi milik Anda atau tim Anda.</p>
 
     <h2>6. Akun dan workspace</h2>
     <p>Anda perlu mendaftar dengan alamat email yang Anda kuasai dan memberikan informasi yang benar. Anda bertanggung jawab menjaga kerahasiaan password serta seluruh aktivitas yang terjadi pada akun Anda. Jangan membagikan akun, menyamar sebagai orang atau organisasi lain, atau mengundang orang yang tidak berhak mengakses pekerjaan tim. Admin workspace bertanggung jawab atas anggota yang diundang ke workspace tersebut.</p>
@@ -85,7 +85,7 @@ export default function Page() {
     <p>Kami berupaya secara wajar menyediakan layanan dengan cermat sesuai ketentuan ini. Di luar itu, layanan disediakan &ldquo;sebagaimana adanya&rdquo;. Kami tidak menjamin layanan selalu bebas gangguan atau kesalahan, dan tidak bertanggung jawab atas keakuratan materi situs yang sudah tidak diperbarui atau sudah dihapus. Sejauh diizinkan hukum, tanggung jawab kami atas kerugian yang timbul dari penggunaan layanan dibatasi pada jumlah yang Anda bayarkan untuk workspace terkait dalam 3 bulan terakhir.</p>
 
     <h2>16. Ganti rugi</h2>
-    <p>Anda setuju membebaskan {companyName} dari klaim, kerugian, dan biaya pihak ketiga (termasuk biaya hukum yang wajar) yang timbul dari pelanggaran Anda terhadap ketentuan ini atau dari konten yang Anda masukkan ke workspace.</p>
+    <p>Anda setuju membebaskan KanbanKita dari klaim, kerugian, dan biaya pihak ketiga (termasuk biaya hukum yang wajar) yang timbul dari pelanggaran Anda terhadap ketentuan ini atau dari konten yang Anda masukkan ke workspace.</p>
 
     <h2>17. Privasi</h2>
     <p>Kami tidak menjual data pribadi Anda. Baca <Link href="/privasi">informasi privasi</Link> untuk memahami data yang kami simpan, layanan pendukung yang memprosesnya, dan pilihan analitik.</p>
@@ -98,8 +98,9 @@ export default function Page() {
     <ul>
       <li>Email dukungan: {email}</li>
       <li>Kontak bisnis (telepon dan WhatsApp): {whatsapp}</li>
-      <li>Nama perusahaan: {companyName}</li>
+      <li>Nama usaha: Hayate Inovasi Digital (pengelola KanbanKita), atas nama {owner}</li>
+      <li>Alamat bisnis: The Akasia Eight, Blok C8, Jl. Palapa No. 19, Serua, Kec. Ciputat, Kota Tangerang Selatan, Banten 15414</li>
     </ul>
-    <p className="mk-caption">KanbanKita (sebelumnya Moovit dan PMFlow) adalah produk milik {companyName}. © 2026 {companyName}. Seluruh hak dilindungi.</p>
+    <p className="mk-caption">KanbanKita (sebelumnya Moovit dan PMFlow). © 2026 {companyName}. Seluruh hak dilindungi.</p>
   </section>;
 }

@@ -22,6 +22,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <main id="konten">{children}</main>
     <footer className="mk-footer"><div><Link className="mk-logo" href="/">KanbanKita<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.</p></div>
       <nav aria-label="Informasi"><Link href="/tentang">Tentang</Link><Link href="/privasi">Privasi</Link><Link href="/ketentuan">Ketentuan</Link><a href={`mailto:${contact}`}>Hubungi kami</a></nav>
-      <address>{companyName}<br /><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · <a href={`mailto:${contact}`}>{contact}</a><br />© {new Date().getFullYear()} {companyName}</address></footer>
+      <address><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · <a href={`mailto:${contact}`}>{contact}</a><br />© {new Date().getFullYear()} {companyName}</address></footer>
   </div></SiteDocument>;
 }

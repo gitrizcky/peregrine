@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 export const origin = "https://kanbankita.my.id";
-export const owner = "Rizcky Ramadhan";
+export const owner = "Rizcky Fawzy Ramadhan";
 /** Legal entity that operates KanbanKita and receives payments. */
-export const companyName = "Hayate Inovasi Digital";
+export const companyName = "KanbanKita";
 export const contact = "support@kanbankita.my.id";
 /** Business contact, shown on /harga and /ketentuan. WhatsApp chat links need the number without "+". */
 export const businessPhone = "+62 813-1104-0040";
@@ -29,7 +29,7 @@ export const siteGraph = {
       "@type": "Organization", "@id": organizationId, name: "KanbanKita", alternateName: ["Moovit", "PMFlow"], url: origin,
       // Google requires a crawlable raster logo of at least 112x112.
       logo: { "@type": "ImageObject", url: origin + "/apple-icon.png", width: 180, height: 180 },
-      legalName: companyName, email: contact, telephone: businessPhone,
+      email: contact, telephone: businessPhone,
       founder: { "@type": "Person", name: owner },
     },
     { "@type": "WebSite", "@id": websiteId, name: "KanbanKita", alternateName: ["kanbankita.my.id", "Moovit", "PMFlow"], url: origin, inLanguage: "id", publisher: { "@id": organizationId } },
