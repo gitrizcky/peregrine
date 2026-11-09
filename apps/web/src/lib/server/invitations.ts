@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { getDb } from "@peregrine/database";
 import { emailColumns, emailHash } from "@peregrine/database/email-crypto";
 import { emailVerifications, teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
-import { and, count, countDistinct, eq, gt, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gt, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { hashPassword, hashSessionToken, requireUser, verifyPassword } from "./auth";
 import { invitationEmailConfig, sendInvitationEmail } from "./invitation-email";
@@ -31,18 +31,61 @@ function activeInvitation(token: string) {
   );
 }
 
+/** The team, if the actor administers it directly or through its workspace; otherwise undefined. */
+async function administeredTeam(actorId: string, teamId: string) {
+  const [team] = await getDb().select({ id: teams.id, name: teams.name, workspaceId: teams.workspaceId })
+    .from(teams)
+    .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, teams.workspaceId), eq(workspaceMembers.userId, actorId)))
+    .leftJoin(teamMembers, and(eq(teamMembers.teamId, teams.id), eq(teamMembers.userId, actorId)))
+    .where(and(eq(teams.id, teamId), or(eq(workspaceMembers.role, "Admin"), eq(teamMembers.role, "Admin"))))
+    .limit(1);
+  return team;
+}
+
+export type InvitationStatus = "pending" | "not_sent" | "accepted" | "expired";
+
+/** Recent invitations for a team, or null when the actor cannot manage them. */
+export async function listTeamInvitations(teamId: unknown) {
+  const actor = await requireUser();
+  const id = z.uuid().safeParse(teamId);
+  if (!id.success || !(await administeredTeam(actor.id, id.data))) return null;
+  const rows = await getDb().select({
+    id: teamInvitations.id, name: teamInvitations.name, email: teamInvitations.email, role: teamInvitations.role,
+    createdAt: teamInvitations.createdAt, expiresAt: teamInvitations.expiresAt, sentAt: teamInvitations.sentAt, acceptedAt: teamInvitations.acceptedAt,
+  }).from(teamInvitations).where(eq(teamInvitations.teamId, id.data)).orderBy(desc(teamInvitations.createdAt)).limit(50);
+  const now = new Date();
+  return rows.map(({ sentAt, acceptedAt, ...row }) => ({
+    ...row,
+    acceptedAt,
+    // Unsent rows still count as open (e.g. team moves), so they stay visible and expirable.
+    status: (acceptedAt ? "accepted" : row.expiresAt <= now ? "expired" : sentAt ? "pending" : "not_sent") as InvitationStatus,
+  }));
+}
+
+/** Ends an open invitation now; its link stops working and it no longer holds a seat. */
+export async function expireTeamInvitation(invitationId: unknown) {
+  const actor = await requireUser();
+  const id = z.uuid().safeParse(invitationId);
+  if (!id.success) return { error: "This invitation could not be found." };
+  const db = getDb();
+  const [invitation] = await db.select({ teamId: teamInvitations.teamId }).from(teamInvitations).where(eq(teamInvitations.id, id.data));
+  if (!invitation || !(await administeredTeam(actor.id, invitation.teamId))) return { error: "Only team or workspace administrators can expire invitations." };
+  const now = new Date();
+  // Acceptance locks the row, so this waits for it and then skips an invitation that was just accepted.
+  const [expired] = await db.update(teamInvitations).set({ expiresAt: now })
+    .where(and(eq(teamInvitations.id, id.data), isNull(teamInvitations.acceptedAt), gt(teamInvitations.expiresAt, now)))
+    .returning({ id: teamInvitations.id });
+  if (!expired) return { error: "This invitation was already accepted or has expired. Reload the list." };
+  return { success: true as const };
+}
+
 export async function inviteToTeam(input: unknown) {
   const actor = await requireUser();
   const parsed = inviteSchema.safeParse(input);
   if (!parsed.success) return { error: "Enter a valid name, email address, and role." };
   const values = parsed.data;
   const db = getDb();
-  const [team] = await db.select({ id: teams.id, name: teams.name, workspaceId: teams.workspaceId })
-    .from(teams)
-    .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, teams.workspaceId), eq(workspaceMembers.userId, actor.id)))
-    .leftJoin(teamMembers, and(eq(teamMembers.teamId, teams.id), eq(teamMembers.userId, actor.id)))
-    .where(and(eq(teams.id, values.teamId), or(eq(workspaceMembers.role, "Admin"), eq(teamMembers.role, "Admin"))))
-    .limit(1);
+  const team = await administeredTeam(actor.id, values.teamId);
   if (!team) return { error: "Only team or workspace administrators can invite people." };
 
   // Seats in use are current members plus people with an invitation still open; existing members re-invited to another team are free.

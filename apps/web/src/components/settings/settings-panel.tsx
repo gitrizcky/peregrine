@@ -2,6 +2,7 @@
 
 import { ClassificationSettings } from "./classification-settings";
 import { MoveTeam } from "./move-team";
+import { TeamInvitations } from "./team-invitations";
 import { ReplayTour } from "./replay-tour";
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
 import { Archive, Building2, CreditCard, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
@@ -276,6 +277,7 @@ function TeamEditor({
   const [inviteError, setInviteError] = useState("");
   const [inviteMessage, setInviteMessage] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("Member");
+  const [inviteRefresh, setInviteRefresh] = useState(0);
   const [statusName, setStatusName] = useState("");
   const [statusColor, setStatusColor] = useState(swatches[1].value);
   const [statusType, setStatusType] = useState<StatusType>("backlog");
@@ -312,6 +314,7 @@ function TeamEditor({
       setInviteName("");
       setInviteEmail("");
       setInviteRole("Member");
+      setInviteRefresh((value) => value + 1);
     } catch (error) {
       setInviteError(error instanceof Error ? error.message : "The invitation could not be sent. Please try again.");
     } finally {
@@ -425,6 +428,7 @@ function TeamEditor({
         </form>
         {inviteError && <p role="alert" className="mt-2 text-sm text-destructive">{inviteError}</p>}
         {inviteMessage && <p role="status" className="mt-2 text-sm text-muted-foreground">{inviteMessage}</p>}
+        <TeamInvitations teamId={team.id} refreshKey={inviteRefresh} />
       </TeamSubsection>
 
       <TeamSubsection title="Workflow statuses" icon={Workflow} meta={`${statuses.length} statuses`}>

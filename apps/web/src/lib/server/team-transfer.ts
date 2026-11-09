@@ -55,7 +55,7 @@ export async function transferTeamTx(tx: Transaction, actor: string, input: Team
   if ([...pointRecipients].some(lacksRole)) blockers.push("Some point recipients need the Tech Lead or Developer job role in the destination workspace. Update their roles there first.");
   if ([...capacityRecipients].some(lacksRole)) blockers.push("Members with sprint capacity need the Tech Lead or Developer job role in the destination workspace. Update their roles there first.");
   const [{ pending }] = await tx.select({ pending: count() }).from(teamInvitations).where(and(eq(teamInvitations.teamId, teamId), isNull(teamInvitations.acceptedAt), gt(teamInvitations.expiresAt, new Date())));
-  if (pending) blockers.push("This team has pending invitations. Have invitees accept them, or wait for them to expire, before moving.");
+  if (pending) blockers.push("This team has open invitations. Have invitees accept them, or expire them under Settings → team → Invitations, before moving.");
   // Relations must not become a path to data in another workspace.
   const links = await tx.execute(sql`select 1 from peregrine.issue_relations r
     join peregrine.issues a on a.id=r.issue_id join peregrine.issues b on b.id=r.related_issue_id
