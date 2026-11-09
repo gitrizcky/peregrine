@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { EmptyState } from "@/components/ui/page";
 import { relativeDate } from "@/lib/domain";
@@ -58,7 +59,7 @@ export function IssueDetailPanel() {
   const teams = useWorkspaceStore((state) => state.teams);
   const checklistItems = useWorkspaceStore((state) => state.checklistItems);
   const attachments = useWorkspaceStore((state) => state.attachments);
-  const addChecklistItem = useWorkspaceStore((state) => state.addChecklistItem);
+  const addChecklistItems = useWorkspaceStore((state) => state.addChecklistItems);
   const toggleChecklistItem = useWorkspaceStore((state) => state.toggleChecklistItem);
   const deleteChecklistItem = useWorkspaceStore((state) => state.deleteChecklistItem);
   const addOneDriveAttachment = useWorkspaceStore((state) => state.addOneDriveAttachment);
@@ -71,7 +72,10 @@ export function IssueDetailPanel() {
   const [oneDriveName, setOneDriveName] = useState("");
   const [checklistInput, setChecklistInput] = useState("");
   const [crqRequestOpen, setCrqRequestOpen] = useState(false);
-  const checklistInputRef = useRef<HTMLInputElement>(null);
+  const checklistInputRef = useRef<HTMLTextAreaElement>(null);
+  const [checklistPending, setChecklistPending] = useState(false);
+  const [checklistError, setChecklistError] = useState("");
+  const checklistLines = checklistInput.split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean);
   const [subIssueTitle, setSubIssueTitle] = useState("");
   const [relatedIssueId, setRelatedIssueId] = useState("");
   const [relationType, setRelationType] = useState<RelationType>("related");
@@ -612,24 +616,41 @@ export function IssueDetailPanel() {
                     <CrqRequestDialog issue={issue} open={crqRequestOpen} onOpenChange={setCrqRequestOpen} />
                     <form
                       className="mt-2 flex gap-2"
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
-                        addChecklistItem(issue.id, checklistInput);
-                        setChecklistInput("");
-                        checklistInputRef.current?.focus();
+                        if (checklistPending || !checklistLines.length) return;
+                        if (checklistLines.length > 200 || checklistLines.some(line => line.length > 2000)) {
+                          setChecklistError("Add up to 200 items at once, with at most 2,000 characters per item.");
+                          return;
+                        }
+                        setChecklistPending(true);
+                        setChecklistError("");
+                        try {
+                          await addChecklistItems(issue.id, checklistLines);
+                          setChecklistInput("");
+                        } catch {
+                          setChecklistError("Unable to add checklist items. Your list is kept here; please try again.");
+                        } finally {
+                          setChecklistPending(false);
+                          requestAnimationFrame(() => checklistInputRef.current?.focus());
+                        }
                       }}
                     >
-                      <Input
+                      <Textarea
                         ref={checklistInputRef}
                         value={checklistInput}
+                        disabled={checklistPending}
                         onChange={(e) => setChecklistInput(e.target.value)}
-                        placeholder="Add an item…"
+                        placeholder="Add items, one per line…"
                         aria-label="New checklist item"
+                        aria-describedby="checklist-input-help"
                       />
-                      <Button type="submit" variant="outline">
-                        Add
+                      <Button type="submit" variant="outline" disabled={checklistPending || !checklistLines.length}>
+                        {checklistPending ? "Adding…" : checklistLines.length > 1 ? `Add ${checklistLines.length} items` : "Add"}
                       </Button>
                     </form>
+                    <p id="checklist-input-help" className="mt-2 text-xs text-muted-foreground">Paste a list with one item per line, then click Add. Blank lines are ignored.</p>
+                    {checklistError && <p role="alert" className="mt-2 text-sm text-destructive">{checklistError}</p>}
                   </section>
 
                   <section aria-labelledby="detail-attachments">

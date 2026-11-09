@@ -1,5 +1,5 @@
 "use client";
-import { addChecklistItemAction, changeChecklistItemAction } from "@/actions/checklist-actions";
+import { addChecklistItemAction, addChecklistItemsAction, changeChecklistItemAction } from "@/actions/checklist-actions";
 import type {
   Attachment,
   JobRole,
@@ -222,6 +222,7 @@ type WorkspaceState = WorkspaceSeed & {
   checklistItems: ChecklistItem[];
   attachments: Attachment[];
   addChecklistItem: (issueId: string, text: string) => void;
+  addChecklistItems: (issueId: string, texts: string[]) => Promise<void>;
   toggleChecklistItem: (itemId: string) => void;
   deleteChecklistItem: (itemId: string) => void;
   addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
@@ -693,6 +694,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     addChecklistItemAction(issueId, trimmed).then(item => {
       set(state => ({ checklistItems: [...state.checklistItems.filter(candidate => candidate.id !== item.id), item] }));
     }).catch(() => undefined);
+  },
+  addChecklistItems: async (issueId, texts) => {
+    const items = await addChecklistItemsAction(issueId, texts);
+    const ids = new Set(items.map(item => item.id));
+    set(state => ({ checklistItems: [...state.checklistItems.filter(item => !ids.has(item.id)), ...items] }));
   },
   toggleChecklistItem: (itemId) => {
     const item = get().checklistItems.find(candidate => candidate.id === itemId);
