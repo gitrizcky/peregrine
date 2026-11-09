@@ -25,6 +25,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const workspaces = user ? await orderableWorkspaces(user.id) : [];
   // Settings links here with ?workspace=, so an upgrade starts from the workspace the admin was looking at.
   const workspace = workspaces.find((item) => item.id === query.workspace) ?? workspaces.find((item) => item.members <= plan.upTo) ?? workspaces[0];
+  // The plan covers a whole billing account, so offer one choice per account, not per workspace.
+  const accounts = [...new Map(workspaces.map((item) => [item.accountId, item])).values()].map((first) => {
+    const members = workspaces.filter((item) => item.accountId === first.accountId);
+    return { ...(members.find((item) => item.id === workspace?.id) ?? first), names: members.map((item) => item.name) };
+  });
   const price = workspace ? await priceOrder(workspace.id, plan, period) : null;
   const total = price?.amount ?? orderAmount(plan, period);
   const upgrade = price?.kind === "upgrade";
@@ -41,16 +46,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   return <section className="mk-wrap mk-checkout">
     <p className="mk-eyebrow"><span className="mk-dot" /> Pesan paket</p>
     <h1>{price?.current ? "Upgrade atau perpanjang paket" : "Pesan paket KanbanKita"}</h1>
-    <p className="mk-lead">Pilih paket sesuai jumlah anggota workspace, lalu buat pesanan. Instruksi pembayaran langsung ditampilkan di halaman pesanan Anda di KanbanKita.</p>
+    <p className="mk-lead">Pilih paket sesuai jumlah anggota dan workspace Anda, lalu buat pesanan. Instruksi pembayaran langsung ditampilkan di halaman pesanan Anda di KanbanKita.</p>
 
     <div className="mk-checkout-grid">
       <div>
-        {workspaces.length > 1 && <>
-          <h2>Workspace</h2>
-          <ul className="mk-choice-list" aria-label="Workspace">
-            {workspaces.map((item) => <li key={item.id}>
-              <Link className="mk-choice" aria-current={item.id === workspace?.id ? "true" : undefined} href={link({ workspace: item.id })} scroll={false}>
-                <strong>{item.name}</strong><span>{item.members} anggota · {item.workspaces} workspace</span>
+        {accounts.length > 1 && <>
+          <h2>Akun billing</h2>
+          <ul className="mk-choice-list" aria-label="Akun billing">
+            {accounts.map((item) => <li key={item.accountId}>
+              <Link className="mk-choice" aria-current={item.accountId === workspace?.accountId ? "true" : undefined} href={link({ workspace: item.id })} scroll={false}>
+                <strong>{item.names.join(", ")}</strong><span>{item.members} anggota · {item.workspaces} workspace</span>
               </Link>
             </li>)}
           </ul>
@@ -91,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <input type="hidden" name="workspaceId" value={workspace.id} />
           <input type="hidden" name="plan" value={plan.id} />
           <input type="hidden" name="period" value={period} />
-          <p>Workspace: <strong>{workspace.name}</strong>. Paket berlaku untuk {workspace.workspaces} workspace dalam akun billing yang sama, dengan total {workspace.members} anggota.</p>
+          <p>Paket berlaku untuk {workspace.workspaces} workspace dalam akun billing ini ({accounts.find((item) => item.accountId === workspace.accountId)?.names.join(", ")}), dengan total {workspace.members} anggota.</p>
           {workspace.workspaces > plan.workspaces && <p className="mk-alert" role="status">Paket {plan.name} mencakup {plan.workspaces} workspace. {workspace.workspaces - plan.workspaces} workspace lainnya akan menjadi hanya baca. Pilih paket yang lebih besar agar semua workspace bisa diubah.</p>}
           {!fits && <p className="mk-alert" role="alert">Workspace dalam akun billing ini memiliki total {workspace.members} anggota, lebih dari batas paket {plan.name} ({plan.upTo}). Pilih paket yang lebih besar.</p>}
           <label className="mk-check"><input type="checkbox" name="terms" required /> <span>Saya menyetujui <Link href="/ketentuan" target="_blank">syarat dan ketentuan</Link> serta <Link href="/ketentuan#pengembalian-dana" target="_blank">kebijakan pengembalian dana</Link>.</span></label>
@@ -102,7 +107,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
       <aside className="mk-card mk-summary" aria-labelledby="ringkasan">
         <h2 id="ringkasan">Ringkasan pesanan</h2>
         <dl>
-          {workspace && <><dt>Workspace</dt><dd>{workspace.name}</dd></>}
+          {workspace && <><dt>Mencakup</dt><dd>{workspace.workspaces} workspace</dd></>}
           <dt>Jenis</dt><dd>{upgrade ? `Upgrade dari ${price.current?.plan.name}` : renewal ? "Perpanjangan" : "Paket baru"}</dd>
           <dt>Paket</dt><dd>{plan.name}</dd>
           <dt>Anggota</dt><dd>{plan.members}</dd>
