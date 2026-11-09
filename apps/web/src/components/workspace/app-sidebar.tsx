@@ -10,6 +10,7 @@ import {
   CircleDot,
   FolderKanban,
   Inbox,
+  Layers,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -95,23 +96,42 @@ export function SidebarContent({
   }
 
   // Team views need a team; a workspace whose teams were all deleted shows only workspace views.
-  const teamItems = activeTeam
+  type NavItem = { href: string; icon: React.ComponentType<{ className?: string }>; label: string };
+  const planItems: NavItem[] = [
+    ...(activeTeam
+      ? [
+          { href: `${teamBase}/issues`, icon: ListChecks, label: "Tasks" },
+          { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
+          { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
+        ]
+      : []),
+    { href: `${base}/timeline`, icon: CalendarRange, label: "Timeline" },
+  ];
+  const organizeItems: NavItem[] = activeTeam
     ? [
-        { href: `${teamBase}/issues`, icon: ListChecks, label: "Tasks" },
-        { href: `${teamBase}/board`, icon: LayoutDashboard, label: "Board" },
-        { href: `${teamBase}/workflow`, icon: Workflow, label: "Workflow" },
-        { href: `${teamBase}/cycles`, icon: CircleDot, label: "Sprints" },
         { href: `${teamBase}/projects`, icon: FolderKanban, label: "Projects" },
-        ...(workspace.classificationActivatedAt ? [{ href: `${teamBase}/epics`, icon: FolderKanban, label: "Epics" }] : []),
+        ...(workspace.classificationActivatedAt ? [{ href: `${teamBase}/epics`, icon: Layers, label: "Epics" }] : []),
+        { href: `${teamBase}/workflow`, icon: Workflow, label: "Workflow" },
       ]
     : [];
-  const items = [
-    { href: `${base}/my-issues`, icon: Inbox, label: "My Tasks" },
-    ...teamItems,
-    { href: `${base}/timeline`, icon: CalendarRange, label: "Timeline" },
-    { href: `${base}/reports`, icon: ChartNoAxesCombined, label: "Reports" },
-    { href: `${base}/settings`, icon: Settings, label: "Settings" },
-  ];
+  const navGroups: { title: string; items: NavItem[] }[] = [
+    { title: "Plan & Track", items: planItems },
+    { title: "Organize", items: organizeItems },
+    { title: "Insights", items: [{ href: `${base}/reports`, icon: ChartNoAxesCombined, label: "Reports" }] },
+  ].filter((group) => group.items.length > 0);
+  const renderNavLink = (item: NavItem) => (
+    <SidebarLink
+      key={item.label}
+      collapsed={isCollapsed}
+      href={item.href}
+      icon={item.icon}
+      label={item.label}
+      tourId={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
+      active={pathname === item.href}
+      onNavigate={onNavigate}
+    />
+  );
+  const settingsHref = `${base}/settings`;
 
   return (
     <aside className={shellClassName} aria-label="Workspace navigation">
@@ -185,32 +205,63 @@ export function SidebarContent({
 
       <nav className="workspace-scroll mt-4 flex flex-1 flex-col overflow-y-auto px-3 pb-4" aria-label="Views">
         <div className="space-y-0.5">
-          {items.map((item) => (
-            <SidebarLink
-              key={item.label}
-              collapsed={isCollapsed}
-              href={item.href}
-              icon={item.icon}
-              label={item.label}
-              tourId={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
-              active={pathname === item.href}
-              onNavigate={onNavigate}
-            />
-          ))}
+          {renderNavLink({ href: `${base}/my-issues`, icon: Inbox, label: "My Tasks" })}
         </div>
 
-        <SidebarSection title="Teams" collapsed={isCollapsed}>
-          {teams.map((team) => (
-            <SidebarLink
-              key={team.id}
-              collapsed={isCollapsed}
-              href={`${base}/team/${team.id}/issues`}
-              label={team.name}
-              badge={team.identifier}
-              active={activeTeam?.id === team.id && pathname.includes("/team/")}
-              onNavigate={onNavigate}
-            />
-          ))}
+        {navGroups.map((group) => (
+          <SidebarSection key={group.title} title={group.title} collapsed={isCollapsed}>
+            {group.items.map(renderNavLink)}
+          </SidebarSection>
+        ))}
+
+        <SidebarSection
+          title="Teams"
+          collapsed={isCollapsed}
+          action={
+            <Link
+              href={`${base}/settings#teams`}
+              onClick={onNavigate}
+              aria-label="Create a team"
+              className="grid size-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+            >
+              <Plus className="size-3.5" />
+            </Link>
+          }
+        >
+          {teams.map((team) => {
+            const teamProjects = projects.filter((project) => project.teamId === team.id);
+            const isCurrentTeam = activeTeam?.id === team.id && pathname.includes("/team/");
+            const teamHref = `${base}/team/${team.id}/issues`;
+            return (
+              <div key={team.id}>
+                <SidebarLink
+                  collapsed={isCollapsed}
+                  href={teamHref}
+                  label={team.name}
+                  badge={team.identifier}
+                  current={isCurrentTeam}
+                  active={false}
+                  onNavigate={onNavigate}
+                />
+                {!isCollapsed && teamProjects.length > 0 && (
+                  <div className="ml-5 space-y-0.5 border-l border-sidebar-border pl-2">
+                    {teamProjects.slice(0, 4).map((project) => (
+                      <SidebarLink
+                        key={project.id}
+                        collapsed={false}
+                        compact
+                        href={`${base}/team/${project.teamId}/projects`}
+                        label={project.name}
+                        dot
+                        active={false}
+                        onNavigate={onNavigate}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {!teams.length && (
             <SidebarLink
               collapsed={isCollapsed}
@@ -222,23 +273,11 @@ export function SidebarContent({
             />
           )}
         </SidebarSection>
-
-        {projects.length > 0 && (
-          <SidebarSection title="Projects" collapsed={isCollapsed}>
-            {projects.slice(0, 4).map((project) => (
-              <SidebarLink
-                key={project.id}
-                collapsed={isCollapsed}
-                href={`${base}/team/${project.teamId}/projects`}
-                label={project.name}
-                dot
-                active={false}
-                onNavigate={onNavigate}
-              />
-            ))}
-          </SidebarSection>
-        )}
       </nav>
+
+      <div className={cn("shrink-0 px-3 pb-2", isCollapsed && "px-2")}>
+        {renderNavLink({ href: settingsHref, icon: Settings, label: "Settings" })}
+      </div>
 
       <div className={cn("flex shrink-0 items-center gap-2 border-t border-sidebar-border p-3", isCollapsed && "flex-col")}>
         <UserAvatar user={currentUser} size="md" label={isCollapsed ? currentUser?.name : undefined} />
@@ -275,13 +314,26 @@ export function SidebarContent({
   );
 }
 
-function SidebarSection({ title, collapsed, children }: { title: string; collapsed: boolean; children: React.ReactNode }) {
+function SidebarSection({
+  action,
+  title,
+  collapsed,
+  children,
+}: {
+  action?: React.ReactNode;
+  title: string;
+  collapsed: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mt-6">
+    <div className="mt-5">
       {collapsed ? (
         <div className="mx-auto mb-2 h-px w-8 bg-sidebar-border" />
       ) : (
-        <p className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">{title}</p>
+        <div className="flex items-center justify-between px-3 pb-1.5">
+          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{title}</p>
+          {action}
+        </div>
       )}
       <div className="space-y-0.5">{children}</div>
     </div>
@@ -316,6 +368,8 @@ function SidebarLink({
   active,
   badge,
   collapsed,
+  compact,
+  current,
   dot,
   href,
   icon: Icon,
@@ -326,6 +380,8 @@ function SidebarLink({
   active: boolean;
   badge?: string;
   collapsed: boolean;
+  compact?: boolean;
+  current?: boolean;
   dot?: boolean;
   href: string;
   icon?: React.ComponentType<{ className?: string }>;
@@ -343,6 +399,8 @@ function SidebarLink({
       className={cn(
         "group relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
         active && "bg-accent font-medium text-accent-foreground hover:bg-accent",
+        current && "font-medium text-foreground",
+        compact && "h-9 text-[13px] md:h-8",
         collapsed && "justify-center px-0",
       )}
     >
@@ -358,7 +416,7 @@ function SidebarLink({
           aria-hidden
           className={cn(
             "grid size-5 shrink-0 place-items-center rounded-md bg-muted text-[10px] font-semibold text-muted-foreground",
-            active && "bg-primary text-primary-foreground",
+            (active || current) && "bg-primary text-primary-foreground",
           )}
         >
           {label.slice(0, 1)}
@@ -367,7 +425,11 @@ function SidebarLink({
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          {badge && <span className="font-mono text-[11px] text-muted-foreground">{badge}</span>}
+          {badge && (
+            <span className="font-mono text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              {badge}
+            </span>
+          )}
         </>
       )}
     </Link>
