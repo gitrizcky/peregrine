@@ -50,7 +50,16 @@ export function CycleView({ teamId }: { teamId: string }) {
       .map((cycleIssue) => cycleIssue.issueId),
   );
   const included = issues.filter((issue) => currentCycleIssueIds.has(issue.id) && (!issue.workType || isDeliveryWork(issue)));
-  const outside = issues.filter((issue) => issue.teamId === teamId && (!issue.workType || isDeliveryWork(issue)) && !currentCycleIssueIds.has(issue.id));
+  // Tasks already in this or another sprint that has not ended are planned, so they are not offered again.
+  // Tasks only in sprints that have ended still show, so unfinished work can be carried into the next sprint.
+  const today = new Date().toLocaleDateString("en-CA");
+  const openCycleIds = new Set(teamCycles.filter((cycle) => cycle.endsAt >= today).map((cycle) => cycle.id));
+  const plannedIssueIds = new Set(
+    cycleIssues.filter((cycleIssue) => openCycleIds.has(cycleIssue.cycleId)).map((cycleIssue) => cycleIssue.issueId),
+  );
+  const outside = issues.filter(
+    (issue) => issue.teamId === teamId && (!issue.workType || isDeliveryWork(issue)) && !currentCycleIssueIds.has(issue.id) && !plannedIssueIds.has(issue.id),
+  );
   const completedInCycle = included.filter(
     (issue) => statuses.find((status) => status.id === issue.statusId)?.type === "completed",
   ).length;
@@ -212,7 +221,7 @@ export function CycleView({ teamId }: { teamId: string }) {
               <PanelHeader
                 id="outside-cycle-heading"
                 title="Outside Sprint"
-                description={`${outside.length} team ${outside.length === 1 ? "task" : "tasks"} not in ${currentCycle.name}`}
+                description={`${outside.length} team ${outside.length === 1 ? "task" : "tasks"} not in any current or upcoming sprint`}
               />
               {outside.map((issue) => (
                 <IssueRow
@@ -232,7 +241,7 @@ export function CycleView({ teamId }: { teamId: string }) {
                   }
                 />
               ))}
-              {!outside.length && <EmptyState className="py-10" title="Every team task is in this sprint" />}
+              {!outside.length && <EmptyState className="py-10" title="Every team task is already in a sprint" />}
             </Panel>
           </>
         )}
