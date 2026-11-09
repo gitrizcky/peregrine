@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { businessAddressText, businessPhone, companyName, contact, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
+import { businessPhone, companyName, contact, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata("Syarat dan ketentuan", "Syarat dan ketentuan KanbanKita: penggunaan akun dan workspace, lisensi, paket dan pembayaran, pengembalian dana, penghentian layanan, serta kontak bisnis pengelola.", "/ketentuan");
 
@@ -99,7 +99,6 @@ export default function Page() {
       <li>Email dukungan: {email}</li>
       <li>Kontak bisnis (telepon dan WhatsApp): {whatsapp}</li>
       <li>Nama perusahaan: {companyName}</li>
-      <li>Alamat bisnis: {businessAddressText}</li>
     </ul>
     <p className="mk-caption">KanbanKita (sebelumnya Moovit dan PMFlow) adalah produk milik {companyName}. © 2026 {companyName}. Seluruh hak dilindungi.</p>
   </section>;

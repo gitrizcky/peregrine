@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteDocument } from "@/components/site-document";
 import { BrandMark } from "@/components/marketing/brand-mark";
 import { AccountLinks } from "@/components/marketing/account-links";
-import { JsonLd, businessAddressText, companyName, businessPhone, contact, origin, siteGraph, whatsappUrl } from "@/lib/marketing/site";
+import { JsonLd, companyName, businessPhone, contact, origin, siteGraph, whatsappUrl } from "@/lib/marketing/site";
 import "@/components/marketing/marketing.css";
 export const metadata: Metadata = {
   metadataBase: new URL(origin), title: { default: "KanbanKita", template: "%s | KanbanKita" },
@@ -22,6 +22,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <main id="konten">{children}</main>
     <footer className="mk-footer"><div><Link className="mk-logo" href="/">KanbanKita<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.</p></div>
       <nav aria-label="Informasi"><Link href="/tentang">Tentang</Link><Link href="/privasi">Privasi</Link><Link href="/ketentuan">Ketentuan</Link><a href={`mailto:${contact}`}>Hubungi kami</a></nav>
-      <address>{companyName}<br />{businessAddressText}<br /><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · <a href={`mailto:${contact}`}>{contact}</a><br />© {new Date().getFullYear()} {companyName}</address></footer>
+      <address>{companyName}<br /><a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · <a href={`mailto:${contact}`}>{contact}</a><br />© {new Date().getFullYear()} {companyName}</address></footer>
   </div></SiteDocument>;
 }

@@ -67,6 +67,33 @@ the current application only saves SharePoint/OneDrive document links.
 - Encourage annual billing. Indonesian payment gateways charge a flat fee per transaction, which
   takes a bigger share of small monthly payments.
 
+## Storage backend
+
+Native uploads use external S3-compatible object storage, **Cloudflare R2**, not a Render disk.
+Prices below are approximate; check current vendor pricing before committing.
+
+| Option | Approx. cost | Notes |
+|---|---|---|
+| Render disk | $0.25/GB/month | Attaches to one instance, so no horizontal scaling and no zero-downtime deploys. Billed on provisioned size, shared by all workspaces, and can only grow. |
+| Cloudflare R2 | ≈ $0.015/GB/month, 10 GB free | S3-compatible, no egress fees. About 16× cheaper per GB than a Render disk. |
+| Backblaze B2 | ≈ $0.006/GB/month | Cheapest per GB, but egress has limits. Fallback option. |
+
+Cost check at full allowance (R2): Tim 25 GB ≈ $0.38/month against Rp 299.000; the +10 GB
+add-on ≈ $0.15 against Rp 29.000. On a Render disk, Tim's 25 GB alone would cost ≈ $6.25/month.
+
+Design rules:
+- Browsers upload directly to the bucket through short-lived presigned URLs, so files never pass
+  through the app server.
+- The database stores each file's `workspace_id`, object key and `size_bytes`. Usage is
+  `SUM(size_bytes)` per workspace.
+- Check the quota before issuing an upload URL, and confirm the real object size on completion.
+- Images pasted into task descriptions are stored in the bucket like any other upload and count
+  toward the workspace's native storage. The description keeps only a stable app URL
+  (`/api/attachments/<id>`), never base64 data or a presigned URL, and the database holds no image
+  bytes.
+- Keep the bucket private. Serve downloads through short-lived presigned GET URLs after checking
+  workspace membership.
+
 ## Rollout
 1. **Seat limit plus manual activation (first).**
    - Add plan columns on `workspaces`: band, seat limit and paid-until date, via a new
