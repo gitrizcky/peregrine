@@ -29,6 +29,7 @@ import { DESCRIPTION_MAX_LENGTH, sanitizeDescriptionHtml } from "@/lib/rich-text
 import { lockScheduleTeam, recalculateProjects, seedScheduleTask, moveScheduleRows } from "./scheduling";
 import { lockEstimationWorkspace, taskEstimation } from "./estimation";
 import { seedTaskChecklistTx } from "./workflow-templates";
+import { excerpt, notifyTx, statusName, type NotificationCandidate } from "./notifications";
 type Db = ReturnType<typeof getDb>;
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Connection = Db | Transaction;
@@ -208,7 +209,7 @@ export async function createTaskTx(
   tx: Transaction,
   actor: string,
   input: TaskCreate,
-  options: { recalculate?: boolean; seedChecklist?: boolean } = {},
+  options: { recalculate?: boolean; seedChecklist?: boolean; notify?: boolean } = {},
 ) {
   const data = withSanitizedDescription(taskCreateSchema.parse(input));
   const accessTeam = await teamAccess(actor, data.teamId, tx);
@@ -238,6 +239,8 @@ export async function createTaskTx(
       createdBy: actor,
     })
     .returning();
+  if (options.notify !== false)
+    await notifyTx(tx, actor, serializeTask(issue).assigneeIds.map((userId) => ({ userId, issueId: issue.id, kind: "assignment" as const })));
   if (options.seedChecklist !== false && isDeliveryWork(issue)) await seedTaskChecklistTx(tx, [issue.id], team.taskChecklistTemplate);
   if(options.recalculate!==false) await recalculateProjects(tx, actor, [issue.projectId]);
   const [persisted] = await tx.select().from(issues).where(eq(issues.id,issue.id));
@@ -248,7 +251,7 @@ export async function updateTaskTx(
   actor: string,
   id: string,
   input: TaskPatch,
-  options: { recalculate?: boolean } = {},
+  options: { recalculate?: boolean; notify?: boolean } = {},
 ) {
   const patch = withSanitizedDescription(taskPatchSchema.parse(input));
   const accessible = await taskAccess(actor, id, tx);
@@ -299,6 +302,17 @@ export async function updateTaskTx(
     .returning();
   if (patch.projectId !== undefined) await tx.execute(sql`UPDATE peregrine.issues i SET wbs_parent_id = NULL WHERE i.team_id=${current.teamId} AND i.wbs_parent_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM peregrine.issues p WHERE p.id=i.wbs_parent_id AND p.project_id IS NOT DISTINCT FROM i.project_id)`);
   if(options.recalculate!==false && ["title","parentId","projectId","plannedStart","dueDate"].some(key=>key in patch)) await recalculateProjects(tx, actor, [current.projectId, issue.projectId]);
+  if (options.notify !== false) {
+    const before = new Set(serializeTask(current).assigneeIds);
+    const after = serializeTask(issue).assigneeIds;
+    const added = after.filter((userId) => !before.has(userId));
+    const candidates: NotificationCandidate[] = added.map((userId) => ({ userId, issueId: id, kind: "assignment" }));
+    if (issue.statusId !== current.statusId) {
+      const detail = await statusName(tx, issue.statusId);
+      for (const userId of after) if (!added.includes(userId)) candidates.push({ userId, issueId: id, kind: "status_change", detail });
+    }
+    await notifyTx(tx, actor, candidates);
+  }
   const [persisted] = await tx.select().from(issues).where(eq(issues.id,id));
   return serializeWorkTask(tx, persisted);
 }
@@ -333,9 +347,11 @@ export async function commentTx(
     .insert(comments)
     .values({ issueId, userId: actor, body: data.body })
     .returning();
-  if (ids.length)
+  if (ids.length) {
     await tx
       .insert(commentMentions)
       .values(ids.map((userId) => ({ commentId: comment.id, userId })));
+    await notifyTx(tx, actor, ids.map((userId) => ({ userId, issueId, kind: "mention" as const, detail: excerpt(data.body) })));
+  }
   return { ...comment, createdAt: comment.createdAt.toISOString() };
 }

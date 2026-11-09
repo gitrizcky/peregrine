@@ -2,6 +2,8 @@
 
 import type { DisplayPreference } from "@peregrine/types";
 import { Bell, Menu, Search, SlidersHorizontal } from "lucide-react";
+import { useEffect } from "react";
+import { listNotificationsAction } from "@/actions/notification-actions";
 import { CreateTaskDialog } from "@/components/issues/create-task-dialog";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -113,8 +115,33 @@ export function WorkspaceTopbar({
 function NotificationsMenu() {
   const notifications = useWorkspaceStore((state) => state.notifications);
   const markAllNotificationsRead = useWorkspaceStore((state) => state.markAllNotificationsRead);
+  const setNotifications = useWorkspaceStore((state) => state.setNotifications);
   const selectIssue = useWorkspaceStore((state) => state.selectIssue);
+  const users = useWorkspaceStore((state) => state.users);
+  const workspaceId = useWorkspaceStore((state) => state.workspace.id);
   const unread = notifications.filter((notification) => !notification.read).length;
+
+  // Notifications live on the server: load on mount, then refresh every minute and whenever the tab regains focus.
+  useEffect(() => {
+    if (!workspaceId) return;
+    let active = true;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      listNotificationsAction(workspaceId)
+        .then((items) => active && setNotifications(items))
+        .catch(() => {});
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [workspaceId, setNotifications]);
 
   return (
     <DropdownMenu onOpenChange={(open) => open && markAllNotificationsRead()}>
@@ -141,10 +168,10 @@ function NotificationsMenu() {
                 <Bell className="size-4" />
               </span>
               <p className="text-sm font-medium">You’re all caught up</p>
-              <p className="text-xs text-muted-foreground">Mentions in task comments show up here.</p>
+              <p className="text-xs text-muted-foreground">Assignments, mentions, and status changes on your tasks show up here.</p>
             </div>
           ) : (
-            notifications.slice(0, 10).map((notification) => (
+            notifications.slice(0, 20).map((notification) => (
               <DropdownMenuItem
                 key={notification.id}
                 className="flex flex-col items-start gap-1 px-3 py-2.5"
@@ -156,8 +183,19 @@ function NotificationsMenu() {
                   <span className="ml-auto shrink-0">{relativeDate(notification.createdAt)}</span>
                 </span>
                 <span className="line-clamp-2 text-sm leading-snug">
-                  <span className="font-medium">{notification.mentionedBy}</span> mentioned you:{" "}
-                  <span className="text-muted-foreground">{notification.commentBody}</span>
+                  <span className="font-medium">{users.find((user) => user.id === notification.actorId)?.name ?? "Someone"}</span>{" "}
+                  {notification.kind === "assignment" && <>assigned you to <span className="font-medium">{notification.issueTitle}</span></>}
+                  {notification.kind === "status_change" && (
+                    <>
+                      moved <span className="font-medium">{notification.issueTitle}</span> to{" "}
+                      <span className="font-medium">{notification.detail ?? "a new status"}</span>
+                    </>
+                  )}
+                  {notification.kind === "mention" && (
+                    <>
+                      mentioned you: <span className="text-muted-foreground">{notification.detail}</span>
+                    </>
+                  )}
                 </span>
               </DropdownMenuItem>
             ))

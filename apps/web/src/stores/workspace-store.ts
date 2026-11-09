@@ -31,6 +31,7 @@ import type {
   WorkspaceSeed,
 } from "@peregrine/types";
 import { create } from "zustand";
+import { markNotificationsReadAction } from "@/actions/notification-actions";
 import {
   addCommentAction,
   addIssueToCycleAction,
@@ -110,8 +111,10 @@ export type AppNotification = {
   id: string;
   issueId: string;
   issueIdentifier: string;
-  mentionedBy: string;
-  commentBody: string;
+  issueTitle: string;
+  actorId: string | null;
+  kind: "assignment" | "mention" | "status_change";
+  detail: string | null;
   read: boolean;
   createdAt: string;
 };
@@ -231,7 +234,7 @@ type WorkspaceState = WorkspaceSeed & {
   /** Save state of a task's description only; absent means nothing is in flight or the last save succeeded. */
   descriptionSaveStatus: Record<string, "saving" | "error">;
   notifications: AppNotification[];
-  addNotification: (n: Omit<AppNotification, "id" | "read" | "createdAt">) => void;
+  setNotifications: (notifications: AppNotification[]) => void;
   markAllNotificationsRead: () => void;
   updateDisplayPreference: (
     teamId: string,
@@ -639,23 +642,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       comments: [...current.comments, comment],
     }));
 
-    // Fire notifications for @mentioned users
-    const issue = state.issues.find((i) => i.id === issueId);
-    const commenter = state.users.find((u) => u.id === state.currentUserId);
-    if (issue && commenter) {
-      for (const userId of mentionUserIds) {
-        const mentioned = state.users.find((u) => u.id === userId);
-        if (mentioned && mentioned.id !== state.currentUserId) {
-          get().addNotification({
-            issueId,
-            issueIdentifier: issue.identifier,
-            mentionedBy: commenter.name,
-            commentBody: trimmed,
-          });
-        }
-      }
-    }
-
     addCommentAction(issueId, trimmed, mentionUserIds)
       .then((createdComment) => {
         if (!createdComment) {
@@ -674,19 +660,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }));
       });
   },
-  addNotification: (n) => {
-    const notification: AppNotification = {
-      ...n,
-      id: `notif-${crypto.randomUUID()}`,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
-    set((state) => ({ notifications: [notification, ...state.notifications] }));
-  },
+  setNotifications: (notifications) => set({ notifications }),
   markAllNotificationsRead: () => {
+    const unreadIds = get().notifications.filter((n) => !n.read).map((n) => n.id);
+    if (!unreadIds.length) return;
     set((state) => ({
       notifications: state.notifications.map((n) => ({ ...n, read: true })),
     }));
+    markNotificationsReadAction(unreadIds).catch(() => {});
   },
   addChecklistItem: (issueId, text) => {
     const trimmed = text.trim();

@@ -522,6 +522,20 @@ export const notificationOutbox = peregrineSchema.table("notification_outbox", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastError: text("last_error"),
 }, (t) => ({ pendingIdx: index("notification_outbox_pending_idx").on(t.state, t.availableAt) }));
+export const userNotifications = peregrineSchema.table("user_notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["assignment", "mention", "status_change"] }).notNull(),
+  /** Comment excerpt for mentions, new status name for status changes. */
+  detail: text("detail"),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  userIdx: index("user_notifications_user_created_idx").on(t.userId, t.createdAt),
+  issueIdx: index("user_notifications_issue_idx").on(t.issueId),
+}));
 export const pushDeliveries = peregrineSchema.table("push_deliveries", {
   id: uuid("id").primaryKey().defaultRandom(),
   eventId: uuid("event_id").notNull().references(() => notificationOutbox.id, { onDelete: "cascade" }),
