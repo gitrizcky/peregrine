@@ -324,7 +324,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       title: input.title,
       storyPoints: input.storyPoints ?? null,
       storyPointAllocations: input.storyPointAllocations ?? {},
-      description: "",
+      description: input.description ?? "",
       statusId: input.statusId || firstStatus.id,
       priority: input.priority,
       assigneeId: resolvedAssigneeIds[0] ?? null,

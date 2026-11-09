@@ -11,7 +11,7 @@ import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
 
 const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
-import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Flag, FolderOpen, GitBranch, Hash, Link2, MessageCircle, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Copy, Flag, FolderOpen, GitBranch, Hash, Link2, MessageCircle, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useRestoreFocus } from "@/hooks/use-restore-focus";
@@ -135,8 +135,32 @@ export function IssueDetailPanel() {
               <span className="font-mono text-xs font-medium text-muted-foreground">{issue.identifier}</span>
               <WorkTypeBadge type={issue.workType} />
               {status && <StatusChip status={status} />}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="ml-auto"
+                aria-label="Duplicate task"
+                title="Duplicate task"
+                onClick={() => createIssue({
+                  teamId: issue.teamId,
+                  title: `${issue.title.slice(0, 493)} (copy)`,
+                  description: issue.description,
+                  workType: issue.workType ?? undefined,
+                  statusId: issue.statusId,
+                  priority: issue.priority,
+                  assigneeId: issue.assigneeId,
+                  assigneeIds: [...issue.assigneeIds],
+                  labelIds: [...issue.labelIds],
+                  projectId: issue.projectId,
+                  parentId: issue.parentId,
+                  plannedStart: issue.plannedStart,
+                  dueDate: issue.dueDate,
+                })}
+              >
+                <Copy className="size-4" />
+              </Button>
               <DialogClose asChild>
-                <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label="Close task details">
+                <Button variant="ghost" size="icon-sm" aria-label="Close task details">
                   <X className="size-5" />
                 </Button>
               </DialogClose>
