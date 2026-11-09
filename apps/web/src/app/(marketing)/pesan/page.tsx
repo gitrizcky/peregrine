@@ -11,6 +11,7 @@ const errors: Record<string, string> = {
   terms: "Setujui syarat dan ketentuan untuk melanjutkan.",
   invalid: "Pilih workspace, paket, dan periode yang valid.",
   "not-admin": "Hanya admin workspace yang dapat memesan paket.",
+  "renewal-too-early": "Selama paket masih aktif, Anda hanya bisa upgrade. Perpanjangan atau paket lain bisa dipesan mulai 30 hari sebelum masa berlaku berakhir.",
   "too-many-members": "Jumlah anggota di workspace yang tercakup paket melebihi batas paket ini. Pilih paket yang lebih besar.",
 };
 
@@ -18,19 +19,25 @@ const dateLabel = (value: Date) => value.toLocaleDateString("id-ID", { dateStyle
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const query = await searchParams;
-  const plan = findPaidPlan(query.paket) ?? paidPlans[0];
+  const requestedPlan = findPaidPlan(query.paket);
   const period: BillingPeriod = isBillingPeriod(query.periode) ? query.periode : "bulanan";
   const error = typeof query.error === "string" ? errors[query.error] : undefined;
   const user = await getCurrentUser();
   const workspaces = user ? await orderableWorkspaces(user.id) : [];
   // Settings links here with ?workspace=, so an upgrade starts from the workspace the admin was looking at.
-  const workspace = workspaces.find((item) => item.id === query.workspace) ?? workspaces.find((item) => item.members <= plan.upTo) ?? workspaces[0];
+  const workspace = workspaces.find((item) => item.id === query.workspace) ?? workspaces.find((item) => item.members <= (requestedPlan ?? paidPlans[0]).upTo) ?? workspaces[0];
   // The plan covers a whole billing account, so offer one choice per account, not per workspace.
   const accounts = [...new Map(workspaces.map((item) => [item.accountId, item])).values()].map((first) => {
     const members = workspaces.filter((item) => item.accountId === first.accountId);
     return { ...(members.find((item) => item.id === workspace?.id) ?? first), names: members.map((item) => item.name) };
   });
+  // Without ?paket=, an active subscriber starts on the next bigger plan: the only kind they can order early.
+  const currentPlan = workspace ? (await priceOrder(workspace.id, paidPlans[0], period)).current?.plan : undefined;
+  const plan = requestedPlan ?? (currentPlan && paidPlans.find((item) => item.upTo > currentPlan.upTo)) ?? currentPlan ?? paidPlans[0];
   const price = workspace ? await priceOrder(workspace.id, plan, period) : null;
+  const now = new Date();
+  // Renewals and smaller plans during paid time would only start when it ends, so they open shortly before then.
+  const tooEarly = Boolean(price?.renewalOpensAt && price.renewalOpensAt > now);
   const total = price?.amount ?? orderAmount(plan, period);
   const upgrade = price?.kind === "upgrade";
   const renewal = price?.kind === "period" && Boolean(price.current);
@@ -67,10 +74,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           {paidPlans.map((item) => <li key={item.id}>
             <Link className="mk-choice" aria-current={item.id === plan.id ? "true" : undefined} href={link({ paket: item.id })} scroll={false}>
               <strong>{item.name}{item.id === price?.current?.plan.id && " · saat ini"}</strong><span>{item.members}</span><span>{rupiah(item.monthly)} / bulan</span>
+              {price?.current && price.renewalOpensAt && price.renewalOpensAt > now && item.upTo <= price.current.plan.upTo && <span>Bisa dipesan mulai {dateLabel(price.renewalOpensAt)}</span>}
             </Link>
           </li>)}
         </ul>
 
+        {tooEarly && price?.current && price.renewalOpensAt && <p className="mk-alert" role="status">
+          Paket {price.current.plan.name} masih aktif sampai {dateLabel(price.current.paidUntil)}. Selama itu Anda hanya bisa upgrade ke paket yang lebih besar.
+          {plan.id === price.current.plan.id ? " Perpanjangan" : ` Pindah ke paket ${plan.name}`} bisa dipesan mulai {dateLabel(price.renewalOpensAt)} dan berlaku setelah periode sekarang berakhir.
+        </p>}
         {upgrade ? <>
           <h2>Periode</h2>
           <p>Upgrade berlaku sejak pembayaran diterima sampai akhir periode yang sudah dibayar ({dateLabel(price.endsAt!)}). Anda hanya membayar selisih harga untuk sisa waktu tersebut. Setelah itu, perpanjang dengan paket {plan.name}.</p>
@@ -100,7 +112,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           {workspace.workspaces > plan.workspaces && <p className="mk-alert" role="status">Paket {plan.name} mencakup {plan.workspaces} workspace. {workspace.workspaces - plan.workspaces} workspace lainnya akan menjadi hanya baca. Pilih paket yang lebih besar agar semua workspace bisa diubah.</p>}
           {!fits && <p className="mk-alert" role="alert">Workspace dalam akun billing ini memiliki total {workspace.members} anggota, lebih dari batas paket {plan.name} ({plan.upTo}). Pilih paket yang lebih besar.</p>}
           <label className="mk-check"><input type="checkbox" name="terms" required /> <span>Saya menyetujui <Link href="/ketentuan" target="_blank">syarat dan ketentuan</Link> serta <Link href="/ketentuan#pengembalian-dana" target="_blank">kebijakan pengembalian dana</Link>.</span></label>
-          <button className="mk-button" type="submit" disabled={!fits}>{upgrade ? "Upgrade" : renewal ? "Perpanjang" : "Buat pesanan"} · {rupiah(total)}</button>
+          <button className="mk-button" type="submit" disabled={!fits || tooEarly}>{upgrade ? "Upgrade" : renewal ? "Perpanjang" : "Buat pesanan"} · {rupiah(total)}</button>
         </form>}
       </div>
 

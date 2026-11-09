@@ -14,7 +14,12 @@ const orderLifetimeMs = 3 * 24 * 60 * 60 * 1000;
 /** Upgrade prices shrink as paid time runs down, so their quotes are short-lived. */
 const upgradeLifetimeMs = 24 * 60 * 60 * 1000;
 /** Error codes the checkout page turns into messages; codes keep free text out of URLs. */
-export type OrderError = "invalid" | "not-admin" | "too-many-members";
+export type OrderError = "invalid" | "not-admin" | "too-many-members" | "renewal-too-early";
+/**
+ * While paid time remains, only upgrades can be ordered. A renewal or a smaller plan (which would only start
+ * after the paid time ends, with no refund) opens this many days before the paid time ends.
+ */
+export const renewalWindowDays = 30;
 const orderSchema = z.object({ workspaceId: z.uuid(), plan: z.string(), period: z.string() });
 
 /** Human-friendly reference buyers quote in transfer notes and support chats, e.g. KK-20261108-7GQ2XM. */
@@ -45,6 +50,7 @@ export async function createOrder(input: unknown): Promise<{ orderId: string } |
 
   const now = new Date();
   const price = await priceOrder(workspaceId, plan, period, now);
+  if (price.renewalOpensAt && price.renewalOpensAt > now) return { error: "renewal-too-early" };
   const [existing] = await db.select({ id: orders.id }).from(orders).where(and(
     eq(orders.billingAccountId, accountId), eq(orders.plan, plan.id), eq(orders.billingPeriod, price.billingPeriod),
     eq(orders.kind, price.kind), eq(orders.amount, price.amount), eq(orders.status, "pending"), gt(orders.expiresAt, now),
@@ -61,6 +67,8 @@ export async function createOrder(input: unknown): Promise<{ orderId: string } |
 export type OrderPrice = {
   kind: OrderKind; amount: number; billingPeriod: BillingPeriod; expiresAt: Date;
   current: ReturnType<typeof currentSubscription>; startsAt: Date; endsAt: Date | null;
+  /** For a renewal or smaller plan during paid time: when it may be ordered. */
+  renewalOpensAt: Date | null;
 };
 
 /**
@@ -74,10 +82,11 @@ export async function priceOrder(workspaceId: string, plan: PaidPlan, period: Bi
   if (quote) {
     // Never let an upgrade quote outlive the paid time it prices.
     const expiresAt = new Date(Math.min(now.getTime() + upgradeLifetimeMs, quote.paidUntil.getTime()));
-    return { kind: "upgrade", amount: quote.amount, billingPeriod: quote.billingPeriod, expiresAt, current, startsAt: now, endsAt: quote.paidUntil };
+    return { kind: "upgrade", amount: quote.amount, billingPeriod: quote.billingPeriod, expiresAt, current, startsAt: now, endsAt: quote.paidUntil, renewalOpensAt: null };
   }
   const startsAt = current && current.paidUntil > now ? current.paidUntil : now;
-  return { kind: "period", amount: orderAmount(plan, period), billingPeriod: period, expiresAt: new Date(now.getTime() + orderLifetimeMs), current, startsAt, endsAt: null };
+  const renewalOpensAt = current ? new Date(current.paidUntil.getTime() - renewalWindowDays * 86_400_000) : null;
+  return { renewalOpensAt, kind: "period", amount: orderAmount(plan, period), billingPeriod: period, expiresAt: new Date(now.getTime() + orderLifetimeMs), current, startsAt, endsAt: null };
 }
 
 /** Plan, paid-until date, seat and workspace use, and recent orders for the billing account of a workspace. */
