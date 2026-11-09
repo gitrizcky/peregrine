@@ -1,6 +1,7 @@
 "use client";
 
 import { ClassificationSettings } from "./classification-settings";
+import { MoveTeam } from "./move-team";
 import { ReplayTour } from "./replay-tour";
 import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } from "@peregrine/types";
 import { Archive, Building2, CreditCard, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
@@ -359,6 +360,7 @@ function TeamEditor({
           </Button>
         </form>
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <MoveTeam teamId={team.id} teamName={team.name} />
           <Button type="button" variant="ghost" className="gap-2" onClick={() => updateTeam(team.id, { archived: !team.archived })}>
             {team.archived ? <RotateCcw className="size-4" /> : <Archive className="size-4" />}
             {team.archived ? "Restore team" : "Archive team"}
