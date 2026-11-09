@@ -11,8 +11,7 @@ import {
   issues,
   comments,
   scheduleDependencies,
-  taskSchedules,
-} from "@peregrine/database/schema";
+  taskSchedules, billingAccounts } from "@peregrine/database/schema";
 import { eq, inArray } from "drizzle-orm";
 import {
   readSchedule,
@@ -66,7 +65,7 @@ describe.skipIf(!testUrl)("PostgreSQL scheduling service", () => {
       .values({
         name: "Schedule test",
         slug: `schedule-${key}`,
-        createdBy: actor.id,
+        createdBy: actor.id, billingAccountId: (await db.insert(billingAccounts).values({ ownerId: actor.id }).returning())[0].id,
       })
       .returning();
     workspaceIds.push(workspace.id);

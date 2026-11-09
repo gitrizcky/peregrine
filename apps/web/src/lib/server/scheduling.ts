@@ -1,4 +1,5 @@
 import "server-only";
+import { assertWorkspaceWritable } from "./billing-account";
 import { getDb } from "@peregrine/database";
 import {
   issues,
@@ -42,7 +43,7 @@ export async function scheduleAccess(
   edit = false,
 ) {
   const [row] = await db
-    .select({ project: projects, archived: teams.archived })
+    .select({ project: projects, archived: teams.archived, workspaceId: teams.workspaceId })
     .from(projects)
     .innerJoin(teams, eq(teams.id, projects.teamId))
     .innerJoin(
@@ -56,6 +57,7 @@ export async function scheduleAccess(
   if (!row) fail("Project not found or access denied.", "ACCESS_DENIED", 403);
   if (edit && row.archived)
     fail("Archived teams cannot be edited.", "ARCHIVED");
+  if (edit) await assertWorkspaceWritable(row.workspaceId, db);
   return row;
 }
 // Every project task mutation takes the team lock first, then project locks, then task locks.

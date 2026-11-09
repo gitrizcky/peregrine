@@ -14,7 +14,7 @@ export async function teamMoveDestinationsAction(teamId: string) {
   z.uuid().parse(teamId);
   const [team] = await getDb().select().from(teams).where(eq(teams.id, teamId));
   if (!team) throw new Error("Team not found.");
-  const member = await workspaceAccess(actor.id, team.workspaceId);
+  const member = await workspaceAccess(actor.id, team.workspaceId, undefined, "read");
   if (member.role !== "Admin") throw new Error("Only workspace admins can move teams.");
   const destinations = await getDb().select({ id: workspaces.id, name: workspaces.name }).from(workspaces)
     .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, workspaces.id))

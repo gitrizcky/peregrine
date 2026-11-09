@@ -11,8 +11,7 @@ import {
   teams,
   users,
   workspaceMembers,
-  workspaces,
-} from "@peregrine/database/schema";
+  workspaces, billingAccounts } from "@peregrine/database/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { canManageEstimation, jobRoleSchema, type JobRole } from "@peregrine/types";
 import {
@@ -43,7 +42,7 @@ async function fixture(tx: Transaction) {
     .values({
       name: "Estimation test",
       slug: `estimate-${crypto.randomUUID()}`,
-      createdBy: people[0].id,
+      createdBy: people[0].id, billingAccountId: (await tx.insert(billingAccounts).values({ ownerId: people[0].id }).returning())[0].id,
     })
     .returning();
   await tx.insert(workspaceMembers).values(

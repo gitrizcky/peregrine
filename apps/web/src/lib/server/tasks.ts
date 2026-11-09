@@ -24,6 +24,7 @@ import {
   type TaskPatch,
 } from "@peregrine/types/tasks";
 import { ServiceError } from "./errors";
+import { assertWorkspaceWritable } from "./billing-account";
 import { DESCRIPTION_MAX_LENGTH, sanitizeDescriptionHtml } from "@/lib/rich-text/sanitize";
 import { lockScheduleTeam, recalculateProjects, seedScheduleTask, moveScheduleRows } from "./scheduling";
 import { lockEstimationWorkspace, taskEstimation } from "./estimation";
@@ -31,10 +32,16 @@ import { seedTaskChecklistTx } from "./workflow-templates";
 type Db = ReturnType<typeof getDb>;
 export type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Connection = Db | Transaction;
+/**
+ * "write" (the default, so new callers fail safe) also requires the workspace to be within its billing plan's
+ * workspace quota; over-quota workspaces stay readable. Pass "read" only for calls that change nothing.
+ */
+export type AccessMode = "read" | "write";
 export async function workspaceAccess(
   actor: string,
   workspaceId: string,
   db: Connection = getDb(),
+  mode: AccessMode = "write",
 ) {
   const [member] = await db
     .select()
@@ -47,27 +54,30 @@ export async function workspaceAccess(
     );
   if (!member)
     throw new ServiceError(403, "ACCESS_DENIED", "Workspace access denied.");
+  if (mode === "write") await assertWorkspaceWritable(workspaceId, db);
   return member;
 }
 export async function teamAccess(
   actor: string,
   teamId: string,
   db: Connection = getDb(),
+  mode: AccessMode = "write",
 ) {
   const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
   if (!team) throw new ServiceError(404, "NOT_FOUND", "Team not found.");
-  await workspaceAccess(actor, team.workspaceId, db);
+  await workspaceAccess(actor, team.workspaceId, db, mode);
   return team;
 }
 export async function taskAccess(
   actor: string,
   issueId: string,
   db: Connection = getDb(),
+  mode: AccessMode = "write",
 ) {
   if (!idSchema.safeParse(issueId).success) throw new ServiceError(400, "INVALID_ID", "Wait until this item is saved before editing it.");
   const [issue] = await db.select().from(issues).where(eq(issues.id, issueId));
   if (!issue) throw new ServiceError(404, "NOT_FOUND", "Task not found.");
-  await teamAccess(actor, issue.teamId, db);
+  await teamAccess(actor, issue.teamId, db, mode);
   return issue;
 }
 export function serializeTask(issue: typeof issues.$inferSelect) {
@@ -300,7 +310,7 @@ export async function commentTx(
 ) {
   const data = commentCreateSchema.parse(input);
   const task = await taskAccess(actor, issueId, tx);
-  const team = await teamAccess(actor, task.teamId, tx);
+  const team = await teamAccess(actor, task.teamId, tx, "read");
   const ids = [...new Set(data.mentionUserIds)];
   if (ids.length) {
     const members = await tx

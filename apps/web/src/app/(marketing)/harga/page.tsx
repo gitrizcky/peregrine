@@ -12,12 +12,12 @@ const comparison = [
   { tool: "ClickUp Core", perPerson: 9 * usdRate },
 ];
 const faq = [
-  ["Siapa yang dihitung sebagai anggota?", "Semua orang yang tergabung di workspace, termasuk admin. Anggota yang dikeluarkan dari workspace melalui Settings → Members tidak dihitung lagi."],
+  ["Siapa yang dihitung sebagai anggota?", "Semua orang di workspace yang tercakup paket, termasuk admin. Orang yang tergabung di beberapa workspace dalam satu paket dihitung satu kali. Anggota yang dikeluarkan melalui Settings → Members tidak dihitung lagi."],
   ["Apa yang terjadi jika tim lebih dari 8 orang?", `Admin workspace memilih paket yang sesuai dengan jumlah anggota, lalu klik “Pesan paket” untuk membuat pesanan dan melihat instruksi pembayaran. Pertanyaan bisa dikirim ke ${contact} atau WhatsApp ${businessPhone}.`],
   ["Bagaimana cara membayar?", "Pilih paket dan periode di halaman pesanan, lalu bayar melalui transfer bank atau QRIS sesuai instruksi pada halaman tersebut. Semua harga dalam Rupiah. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima."],
   ["Bulanan atau tahunan?", "Keduanya bisa. Pembayaran tahunan seharga 10 bulan, jadi Anda mendapat 2 bulan gratis."],
-  ["Bagaimana jika jumlah anggota berkurang?", "Paket mengikuti jumlah anggota. Jika tim kembali ke 8 orang atau kurang, workspace bisa kembali ke paket Gratis. Perubahan paket tidak menghapus data workspace."],
-  ["Apakah harga berlaku per workspace?", "Ya. Setiap workspace punya paketnya sendiri. Satu akun bisa tergabung di beberapa workspace."],
+  ["Bagaimana jika jumlah anggota berkurang?", "Paket mengikuti jumlah anggota. Jika tim kembali ke 8 orang atau kurang, Anda bisa kembali ke paket Gratis. Perubahan paket tidak menghapus data. Workspace yang melebihi kuota paket menjadi hanya baca sampai paket dinaikkan."],
+  ["Apakah satu paket bisa dipakai untuk beberapa workspace?", `Bisa, untuk paket berbayar: ${plans.filter((plan) => plan.monthly).map((plan) => `${plan.name} ${plan.workspaces} workspace`).join(", ")}. Cocok untuk konsultan atau agensi yang memisahkan workspace per client. Batas anggota dihitung dari orang unik di semua workspace tersebut. Paket Gratis berlaku untuk 1 workspace.`],
   ["Berapa kapasitas penyimpanan cloud?", "Kapasitas cloud storage dipakai bersama dalam satu workspace, bukan per anggota atau per bulan. Tautan SharePoint tidak memakai kuota ini. Upload ke cloud storage dan penambahan kapasitas akan segera hadir."],
 ];
 
@@ -25,13 +25,13 @@ export default function Page() {
   return <>
     <JsonLd value={softwareApplication(plans.map((plan) => ({
       "@type": "Offer", name: `Paket ${plan.name} (${plan.members})`, price: plan.monthly, priceCurrency: "IDR", url: origin + "/harga",
-      ...(plan.monthly && { priceSpecification: { "@type": "UnitPriceSpecification", price: plan.monthly, priceCurrency: "IDR", billingDuration: "P1M", unitText: "workspace per bulan" } }),
+      ...(plan.monthly && { priceSpecification: { "@type": "UnitPriceSpecification", price: plan.monthly, priceCurrency: "IDR", billingDuration: "P1M", unitText: "paket per bulan" } }),
     })))} />
     <JsonLd value={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }} />
     <section className="mk-wrap">
       <p className="mk-eyebrow"><span className="mk-dot" /> Harga KanbanKita</p>
       <h1>Semua fitur, <em>gratis sampai 8 orang.</em></h1>
-      <p className="mk-lead">Bayar sesuai ukuran tim, bukan per orang. Ketika tim bertambah, admin workspace cukup memilih paket untuk jumlah anggota berikutnya.</p>
+      <p className="mk-lead">Bayar sesuai ukuran tim, bukan per orang. Satu paket berbayar bisa mencakup beberapa workspace, misalnya satu workspace per client. Ketika tim bertambah, admin cukup memilih paket berikutnya.</p>
       <h2 className="sr-only">Pilihan paket</h2>
       <div className="mk-grid mk-plans">
         {plans.map((plan) => <article className="mk-card" key={plan.name} aria-labelledby={`paket-${plan.upTo}`}>
@@ -39,6 +39,7 @@ export default function Page() {
           <h3 id={`paket-${plan.upTo}`} className="mk-plan-name">{plan.name}</h3>
           <p className="mk-price"><strong>{rupiah(plan.monthly)}</strong>per bulan</p>
           {plan.monthly ? <p>{rupiah(plan.monthly * 10)} / tahun<br />≈ {rupiah(Math.round(plan.monthly / plan.upTo / 100) * 100)} per orang per bulan untuk {plan.upTo} orang</p> : <p>Untuk tim kecil yang baru mulai.<br />Tanpa kartu kredit.</p>}
+          <p>{plan.workspaces} workspace{plan.monthly ? ", anggota dihitung gabungan" : ""}</p>
           <p>{plan.storageGb} GB cloud storage per workspace (segera hadir)</p>
           {plan.monthly
             ? <Link className="mk-button secondary" href={`/pesan?paket=${plan.id}`}>Pesan paket</Link>
@@ -63,7 +64,7 @@ export default function Page() {
           <tr><td><strong>KanbanKita Tim</strong></td><td>Per ukuran tim</td><td><strong>{rupiah(plans[1].monthly)}</strong></td></tr>
         </tbody>
       </table></div>
-      <p className="mk-caption">Tarif Trello dan ClickUp per orang per bulan diambil dari halaman harga resmi masing-masing pada 31 Oktober 2026 untuk tagihan tahunan, lalu dikonversi ke Rupiah dengan kurs {rupiah(usdRate)} per dolar AS. Semua transaksi KanbanKita menggunakan Rupiah. Harga KanbanKita Tim adalah harga bulanan per workspace. Trello gratis untuk hingga 10 kolaborator per workspace, dan ClickUp punya paket gratis dengan batasan fitur. Harga dapat berubah, jadi periksa situs resminya.</p>
+      <p className="mk-caption">Tarif Trello dan ClickUp per orang per bulan diambil dari halaman harga resmi masing-masing pada 31 Oktober 2026 untuk tagihan tahunan, lalu dikonversi ke Rupiah dengan kurs {rupiah(usdRate)} per dolar AS. Semua transaksi KanbanKita menggunakan Rupiah. Harga KanbanKita Tim adalah harga bulanan per paket, mencakup hingga 2 workspace. Trello gratis untuk hingga 10 kolaborator per workspace, dan ClickUp punya paket gratis dengan batasan fitur. Harga dapat berubah, jadi periksa situs resminya.</p>
 
       <h2>Pertanyaan umum</h2>
       {faq.map(([question, answer]) => <div key={question}><h3>{question}</h3><p>{answer}</p></div>)}

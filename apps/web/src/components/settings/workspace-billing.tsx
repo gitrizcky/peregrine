@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/page";
 import { paidPlans, plans, rupiah, type BillingPeriod, type PaidPlan } from "@/lib/billing/plans";
 import { cn } from "@/lib/utils";
+import { AccountWorkspaces } from "./account-workspaces";
 
 type BillingOrder = {
   id: string; orderNumber: string; planName: string; kind: "period" | "upgrade"; billingPeriod: string; amount: number;
   status: "pending" | "paid" | "cancelled" | "expired"; createdAt: Date;
 };
 export type WorkspaceBillingProps = {
-  workspaceId: string; admin: boolean; members: number;
+  workspaceId: string; admin: boolean; members: number; memberLimit: number; workspaceLimit: number; isOwner: boolean;
+  workspaces: { id: string; name: string; slug: string; active: boolean }[];
   current: { plan: PaidPlan; billingPeriod: BillingPeriod; paidUntil: Date } | null;
   orders: BillingOrder[];
 };
@@ -19,12 +21,15 @@ const statusLabels = { pending: "Awaiting payment", paid: "Paid", cancelled: "Ca
 const date = (value: Date) => value.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 const checkout = (workspaceId: string, plan: string, period?: string) => `/pesan?${new URLSearchParams({ paket: plan, ...(period && { periode: period }), workspace: workspaceId })}`;
 
-/** Plan & billing section of workspace settings. Rendered on the server; buttons open the public checkout for this workspace. */
-export function WorkspaceBilling({ workspaceId, admin, members, current, orders }: WorkspaceBillingProps) {
-  const limit = current?.plan.upTo ?? plans[0].upTo;
+/**
+ * Plan & billing section of workspace settings. The plan belongs to the billing account and covers all of its
+ * workspaces, so members are unique people across them. Buttons open the public checkout.
+ */
+export function WorkspaceBilling({ workspaceId, admin, members, memberLimit: limit, workspaceLimit, isOwner, workspaces, current, orders }: WorkspaceBillingProps) {
   const over = members > limit;
-  // The smallest plan that fits the team and is bigger than today's plan.
-  const next = paidPlans.find((plan) => plan.upTo >= members && plan.upTo > limit);
+  const overWorkspaces = workspaces.length > workspaceLimit;
+  // The smallest plan bigger than today's that fits both the people and the workspaces.
+  const next = paidPlans.find((plan) => plan.upTo >= members && plan.workspaces >= workspaces.length && (plan.upTo > limit || plan.workspaces > workspaceLimit));
   const pending = orders.find((order) => order.status === "pending");
 
   return (
@@ -37,11 +42,11 @@ export function WorkspaceBilling({ workspaceId, admin, members, current, orders 
             <p className="text-sm text-muted-foreground">
               {current
                 ? `${current.billingPeriod === "tahunan" ? "Annual" : "Monthly"} · paid until ${date(current.paidUntil)}`
-                : "Free for up to 8 members"}
+                : `Free for up to ${plans[0].upTo} members and ${plans[0].workspaces} workspace`}
             </p>
           </div>
           <div className="min-w-40 text-right">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Members</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Members, all workspaces</p>
             <p className={cn("mt-1 text-2xl font-semibold tabular-nums", over && "text-destructive")}>{members} / {limit}</p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
               <div className={cn("h-full rounded-full bg-primary", over && "bg-destructive")} style={{ width: `${Math.min(100, (members / limit) * 100)}%` }} />
@@ -50,14 +55,21 @@ export function WorkspaceBilling({ workspaceId, admin, members, current, orders 
         </div>
 
         {over && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          This workspace has more members than the {current ? current.plan.name : "Gratis"} plan allows. Upgrade to keep inviting people.
+          These workspaces have more members than the {current ? current.plan.name : "Gratis"} plan allows. Upgrade to keep inviting people.
         </p>}
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Workspaces on this plan · <span className={cn("tabular-nums", overWorkspaces && "text-destructive")}>{workspaces.length} / {workspaceLimit}</span>
+          </p>
+          <AccountWorkspaces workspaceId={workspaceId} workspaces={workspaces} limit={workspaceLimit} isOwner={isOwner} />
+        </div>
 
         {admin ? (
           <div className="flex flex-wrap gap-2">
             {next && <Button asChild>
               <Link href={checkout(workspaceId, next.id, current?.billingPeriod)}>
-                <CreditCard className="size-4" /> {current ? `Upgrade to ${next.name}` : `Choose ${next.name}`} · up to {next.upTo} members
+                <CreditCard className="size-4" /> {current ? `Upgrade to ${next.name}` : `Choose ${next.name}`} · up to {next.upTo} members, {next.workspaces} workspaces
               </Link>
             </Button>}
             {current && <Button asChild variant="outline">

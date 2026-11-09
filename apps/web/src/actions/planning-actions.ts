@@ -11,6 +11,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { updateIssueAction, updateProjectAction } from "./workspace-actions";
 import { requireUser } from "@/lib/server/auth";
+import { assertWorkspaceWritable } from "@/lib/server/billing-account";
 import { requireTeamAccess, validateDates } from "@/lib/server/planning-access";
 export async function saveSchedule(
   kind: "task" | "project" | "cycle",
@@ -86,6 +87,7 @@ export async function saveReportingTimezone(
       throw new Error(
         "Only workspace administrators can change the reporting timezone.",
       );
+    await assertWorkspaceWritable(workspaceId);
     await getDb()
       .update(workspaces)
       .set({ reportingTimezone: timezone })

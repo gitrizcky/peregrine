@@ -199,9 +199,16 @@ export async function createWorkspaceAction(formData: FormData) {
   if (!name.success) redirect("/workspaces/new?error=name");
   const template = workspaceTemplateSchema.safeParse(formData.get("template") || undefined);
   if (!template.success) redirect("/workspaces/new?error=template");
-  const { workspace, team } = await getDb().transaction((tx) =>
-    createStarterWorkspace(tx, user, { name: name.data, slugBase: name.data, templateId: template.data, includeExamples: true }),
-  );
+  let created;
+  try {
+    created = await getDb().transaction((tx) =>
+      createStarterWorkspace(tx, user, { name: name.data, slugBase: name.data, templateId: template.data, includeExamples: true }),
+    );
+  } catch (error) {
+    if (error instanceof ServiceError && error.code === "WORKSPACE_LIMIT") redirect("/workspaces/new?error=limit");
+    throw error;
+  }
+  const { workspace, team } = created;
   (await cookies()).set(lastWorkspaceCookie, workspace.slug, { sameSite: "lax", path: "/", maxAge: 365 * 86400 });
   redirect(`/${workspace.slug}/team/${team.id}/issues`);
 }

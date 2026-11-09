@@ -11,7 +11,7 @@ const errors: Record<string, string> = {
   terms: "Setujui syarat dan ketentuan untuk melanjutkan.",
   invalid: "Pilih workspace, paket, dan periode yang valid.",
   "not-admin": "Hanya admin workspace yang dapat memesan paket.",
-  "too-many-members": "Jumlah anggota workspace melebihi batas paket ini. Pilih paket yang lebih besar.",
+  "too-many-members": "Jumlah anggota di workspace yang tercakup paket melebihi batas paket ini. Pilih paket yang lebih besar.",
 };
 
 const dateLabel = (value: Date) => value.toLocaleDateString("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" });
@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <ul className="mk-choice-list" aria-label="Workspace">
             {workspaces.map((item) => <li key={item.id}>
               <Link className="mk-choice" aria-current={item.id === workspace?.id ? "true" : undefined} href={link({ workspace: item.id })} scroll={false}>
-                <strong>{item.name}</strong><span>{item.members} anggota</span>
+                <strong>{item.name}</strong><span>{item.members} anggota · {item.workspaces} workspace</span>
               </Link>
             </li>)}
           </ul>
@@ -91,8 +91,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <input type="hidden" name="workspaceId" value={workspace.id} />
           <input type="hidden" name="plan" value={plan.id} />
           <input type="hidden" name="period" value={period} />
-          <p>Workspace: <strong>{workspace.name}</strong> ({workspace.members} anggota)</p>
-          {!fits && <p className="mk-alert" role="alert">Workspace ini memiliki {workspace.members} anggota, lebih dari batas paket {plan.name} ({plan.upTo}). Pilih paket yang lebih besar.</p>}
+          <p>Workspace: <strong>{workspace.name}</strong>. Paket berlaku untuk {workspace.workspaces} workspace dalam akun billing yang sama, dengan total {workspace.members} anggota.</p>
+          {workspace.workspaces > plan.workspaces && <p className="mk-alert" role="status">Paket {plan.name} mencakup {plan.workspaces} workspace. {workspace.workspaces - plan.workspaces} workspace lainnya akan menjadi hanya baca. Pilih paket yang lebih besar agar semua workspace bisa diubah.</p>}
+          {!fits && <p className="mk-alert" role="alert">Workspace dalam akun billing ini memiliki total {workspace.members} anggota, lebih dari batas paket {plan.name} ({plan.upTo}). Pilih paket yang lebih besar.</p>}
           <label className="mk-check"><input type="checkbox" name="terms" required /> <span>Saya menyetujui <Link href="/ketentuan" target="_blank">syarat dan ketentuan</Link> serta <Link href="/ketentuan#pengembalian-dana" target="_blank">kebijakan pengembalian dana</Link>.</span></label>
           <button className="mk-button" type="submit" disabled={!fits}>{upgrade ? "Upgrade" : renewal ? "Perpanjang" : "Buat pesanan"} · {rupiah(total)}</button>
         </form>}
@@ -105,6 +106,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <dt>Jenis</dt><dd>{upgrade ? `Upgrade dari ${price.current?.plan.name}` : renewal ? "Perpanjangan" : "Paket baru"}</dd>
           <dt>Paket</dt><dd>{plan.name}</dd>
           <dt>Anggota</dt><dd>{plan.members}</dd>
+          <dt>Workspace</dt><dd>Hingga {plan.workspaces}</dd>
           {upgrade
             ? <><dt>Berlaku</dt><dd>Sampai {dateLabel(price.endsAt!)}</dd></>
             : <><dt>Periode</dt><dd>{billingPeriods[period].label} ({billingPeriods[period].months} bulan)</dd>{renewal && <><dt>Mulai</dt><dd>{dateLabel(price!.startsAt)}</dd></>}</>}

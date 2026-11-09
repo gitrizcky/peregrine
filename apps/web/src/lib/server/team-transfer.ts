@@ -3,6 +3,7 @@ import { canReceivePoints } from "@peregrine/types";
 import { cycles, issues, projects, reportingEvents, sprintCapacities, teamInvitations, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, count, eq, gt, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import { workspaceWritable } from "./billing-account";
 import { lockEstimationWorkspace } from "./estimation";
 import { lockScheduleTeam } from "./scheduling";
 import { workspaceAccess, type Transaction } from "./tasks";
@@ -20,7 +21,8 @@ export async function transferTeamTx(tx: Transaction, actor: string, input: Team
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"members:" + id}, 0))`);
       await lockEstimationWorkspace(tx, id);
     }
-    const member = await workspaceAccess(actor, id, tx);
+    // Read access suffices: a read-only destination is reported as a blocker, and moving work out of a read-only source is allowed.
+    const member = await workspaceAccess(actor, id, tx, "read");
     if (member.role !== "Admin") throw new Error("You must be a workspace admin in both workspaces.");
   }
   // Lock workspace rows before the team, matching classification activation.
@@ -32,6 +34,8 @@ export async function transferTeamTx(tx: Transaction, actor: string, input: Team
   const source = workspaceRows.find(row => row.id === sourceId)!;
   const destination = workspaceRows.find(row => row.id === destinationId)!;
   const blockers: string[] = [];
+  // Moving work out of a read-only workspace is allowed; moving it into one is not.
+  if (!(await workspaceWritable(destinationId, tx))) blockers.push("The destination workspace is read-only on its billing plan. Upgrade, or choose which workspaces stay active, first.");
   const [conflict] = await tx.select({ id: teams.id }).from(teams).where(and(eq(teams.workspaceId, destinationId), eq(teams.identifier, team.identifier), ne(teams.id, teamId)));
   if (conflict) blockers.push(`The destination already has a team with identifier ${team.identifier}. Change one team's identifier first.`);
   if (!!source.classificationActivatedAt !== !!destination.classificationActivatedAt) blockers.push("Both workspaces must use the same work classification setting. Activate classification in the other workspace first.");

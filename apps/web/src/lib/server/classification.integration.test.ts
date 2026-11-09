@@ -15,8 +15,7 @@ import {
   scheduleDependencies,
   users,
   workspaceMembers,
-  workspaces,
-} from "@peregrine/database/schema";
+  workspaces, billingAccounts } from "@peregrine/database/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { createTaskTx, updateTaskTx, type Transaction } from "./tasks";
 import {
@@ -42,7 +41,7 @@ async function fixture(tx: Transaction, active = true) {
     .values({
       name: "Classification test",
       slug: `classification-${crypto.randomUUID()}`,
-      createdBy: actor.id,
+      createdBy: actor.id, billingAccountId: (await tx.insert(billingAccounts).values({ ownerId: actor.id }).returning())[0].id,
       classificationActivatedAt: active ? new Date() : null,
     })
     .returning();

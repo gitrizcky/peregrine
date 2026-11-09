@@ -37,13 +37,13 @@ export default function Page() {
 
     <h2 id="pembayaran">9. Paket, harga, dan pembayaran</h2>
     <ul>
-      <li>Paket Gratis berlaku untuk workspace dengan 1–8 anggota. Paket berbayar ditentukan berdasarkan jumlah anggota workspace sesuai daftar di halaman <Link href="/harga">Harga</Link>.</li>
-      <li>Harga dicantumkan dalam Rupiah (IDR) per workspace. Pajak yang berlaku, jika ada, akan dicantumkan pada tagihan.</li>
+      <li>Paket dimiliki oleh akun billing dan berlaku untuk workspace dalam akun tersebut. Paket Gratis berlaku untuk 1 workspace dengan 1–8 anggota. Paket berbayar ditentukan berdasarkan jumlah anggota, yaitu orang unik di semua workspace yang tercakup, dan mencakup sejumlah workspace sesuai daftar di halaman <Link href="/harga">Harga</Link>.</li>
+      <li>Harga dicantumkan dalam Rupiah (IDR) per paket. Pajak yang berlaku, jika ada, akan dicantumkan pada tagihan.</li>
       <li>Pembayaran dilakukan di muka untuk periode bulanan atau tahunan. Paket tahunan dibayar seharga 10 bulan untuk 12 bulan layanan.</li>
       <li>Pesanan dibuat oleh admin workspace melalui halaman <Link href="/pesan">Pesan paket</Link>. Setelah pesanan dibuat, nomor pesanan, total tagihan, batas waktu pembayaran, dan instruksi pembayaran ditampilkan di halaman pesanan di situs KanbanKita. Pesanan yang tidak dibayar dalam 3 hari otomatis kedaluwarsa.</li>
       <li>Pembayaran online (virtual account bank, QRIS, e-wallet, dan kartu kredit/debit) diproses oleh payment gateway Midtrans (PT Midtrans) melalui jendela pembayaran di halaman pesanan KanbanKita. Transfer bank manual juga dapat tersedia. Rincian kartu atau rekening Anda diproses oleh penyedia pembayaran dan tidak disimpan oleh KanbanKita.</li>
-      <li>Paket diaktifkan untuk workspace Anda paling lambat 2 × 24 jam setelah pembayaran kami terima. Bukti pembayaran dan tagihan dikirim ke email admin workspace.</li>
-      <li>Paket tidak diperpanjang otomatis. Kami akan mengirim pengingat sebelum periode berakhir. Jika tidak diperpanjang dan jumlah anggota melebihi 8 orang, workspace tetap dapat dibaca, dan kami dapat membatasi penambahan anggota atau konten baru sampai paket diperpanjang atau jumlah anggota disesuaikan. Data workspace tidak dihapus karena perubahan paket.</li>
+      <li>Paket diaktifkan untuk akun billing Anda paling lambat 2 × 24 jam setelah pembayaran kami terima. Bukti pembayaran dan tagihan dikirim ke email admin workspace.</li>
+      <li>Paket tidak diperpanjang otomatis. Kami akan mengirim pengingat sebelum periode berakhir. Jika tidak diperpanjang, berlaku batas paket Gratis: workspace yang melebihi kuota menjadi hanya baca, dan jika jumlah anggota melebihi 8 orang kami dapat membatasi penambahan anggota sampai paket diperpanjang atau jumlah anggota disesuaikan. Pemilik akun billing dapat memilih workspace mana yang tetap aktif. Data workspace tidak dihapus karena perubahan paket.</li>
       <li>Admin workspace dapat upgrade ke paket yang lebih besar kapan saja melalui halaman Settings → Plan &amp; billing atau halaman <Link href="/pesan">Pesan paket</Link>. Upgrade berlaku sejak pembayaran diterima sampai akhir periode yang sudah dibayar, dan biayanya adalah selisih harga kedua paket untuk sisa periode tersebut, yang ditampilkan sebelum pembayaran. Perpanjangan dimulai saat periode berjalan berakhir.</li>
     </ul>
 

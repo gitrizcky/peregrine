@@ -1,9 +1,12 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
 import { cycles, labels, projects, statuses, teamMembers, teams, workspaceMembers, workspaces } from "@peregrine/database/schema";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { slugify } from "./defaults";
+import { accountPlan, ownedBillingAccount } from "./billing-account";
+import { ServiceError } from "./errors";
+import type { Plan } from "../billing/plans";
 import { createTaskTx, type Transaction } from "./tasks";
 import { applyTemplateTx } from "./workflow-templates";
 import { findWorkflowTemplate } from "../workflow/templates";
@@ -11,6 +14,10 @@ import { defaultWorkspaceTemplateId, exampleLabel, exampleProjectNote, findWorks
 
 /** Cookie holding the slug of the workspace a browser opened last; login reopens it. */
 export const lastWorkspaceCookie = "kanbankita_workspace";
+
+export const workspaceLimitMessage = (plan: Plan) => plan.monthly === 0
+  ? "The Gratis plan includes one workspace. Upgrade to Tim or above to run separate workspaces, for example one per client."
+  : `The ${plan.name} plan includes up to ${plan.workspaces} workspaces. Upgrade in Settings → Plan & billing to add more.`;
 
 export const workspaceNameSchema = z.string().trim().min(1).max(80);
 
@@ -31,12 +38,18 @@ export async function createStarterWorkspace(
   input: { name: string; slugBase: string; templateId?: string; includeExamples?: boolean },
 ) {
   const template = findWorkspaceTemplate(input.templateId) ?? findWorkspaceTemplate(defaultWorkspaceTemplateId)!;
+  // The owner lock taken here also serialises this quota check against concurrent workspace creation.
+  const billingAccountId = await ownedBillingAccount(tx, owner.id);
+  const { plan } = await accountPlan(billingAccountId, tx);
+  const [{ used }] = await tx.select({ used: count() }).from(workspaces).where(eq(workspaces.billingAccountId, billingAccountId));
+  if (used >= plan.workspaces) throw new ServiceError(403, "WORKSPACE_LIMIT", workspaceLimitMessage(plan));
   const [workspace] = await tx
     .insert(workspaces)
     .values({
       name: input.name,
       slug: `${slugify(input.slugBase)}-${crypto.randomUUID().slice(0, 6)}`,
       createdBy: owner.id,
+      billingAccountId,
     })
     .returning();
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { closeDb, getDb } from "@peregrine/database";
-import { issues, statuses, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
+import { issues, statuses, teamMembers, teams, users, workspaceMembers, workspaces, billingAccounts } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { importClickUp, ImportError } from "./clickup-import";
@@ -17,7 +17,7 @@ async function fixture(tx: Transaction) {
     .returning();
   const [workspace] = await tx
     .insert(workspaces)
-    .values({ name: "Description test", slug: `description-${crypto.randomUUID()}`, createdBy: admin.id })
+    .values({ name: "Description test", slug: `description-${crypto.randomUUID()}`, createdBy: admin.id, billingAccountId: (await tx.insert(billingAccounts).values({ ownerId: admin.id }).returning())[0].id })
     .returning();
   await tx.insert(workspaceMembers).values({ workspaceId: workspace.id, userId: admin.id, role: "Admin" });
   const [team] = await tx.insert(teams).values({ workspaceId: workspace.id, name: "Delivery", identifier: "DSC" }).returning();

@@ -42,7 +42,8 @@ describe.skipIf(!testUrl)("encrypted email storage with PostgreSQL", () => {
     // A team to hang invitations on; the inviter is a current-style (encrypted) user.
     const [inviter] = await getDb().insert(users).values({ ...emailColumns("inviter@example.com"), name: "Inviter" }).returning();
     inviterId = inviter.id;
-    const [workspace] = await sql`insert into peregrine.workspaces (name, slug, created_by) values ('Acme', 'acme', ${inviterId}) returning id`;
+    const [account] = await sql`insert into peregrine.billing_accounts (owner_id) values (${inviterId}) returning id`;
+    const [workspace] = await sql`insert into peregrine.workspaces (name, slug, created_by, billing_account_id) values ('Acme', 'acme', ${inviterId}, ${account.id}) returning id`;
     const [team] = await sql`insert into peregrine.teams (workspace_id, name, identifier) values (${workspace.id}, 'Eng', 'ENG') returning id`;
     teamId = team.id;
   }, 60_000);

@@ -21,6 +21,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { TaskCreate, TaskPatch } from "@peregrine/types/tasks";
 import type { Transaction } from "./tasks";
 import { ServiceError } from "./errors";
+import { assertWorkspaceWritable } from "./billing-account";
 
 export async function lockEstimationWorkspace(
   tx: Transaction,
@@ -57,6 +58,8 @@ export async function estimationAccess(
         ? "Only workspace admins can manage job roles."
         : "Only Project Managers, Solution Architects, and Tech Leads can manage story points and capacity.",
     );
+  // Every caller changes estimates, roles or capacity.
+  await assertWorkspaceWritable(workspaceId, tx);
   return member;
 }
 

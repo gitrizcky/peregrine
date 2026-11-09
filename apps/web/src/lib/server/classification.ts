@@ -203,7 +203,7 @@ export async function classificationPreview(
   workspaceId: string,
 ) {
   return getDb().transaction(async (tx) => {
-    const member = await workspaceAccess(actor, workspaceId, tx);
+    const member = await workspaceAccess(actor, workspaceId, tx, "read");
     if (member.role !== "Admin")
       throw new ServiceError(
         403,

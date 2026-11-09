@@ -1,12 +1,13 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
 import { orders, workspaceMembers, workspaces } from "@peregrine/database/schema";
-import { and, count, desc, eq, gt, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, plans, type BillingPeriod, type PaidPlan } from "@/lib/billing/plans";
-import { buildSegments, currentSubscription, upgradeQuote, type OrderKind } from "@/lib/billing/subscription";
+import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, type BillingPeriod, type PaidPlan } from "@/lib/billing/plans";
+import { currentSubscription, upgradeQuote, type OrderKind } from "@/lib/billing/subscription";
 import { requireUser } from "./auth";
+import { accountMemberCount, accountPlan, accountSegments, accountWorkspaces, workspaceAccountId } from "./billing-account";
 
 /** How long a pending order and its payment instructions stay valid. */
 const orderLifetimeMs = 3 * 24 * 60 * 60 * 1000;
@@ -23,7 +24,10 @@ function newOrderNumber(now: Date) {
   return `KK-${now.toISOString().slice(0, 10).replaceAll("-", "")}-${suffix}`;
 }
 
-/** Creates a pending order for a workspace the signed-in user administers, or reuses an identical one still awaiting payment. */
+/**
+ * Creates a pending order for the billing account of a workspace the signed-in user administers, or reuses an
+ * identical one still awaiting payment. The plan then covers every workspace in that account.
+ */
 export async function createOrder(input: unknown): Promise<{ orderId: string } | { error: OrderError }> {
   const user = await requireUser();
   const parsed = orderSchema.safeParse(input);
@@ -36,30 +40,22 @@ export async function createOrder(input: unknown): Promise<{ orderId: string } |
     .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, user.id)));
   if (membership?.role !== "Admin") return { error: "not-admin" };
 
-  const [{ members }] = await db.select({ members: count() }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, workspaceId));
-  if (members > plan.upTo) return { error: "too-many-members" };
+  const accountId = await workspaceAccountId(workspaceId, db);
+  if (await accountMemberCount(accountId, db) > plan.upTo) return { error: "too-many-members" };
 
   const now = new Date();
   const price = await priceOrder(workspaceId, plan, period, now);
   const [existing] = await db.select({ id: orders.id }).from(orders).where(and(
-    eq(orders.workspaceId, workspaceId), eq(orders.plan, plan.id), eq(orders.billingPeriod, price.billingPeriod),
+    eq(orders.billingAccountId, accountId), eq(orders.plan, plan.id), eq(orders.billingPeriod, price.billingPeriod),
     eq(orders.kind, price.kind), eq(orders.amount, price.amount), eq(orders.status, "pending"), gt(orders.expiresAt, now),
   )).limit(1);
   if (existing) return { orderId: existing.id };
 
   const [order] = await db.insert(orders).values({
-    orderNumber: newOrderNumber(now), workspaceId, userId: user.id, plan: plan.id, billingPeriod: price.billingPeriod, kind: price.kind,
+    orderNumber: newOrderNumber(now), billingAccountId: accountId, workspaceId, userId: user.id, plan: plan.id, billingPeriod: price.billingPeriod, kind: price.kind,
     memberLimit: plan.upTo, amount: price.amount, expiresAt: price.expiresAt,
   }).returning({ id: orders.id });
   return { orderId: order.id };
-}
-
-/** The workspace's paid time, derived from its paid orders. */
-export async function workspaceSegments(workspaceId: string) {
-  const paid = await getDb().select({ plan: orders.plan, billingPeriod: orders.billingPeriod, kind: orders.kind, paidAt: orders.paidAt })
-    .from(orders).where(and(eq(orders.workspaceId, workspaceId), eq(orders.status, "paid"), isNotNull(orders.paidAt)));
-  return buildSegments(paid.flatMap((order) => isBillingPeriod(order.billingPeriod) && order.paidAt
-    ? [{ plan: order.plan, billingPeriod: order.billingPeriod, kind: order.kind, paidAt: order.paidAt }] : []));
 }
 
 export type OrderPrice = {
@@ -68,11 +64,11 @@ export type OrderPrice = {
 };
 
 /**
- * What ordering `plan` costs this workspace right now. A bigger plan during paid time is an upgrade priced as the
+ * What ordering `plan` costs the workspace's billing account right now. A bigger plan during paid time is an upgrade priced as the
  * difference for the time left (same end date); anything else buys a new period that starts when paid time ends.
  */
 export async function priceOrder(workspaceId: string, plan: PaidPlan, period: BillingPeriod, now = new Date()): Promise<OrderPrice> {
-  const segments = await workspaceSegments(workspaceId);
+  const segments = await accountSegments(await workspaceAccountId(workspaceId));
   const current = currentSubscription(segments, now);
   const quote = upgradeQuote(segments, plan, now);
   if (quote) {
@@ -84,31 +80,41 @@ export async function priceOrder(workspaceId: string, plan: PaidPlan, period: Bi
   return { kind: "period", amount: orderAmount(plan, period), billingPeriod: period, expiresAt: new Date(now.getTime() + orderLifetimeMs), current, startsAt, endsAt: null };
 }
 
-/** Plan, paid-until date, member use, and recent orders for a workspace's billing settings. */
-export async function workspaceBilling(workspaceId: string) {
+/** Plan, paid-until date, seat and workspace use, and recent orders for the billing account of a workspace. */
+export async function workspaceBilling(workspaceId: string, userId: string) {
   const db = getDb();
-  const [segments, [{ members }], recent] = await Promise.all([
-    workspaceSegments(workspaceId),
-    db.select({ members: count() }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, workspaceId)),
-    db.select({ id: orders.id, orderNumber: orders.orderNumber, plan: orders.plan, kind: orders.kind, billingPeriod: orders.billingPeriod, amount: orders.amount, status: orders.status, expiresAt: orders.expiresAt, createdAt: orders.createdAt, paidAt: orders.paidAt })
-      .from(orders).where(eq(orders.workspaceId, workspaceId)).orderBy(desc(orders.createdAt)).limit(10),
-  ]);
+  const accountId = await workspaceAccountId(workspaceId, db);
   const now = new Date();
+  const [segments, { plan }, members, recent, owner] = await Promise.all([
+    accountSegments(accountId, db),
+    accountPlan(accountId, db, now),
+    accountMemberCount(accountId, db),
+    db.select({ id: orders.id, orderNumber: orders.orderNumber, plan: orders.plan, kind: orders.kind, billingPeriod: orders.billingPeriod, amount: orders.amount, status: orders.status, expiresAt: orders.expiresAt, createdAt: orders.createdAt, paidAt: orders.paidAt })
+      .from(orders).where(eq(orders.billingAccountId, accountId)).orderBy(desc(orders.createdAt)).limit(10),
+    db.execute<{ owner: boolean }>(sql`select owner_id = ${userId}::uuid as owner from peregrine.billing_accounts where id = ${accountId}::uuid`),
+  ]);
+  const list = await accountWorkspaces(accountId, plan.workspaces, db);
   return {
-    current: currentSubscription(segments, now), members,
+    current: currentSubscription(segments, now), members, memberLimit: plan.upTo, workspaceLimit: plan.workspaces, planName: plan.name,
+    isOwner: owner[0]?.owner === true,
+    workspaces: list.map(({ id, name, slug, active, billingRank }) => ({ id, name, slug, active, pinned: billingRank !== null })),
     orders: recent.map((order) => ({ ...order, status: order.status === "pending" && order.expiresAt <= now ? "expired" as const : order.status, planName: findPaidPlan(order.plan)?.name ?? order.plan })),
   };
 }
 
-/** An order as its workspace's admins see it, or null when it does not exist or the user may not view it. */
+/**
+ * An order as the admins of its billing account's workspaces see it, or null when it does not exist or the user
+ * may not view it. Names the workspace it was ordered from when the user administers it, otherwise one they do.
+ */
 export async function getOrderForUser(orderId: string, userId: string) {
   if (!z.uuid().safeParse(orderId).success) return null;
   const [row] = await getDb()
     .select({ order: orders, workspaceName: workspaces.name, workspaceSlug: workspaces.slug })
     .from(orders)
-    .innerJoin(workspaces, eq(workspaces.id, orders.workspaceId))
-    .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, orders.workspaceId), eq(workspaceMembers.userId, userId), eq(workspaceMembers.role, "Admin")))
+    .innerJoin(workspaces, eq(workspaces.billingAccountId, orders.billingAccountId))
+    .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, workspaces.id), eq(workspaceMembers.userId, userId), eq(workspaceMembers.role, "Admin")))
     .where(eq(orders.id, orderId))
+    .orderBy(sql`coalesce(${workspaces.id} = ${orders.workspaceId}, false) desc`, workspaces.createdAt)
     .limit(1);
   if (!row) return null;
   const plan = findPaidPlan(row.order.plan);
@@ -130,27 +136,23 @@ export function manualPaymentDetails() {
   return { bank, qrisImageUrl };
 }
 
-/** Workspaces the user administers, with member counts so checkout can rule out plans that are too small. */
+/**
+ * Workspaces the user administers, with their billing account's pooled member count and workspace count,
+ * so checkout can rule out plans that are too small.
+ */
 export async function orderableWorkspaces(userId: string) {
-  const memberCount = getDb().$with("member_count").as(
-    getDb().select({ workspaceId: workspaceMembers.workspaceId, members: count().as("members") }).from(workspaceMembers).groupBy(workspaceMembers.workspaceId),
-  );
-  return getDb().with(memberCount)
-    .select({ id: workspaces.id, name: workspaces.name, members: memberCount.members })
-    .from(workspaceMembers)
-    .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-    .innerJoin(memberCount, eq(memberCount.workspaceId, workspaces.id))
-    .where(and(eq(workspaceMembers.userId, userId), eq(workspaceMembers.role, "Admin")))
-    .orderBy(workspaces.createdAt);
+  const rows = await getDb().execute<{ id: string; name: string; account_id: string; members: number; workspaces: number }>(sql`
+    select w.id, w.name, w.billing_account_id as account_id,
+      (select count(distinct m.user_id)::int from peregrine.workspace_members m join peregrine.workspaces aw on aw.id = m.workspace_id
+        where aw.billing_account_id = w.billing_account_id) as members,
+      (select count(*)::int from peregrine.workspaces aw where aw.billing_account_id = w.billing_account_id) as workspaces
+    from peregrine.workspace_members me join peregrine.workspaces w on w.id = me.workspace_id
+    where me.user_id = ${userId}::uuid and me.role = 'Admin'
+    order by w.created_at`);
+  return rows.map((row) => ({ id: row.id, name: row.name, accountId: row.account_id, members: row.members, workspaces: row.workspaces }));
 }
 
 /** Only checkout pages may be used as a post-login destination, so the login form cannot become an open redirect. */
 export function safeCheckoutPath(next: unknown) {
   return typeof next === "string" && /^\/pesan(\/[0-9a-f-]{36})?(\?[\w=&%.-]*)?$/.test(next) ? next : null;
-}
-
-/** The member limit in force for a workspace: its paid plan's, or Gratis's when nothing is paid for now. */
-export async function workspaceMemberLimit(workspaceId: string) {
-  const current = currentSubscription(await workspaceSegments(workspaceId));
-  return { limit: current?.plan.upTo ?? plans[0].upTo, planName: current?.plan.name ?? plans[0].name };
 }

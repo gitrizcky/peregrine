@@ -10,11 +10,12 @@ import { lockEstimationWorkspace } from "@/lib/server/estimation";
 import { lockScheduleTeam } from "@/lib/server/scheduling";
 import { revalidatePath } from "next/cache";
 async function conversionSnapshot(tx: Transaction, actor: string, id: string) {
-  const item = await taskAccess(actor, id, tx);
+  const item = await taskAccess(actor, id, tx, "read");
   const [team] = await tx.select().from(teams).where(eq(teams.id, item.teamId));
   await lockEstimationWorkspace(tx, team.workspaceId);
   await lockScheduleTeam(tx, item.teamId);
-  const current = await taskAccess(actor, id, tx);
+  // Preview only reads; converting writes through updateTaskTx, which requires a writable workspace.
+  const current = await taskAccess(actor, id, tx, "read");
   const links = await tx
     .select()
     .from(cycleIssues)

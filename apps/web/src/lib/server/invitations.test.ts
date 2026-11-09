@@ -13,7 +13,14 @@ vi.mock("./auth", () => ({
   requireUser: vi.fn(async () => mocks.actor),
   hashSessionToken: (token: string) => `hash:${token}`,
 }));
-vi.mock("./orders", () => ({ workspaceMemberLimit: async () => mocks.limit }));
+// Seats are pooled per billing account; these stand in for the account-level queries.
+vi.mock("./billing-account", () => ({
+  workspaceLimits: async () => ({ accountId: "account", ...mocks.limit }),
+  accountMemberCount: async () => mocks.memberCount,
+  workspaceWritable: async () => true,
+  lockAccountMembers: async () => undefined,
+  readOnlyMessage: "read-only",
+}));
 vi.mock("./invitation-email", () => ({ invitationEmailConfig: mocks.config, sendInvitationEmail: mocks.send }));
 vi.mock("@peregrine/database", () => ({
   getDb: () => ({
@@ -81,7 +88,7 @@ describe("sending team invitations", () => {
 
   it("refuses a new person when members and open invitations fill the plan", async () => {
     Object.assign(mocks, { memberCount: 6, pending: 2 });
-    await expect(inviteToTeam(input)).resolves.toEqual({ error: expect.stringContaining("Gratis plan (up to 8 members)") });
+    await expect(inviteToTeam(input)).resolves.toEqual({ error: expect.stringContaining("Gratis plan (up to 8 members across") });
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 

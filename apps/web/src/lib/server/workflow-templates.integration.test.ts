@@ -11,8 +11,7 @@ import {
   teams,
   users,
   workspaceMembers,
-  workspaces,
-} from "@peregrine/database/schema";
+  workspaces, billingAccounts } from "@peregrine/database/schema";
 import { eq, inArray } from "drizzle-orm";
 import { createTaskTx } from "./tasks";
 import { applyTemplateTx } from "./workflow-templates";
@@ -45,7 +44,7 @@ describe.skipIf(!testUrl)("PostgreSQL workflow templates", () => {
     const key = crypto.randomUUID();
     const [actor] = await db.insert(users).values({ email: `workflow-${key}@test.invalid`, name: "PM" }).returning();
     actors.push(actor.id);
-    const [workspace] = await db.insert(workspaces).values({ name: "Workflow test", slug: `workflow-${key}`, createdBy: actor.id }).returning();
+    const [workspace] = await db.insert(workspaces).values({ name: "Workflow test", slug: `workflow-${key}`, createdBy: actor.id, billingAccountId: (await db.insert(billingAccounts).values({ ownerId: actor.id }).returning())[0].id }).returning();
     workspaceIds.push(workspace.id);
     await db.insert(workspaceMembers).values({ workspaceId: workspace.id, userId: actor.id });
     const [team] = await db.insert(teams).values({ workspaceId: workspace.id, name: "Delivery", identifier: "DLV" }).returning();

@@ -146,8 +146,22 @@ export const oauthAccounts = peregrineSchema.table("oauth_accounts", {
   userIdx: index("oauth_accounts_user_id_idx").on(table.userId),
 }));
 
+/**
+ * Owns the subscription. One plan covers every workspace in the account: the plan's member limit counts unique
+ * people across them, and workspaces beyond its workspace quota are read-only (apps/web/src/lib/server/billing-access.ts).
+ * An owner normally has one account; accounts split off at migration 0027 keep their separately paid time.
+ */
+export const billingAccounts = peregrineSchema.table("billing_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: uuid("owner_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("billing_accounts_owner_idx").on(table.ownerId)]);
+
 export const workspaces = peregrineSchema.table("workspaces", {
   classificationActivatedAt: timestamp("classification_activated_at", { withTimezone: true }),
+  billingAccountId: uuid("billing_account_id").notNull().references(() => billingAccounts.id),
+  /** Owner's choice of which workspaces stay editable when over quota: ranked ones first (1 = highest), then oldest. */
+  billingRank: integer("billing_rank"),
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
@@ -155,7 +169,7 @@ export const workspaces = peregrineSchema.table("workspaces", {
   trackingStartedAt: timestamp("tracking_started_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by").notNull().references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => [index("workspaces_billing_account_idx").on(table.billingAccountId)]);
 
 export const workspaceMembers = peregrineSchema.table(
   "workspace_members",
@@ -575,7 +589,9 @@ export const orderStatusEnum = peregrineSchema.enum("order_status", ["pending", 
 export const orders = peregrineSchema.table("orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   orderNumber: text("order_number").notNull().unique(),
-  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  billingAccountId: uuid("billing_account_id").notNull().references(() => billingAccounts.id, { onDelete: "cascade" }),
+  /** The workspace the order was placed from; history only, since the plan covers the whole billing account. */
+  workspaceId: uuid("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
   userId: uuid("user_id").notNull().references(() => users.id),
   plan: text("plan").notNull(),
   billingPeriod: text("billing_period").notNull(),
@@ -600,6 +616,6 @@ export const orders = peregrineSchema.table("orders", {
   check("orders_amount_positive", sql`${table.amount} > 0`),
   check("orders_currency_idr", sql`${table.currency} = 'IDR'`),
   check("orders_kind_valid", sql`${table.kind} IN ('period','upgrade')`),
-  index("orders_workspace_paid_idx").on(table.workspaceId, table.paidAt),
+  index("orders_account_paid_idx").on(table.billingAccountId, table.paidAt),
   check("orders_billing_period_valid", sql`${table.billingPeriod} IN ('bulanan','tahunan')`),
 ]);

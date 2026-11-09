@@ -8,7 +8,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("./auth", () => ({ requireUser: vi.fn(async () => mocks.actor) }));
 
 import { closeDb, getDb } from "@peregrine/database";
-import { comments, issues, statuses, teamMembers, teams, users, workspaceMembers, workspaces } from "@peregrine/database/schema";
+import { comments, issues, statuses, teamMembers, teams, users, workspaceMembers, workspaces, billingAccounts } from "@peregrine/database/schema";
 import { and, eq } from "drizzle-orm";
 import { removeWorkspaceMember } from "./members";
 
@@ -56,8 +56,8 @@ describe.skipIf(!testUrl)("removing workspace members with PostgreSQL", () => {
       { email: `member-${key}@example.com`, name: "Member" },
       { email: `other-${key}@example.com`, name: "Other" },
     ]).returning();
-    const [workspace] = await db.insert(workspaces).values({ name: "Acme", slug: `acme-${key}`, createdBy: owner.id }).returning();
-    const [secondWorkspace] = await db.insert(workspaces).values({ name: "Beta", slug: `beta-${key}`, createdBy: owner.id }).returning();
+    const [workspace] = await db.insert(workspaces).values({ name: "Acme", slug: `acme-${key}`, createdBy: owner.id, billingAccountId: (await db.insert(billingAccounts).values({ ownerId: owner.id }).returning())[0].id }).returning();
+    const [secondWorkspace] = await db.insert(workspaces).values({ name: "Beta", slug: `beta-${key}`, createdBy: owner.id, billingAccountId: (await db.insert(billingAccounts).values({ ownerId: owner.id }).returning())[0].id }).returning();
     await db.insert(workspaceMembers).values([
       { workspaceId: workspace.id, userId: owner.id, role: "Admin" },
       { workspaceId: workspace.id, userId: member.id },

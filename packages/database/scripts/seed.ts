@@ -1,6 +1,7 @@
 import { closeDb, getDb } from "../src/client";
 import { emailColumns } from "../src/email-crypto";
 import {
+  billingAccounts,
   comments,
   cycles,
   issues,
@@ -46,9 +47,12 @@ async function main() {
   const [user] = await upsertUser("maya@example.com", "Maya Chen", passwordHash);
   const [nolan] = await upsertUser("nolan@example.com", "Nolan Price", null);
   const [sari] = await upsertUser("sari@example.com", "Sari Wibowo", null);
+  // Reuse the owner's billing account so reseeding does not create a new one each run.
+  const [existingAccount] = await db.select({ id: billingAccounts.id }).from(billingAccounts).where(eq(billingAccounts.ownerId, user.id)).limit(1);
+  const billingAccountId = existingAccount?.id ?? (await db.insert(billingAccounts).values({ ownerId: user.id }).returning())[0].id;
   const [workspace] = await db
     .insert(workspaces)
-    .values({ name: "Acme Product", slug: "acme", createdBy: user.id })
+    .values({ name: "Acme Product", slug: "acme", createdBy: user.id, billingAccountId })
     .onConflictDoUpdate({
       target: workspaces.slug,
       set: { name: "Acme Product" },
