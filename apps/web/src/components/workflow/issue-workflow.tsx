@@ -45,6 +45,17 @@ export function IssueFieldInput({ issueId, field, id }: { issueId: string; field
     );
   }
 
+  if (field.type === "date") {
+    return (
+      <Input
+        id={id}
+        type="date"
+        value={value}
+        onChange={(event) => setIssueFieldValue(issueId, field.id, event.target.value)}
+      />
+    );
+  }
+
   return (
     <Input
       // Re-mount when the stored value changes elsewhere so the uncontrolled input stays in sync.

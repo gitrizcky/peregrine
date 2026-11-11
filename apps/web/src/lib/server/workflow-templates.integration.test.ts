@@ -79,7 +79,7 @@ describe.skipIf(!testUrl)("PostgreSQL workflow templates", () => {
 
     expect(applied.team.workflowTemplate).toBe("enterprise-cr");
     const fields = await db.select().from(teamFields).where(eq(teamFields.teamId, team.id));
-    expect(fields.map((field) => field.name).sort()).toEqual(["CR Type", "CRQ No.", "RLM No."]);
+    expect(fields.map((field) => field.name).sort()).toEqual(["CR Type", "CRQ No.", "RFS Date", "RLM No."]);
     const crType = fields.find((field) => field.name === "CR Type")!;
     const deliverables = await db.select().from(teamDeliverables).where(eq(teamDeliverables.teamId, team.id));
     expect(deliverables).toHaveLength(7);

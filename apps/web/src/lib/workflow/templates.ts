@@ -71,6 +71,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
     fields: [
       { key: "cr-type", name: "CR Type", type: "select", options: ["Normal", "Standard", "Emergency"], requiredFrom: "design" },
       { key: "crq", name: "CRQ No.", type: "text", requiredFrom: "release" },
+      { key: "rfs-date", name: "RFS Date", type: "date" },
       { key: "rlm", name: "RLM No.", type: "text", requiredFrom: "done" },
     ],
     deliverables: [

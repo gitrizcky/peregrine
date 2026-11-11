@@ -182,9 +182,10 @@ export function CustomFieldsEditor({ team, statuses }: { team: Team; statuses: W
         <NativeSelect aria-label="New field type" value={type} onChange={(event) => setType(event.target.value as TeamFieldType)}>
           <option value="text">Text</option>
           <option value="select">Select</option>
+          <option value="date">Date</option>
         </NativeSelect>
         <Input
-          placeholder={type === "select" ? "Options, comma separated" : "No options for text"}
+          placeholder={type === "select" ? "Options, comma separated" : "No options for text or date"}
           aria-label="New field options"
           disabled={type !== "select"}
           value={options}

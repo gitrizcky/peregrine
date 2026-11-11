@@ -198,7 +198,7 @@ export const attachmentSchema = z.object({
 });
 
 export const deliverableStateSchema = z.enum(["missing", "in_progress", "ready", "signed"]);
-export const teamFieldTypeSchema = z.enum(["text", "select"]);
+export const teamFieldTypeSchema = z.enum(["text", "select", "date"]);
 
 export const teamFieldSchema = z.object({
   id: z.string(),

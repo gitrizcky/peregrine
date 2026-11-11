@@ -191,6 +191,7 @@ export async function setIssueFieldValueAction(issueId: string, fieldId: string,
   if (!field) throw new Error("Field not found.");
   const trimmed = z.string().trim().max(500).parse(value);
   if (field.type === "select" && trimmed && !field.options.includes(trimmed)) throw new Error("Choose one of the field's options.");
+  if (field.type === "date" && trimmed && !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) throw new Error("Enter a valid date.");
   if (!trimmed) {
     await getDb().delete(issueFieldValues).where(and(eq(issueFieldValues.issueId, issue.id), eq(issueFieldValues.fieldId, field.id)));
     revalidatePath("/", "layout");

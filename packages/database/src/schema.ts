@@ -435,13 +435,13 @@ export const teamFields = peregrineSchema.table("team_fields", {
   id: uuid("id").primaryKey().defaultRandom(),
   teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  type: text("type").$type<"text" | "select">().notNull(),
+  type: text("type").$type<"text" | "select" | "date">().notNull(),
   options: jsonb("options").$type<string[]>().notNull().default([]),
   position: integer("position").notNull(),
   requiredFromStatusId: uuid("required_from_status_id").references(() => statuses.id, { onDelete: "set null" }),
 }, (table) => [
   index("team_fields_team_id_idx").on(table.teamId),
-  check("team_field_type_valid", sql`${table.type} IN ('text','select')`),
+  check("team_field_type_valid", sql`${table.type} IN ('text','select','date')`),
 ]);
 
 export const issueFieldValues = peregrineSchema.table("issue_field_values", {

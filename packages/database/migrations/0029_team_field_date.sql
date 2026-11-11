@@ -1,0 +1,2 @@
+ALTER TABLE "peregrine"."team_fields" DROP CONSTRAINT "team_field_type_valid";--> statement-breakpoint
+ALTER TABLE "peregrine"."team_fields" ADD CONSTRAINT "team_field_type_valid" CHECK ("peregrine"."team_fields"."type" IN ('text','select','date'));
