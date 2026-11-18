@@ -11,7 +11,7 @@ export const GRID_COLUMNS = [
   { key: "days", label: "Days", width: 72 },
   { key: "predecessors", label: "Predecessors", width: 128 },
   { key: "mode", label: "Mode", width: 100 },
-  { key: "actions", label: "Actions", width: 108 },
+  { key: "actions", label: "Actions", width: 136 },
 ] as const;
 export const GRID_TEMPLATE = GRID_COLUMNS.map((c, i) =>
   i === GRID_COLUMNS.length - 1 ? `minmax(${c.width}px, 1fr)` : `${c.width}px`,

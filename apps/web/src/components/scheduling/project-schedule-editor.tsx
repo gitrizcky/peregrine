@@ -45,6 +45,7 @@ import {
   IndentDecrease,
   Plus,
   Trash2,
+  Diamond,
   Undo2,
 } from "lucide-react";
 import {
@@ -448,20 +449,21 @@ export function ProjectScheduleEditor({
       setError(e instanceof Error ? e.message : "Invalid edit.");
     }
   }
-  function newTask() {
+  /** Milestones are zero-day tasks; the shortcut saves typing 0 into Days. */
+  function newTask(milestone = false) {
     commit({
       ...plan,
       tasks: [
         ...plan.tasks,
         {
           id: crypto.randomUUID(),
-          name: "New task",
+          name: milestone ? "New milestone" : "New task",
           parentId: null,
           order: plan.tasks.length
             ? Math.max(...plan.tasks.map((t) => t.order)) + 1
             : 0,
           mode: "auto",
-          duration: 1,
+          duration: milestone ? 0 : 1,
           manualStart: null,
           manualFinish: null,
           predecessors: [],
@@ -1101,6 +1103,13 @@ export function ProjectScheduleEditor({
                               {row.wbs}
                             </span>
                             <ScheduleWorkBadge id={task.id} />
+                            {!row.summary && task.duration === 0 && (
+                              <Diamond
+                                className="ml-1 size-3 shrink-0 fill-primary text-primary"
+                                aria-label="Milestone"
+                                role="img"
+                              />
+                            )}
                             <Cell
                               label={`Task name ${row.row}`}
                               value={task.name}
@@ -1225,20 +1234,35 @@ export function ProjectScheduleEditor({
                               action: () => outdent(task),
                             },
                             {
+                              label: task.duration === 0 ? "Make task" : "Make milestone",
+                              aria: `Milestone task ${row.row}`,
+                              icon: Diamond,
+                              // Flip between a milestone (0 days) and a 1-day task; manual start dates are kept.
+                              action: () =>
+                                attempt(() => duration(task, task.duration === 0 ? "1" : "0")),
+                              // Summary dates come from their children.
+                              disabled: row.summary,
+                              pressed: !row.summary && task.duration === 0,
+                            },
+                            {
                               label: "Remove",
                               icon: Trash2,
                               action: () => remove(task),
                             },
-                          ].map(({ label, icon: Icon, action }) => (
+                          ].map(({ label, aria, icon: Icon, action, disabled, pressed }) => (
                             <button
-                              key={label}
-                              className="rounded p-1.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"
+                              key={aria ?? label}
+                              className={cn(
+                                "rounded p-1.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30",
+                                pressed && "text-primary",
+                              )}
                               title={label}
-                              aria-label={`${label} task ${row.row}`}
-                              disabled={readOnly}
+                              aria-label={aria ?? `${label} task ${row.row}`}
+                              aria-pressed={pressed}
+                              disabled={readOnly || disabled}
                               onClick={action}
                             >
-                              <Icon className="size-3.5" />
+                              <Icon className={cn("size-3.5", pressed && "fill-current")} />
                             </button>
                           ))}
                         </div>
@@ -1330,18 +1354,29 @@ export function ProjectScheduleEditor({
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs">
+        <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
           variant="outline"
           disabled={readOnly || plan.tasks.length >= 1000}
-          onClick={newTask}
+          onClick={() => newTask()}
         >
           <Plus className="size-4" />
           Add task
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={readOnly || plan.tasks.length >= 1000}
+          onClick={() => newTask(true)}
+        >
+          <Diamond className="size-4" />
+          Add milestone
+        </Button>
+        </div>
         <span className="text-muted-foreground">
           Drag ⠿ to reorder (dates follow predecessors, not row order) · Enter
-          commits · Escape cancels · 2FS+1d · Duration 0 = milestone · Apply
+          commits · Escape cancels · 2FS+1d · ◆ or Duration 0 = milestone · Apply
           publishes to existing tasks
         </span>
       </div>

@@ -487,3 +487,34 @@ test("exports a 16:9 slide image at 3840x2160", async ({ page }) => {
   // IHDR width/height live at bytes 16–23 of every PNG.
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160]);
 });
+
+test("milestone shortcuts: Add milestone and the per-row toggle", async ({
+  page,
+}) => {
+  await newSchedule(page);
+  await page.getByRole("button", { name: "Add milestone", exact: true }).click();
+  await expect(page.getByLabel("Task name 1", { exact: true })).toHaveValue(
+    "New milestone",
+  );
+  await expect(page.getByLabel("Duration 1", { exact: true })).toHaveValue("0");
+  const toggle1 = page.getByRole("button", { name: "Milestone task 1" });
+  await expect(toggle1).toHaveAttribute("aria-pressed", "true");
+  // Back to a 1-day task, then to a milestone again.
+  await toggle1.click();
+  await expect(page.getByLabel("Duration 1", { exact: true })).toHaveValue("1");
+  await expect(toggle1).toHaveAttribute("aria-pressed", "false");
+  // A manual task keeps its start; as a milestone its finish equals its start.
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await cell(page, "Duration 2", "3");
+  await page
+    .getByLabel("Scheduling mode 2", { exact: true })
+    .selectOption("manual");
+  await page.getByRole("button", { name: "Milestone task 2" }).click();
+  await expect(page.getByLabel("Start 2", { exact: true })).toHaveValue(
+    "2027-01-04T08:00",
+  );
+  await expect(page.getByLabel("Finish 2", { exact: true })).toHaveValue(
+    "2027-01-04T08:00",
+  );
+  await expect(page.getByLabel("Duration 2", { exact: true })).toHaveValue("0");
+});
