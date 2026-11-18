@@ -3,6 +3,7 @@ import { getDb } from "@peregrine/database";
 import { issues, notificationPreferences, statuses, teams, userNotifications } from "@peregrine/database/schema";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Transaction } from "./tasks";
+import { pushNotificationsAfterCommit } from "./web-push";
 
 export type NotificationKind = "assignment" | "mention" | "status_change";
 export type NotificationCandidate = { userId: string; issueId: string; kind: NotificationKind; detail?: string | null };
@@ -36,7 +37,9 @@ export async function notifyTx(tx: Transaction, actor: string, candidates: Notif
       return candidate.kind === "mention" ? preference.mentions : preference.assignments;
     })
     .map((candidate) => ({ ...candidate, actorId: actor }));
-  if (rows.length) await tx.insert(userNotifications).values(rows);
+  if (!rows.length) return;
+  const inserted = await tx.insert(userNotifications).values(rows).returning({ id: userNotifications.id });
+  pushNotificationsAfterCommit(inserted.map((row) => row.id));
 }
 
 export async function listNotifications(userId: string, workspaceId: string) {

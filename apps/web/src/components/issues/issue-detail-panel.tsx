@@ -11,7 +11,7 @@ import dynamic from "next/dynamic";
 import type { IssuePriority, RelationType } from "@peregrine/types";
 
 const TiptapEditor = dynamic(() => import("./tiptap-editor"), { ssr: false });
-import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Copy, Flag, FolderOpen, GitBranch, Hash, Link2, MessageCircle, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Users, X } from "lucide-react";
+import { AlignLeft, ArrowUpRight, Calendar, Check, CheckSquare, Circle, Cloud, Copy, Flag, FolderOpen, GitBranch, Hash, Link2, MessageCircle, MessageSquare, Paperclip, Plus, Repeat, Tag, Trash2, Upload, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useRestoreFocus } from "@/hooks/use-restore-focus";
@@ -31,6 +31,10 @@ import { CrqRequestDialog } from "@/components/workflow/crq-request-dialog";
 import { DeliverablesSection, IssueFieldInput, useTeamWorkflow } from "@/components/workflow/issue-workflow";
 import { checklistPromptFor } from "@/lib/workflow/templates";
 import { PriorityIcon, StatusChip } from "./issue-primitives";
+import { confirmAttachmentUploadAction, getAttachmentDownloadUrlAction, requestAttachmentUploadAction } from "@/actions/attachment-actions";
+
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+const formatBytes = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 const relationTypes: RelationType[] = ["blocks", "blocked_by", "duplicate", "related"];
 const priorities: IssuePriority[] = ["Urgent", "High", "Medium", "Low", "No Priority"];
@@ -64,6 +68,10 @@ export function IssueDetailPanel() {
   const deleteChecklistItem = useWorkspaceStore((state) => state.deleteChecklistItem);
   const addOneDriveAttachment = useWorkspaceStore((state) => state.addOneDriveAttachment);
   const deleteAttachment = useWorkspaceStore((state) => state.deleteAttachment);
+  const addFileAttachment = useWorkspaceStore((state) => state.addFileAttachment);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [comment, setComment] = useState("");
   const [labelsPending, setLabelsPending] = useState(false);
   const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
@@ -661,16 +669,35 @@ export function IssueDetailPanel() {
                       <ul className="mb-3 overflow-hidden rounded-xl border border-border">
                         {issueAttachments.map((att) => (
                           <li key={att.id} className="flex min-h-12 items-center gap-2.5 border-b border-border px-3 py-1.5 last:border-b-0">
-                            <Cloud className="size-4 shrink-0 text-priority-low" />
-                            <a
-                              href={att.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="min-w-0 flex-1 truncate rounded-md text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {att.name}
-                            </a>
-                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Document link</span>
+                            {att.type === "file" ? <Paperclip className="size-4 shrink-0 text-muted-foreground" /> : <Cloud className="size-4 shrink-0 text-priority-low" />}
+                            {att.type === "file" ? (
+                              <button
+                                type="button"
+                                className="min-w-0 flex-1 truncate rounded-md text-left text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                                onClick={async () => {
+                                  setUploadError("");
+                                  try {
+                                    window.open(await getAttachmentDownloadUrlAction(att.id), "_blank", "noopener,noreferrer");
+                                  } catch {
+                                    setUploadError("Unable to download this file. Please try again.");
+                                  }
+                                }}
+                              >
+                                {att.name}
+                              </button>
+                            ) : (
+                              <a
+                                href={att.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="min-w-0 flex-1 truncate rounded-md text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                {att.name}
+                              </a>
+                            )}
+                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                              {att.type === "file" ? (att.size ? formatBytes(att.size) : "File") : "Document link"}
+                            </span>
                             <Button size="icon-sm" variant="ghost" aria-label={`Remove ${att.name}`} onClick={() => deleteAttachment(att.id)}>
                               <Trash2 className="size-4" />
                             </Button>
@@ -678,6 +705,45 @@ export function IssueDetailPanel() {
                         ))}
                       </ul>
                     )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="hidden"
+                      aria-label="Upload a file attachment"
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file || uploading) return;
+                        if (file.size > MAX_UPLOAD_BYTES) {
+                          setUploadError(`Files can be at most ${formatBytes(MAX_UPLOAD_BYTES)}.`);
+                          return;
+                        }
+                        setUploading(true);
+                        setUploadError("");
+                        try {
+                          const meta = { name: file.name, size: file.size, mimeType: file.type || "application/octet-stream" };
+                          const { key, uploadUrl } = await requestAttachmentUploadAction(issue.id, meta);
+                          const response = await fetch(uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": meta.mimeType } });
+                          if (!response.ok) throw new Error("upload failed");
+                          addFileAttachment(await confirmAttachmentUploadAction(issue.id, key, meta));
+                        } catch {
+                          setUploadError("Unable to upload this file. Check your connection and try again.");
+                        } finally {
+                          setUploading(false);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mb-2 w-full justify-start gap-2 border-dashed text-muted-foreground"
+                      disabled={uploading}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload className="size-4" />
+                      {uploading ? "Uploading…" : "Upload file"}
+                    </Button>
+                    {uploadError && <p role="alert" className="mb-2 text-sm text-destructive">{uploadError}</p>}
                     <Button
                       type="button"
                       variant="outline"

@@ -229,6 +229,7 @@ type WorkspaceState = WorkspaceSeed & {
   toggleChecklistItem: (itemId: string) => void;
   deleteChecklistItem: (itemId: string) => void;
   addOneDriveAttachment: (issueId: string, url: string, name: string) => void;
+  addFileAttachment: (attachment: Attachment) => void;
   deleteAttachment: (attachmentId: string) => void;
   mutationError: string | null;
   /** Save state of a task's description only; absent means nothing is in flight or the last save succeeded. */
@@ -721,6 +722,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         }));
       });
   },
+  addFileAttachment: (attachment) => set((state) => ({ attachments: [...state.attachments, attachment] })),
   deleteAttachment: (attachmentId) => {
     set((state) => ({ attachments: state.attachments.filter((a) => a.id !== attachmentId) }));
     // Optimistic links have no server row yet.

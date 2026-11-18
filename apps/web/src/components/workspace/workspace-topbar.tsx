@@ -4,6 +4,7 @@ import type { DisplayPreference } from "@peregrine/types";
 import { Bell, Menu, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect } from "react";
 import { listNotificationsAction } from "@/actions/notification-actions";
+import { PushToggle } from "@/components/workspace/push-toggle";
 import { CreateTaskDialog } from "@/components/issues/create-task-dialog";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -201,6 +202,7 @@ function NotificationsMenu() {
             ))
           )}
         </div>
+        <PushToggle />
       </DropdownMenuContent>
     </DropdownMenu>
   );

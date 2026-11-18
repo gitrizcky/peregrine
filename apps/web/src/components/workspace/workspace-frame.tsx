@@ -62,6 +62,16 @@ export function WorkspaceFrame({
     hydrateWorkspace(initialData, currentUserId);
   }, [currentUserId, hydrateWorkspace, initialData]);
 
+  // Push notifications open /<workspace>?issue=<id>; show that task, then drop the parameter.
+  useEffect(() => {
+    const issueId = new URLSearchParams(window.location.search).get("issue");
+    if (!issueId) return;
+    useWorkspaceStore.getState().selectIssue(issueId);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("issue");
+    window.history.replaceState(null, "", url);
+  }, []);
+
   // Login reopens the workspace this browser used last.
   useEffect(() => {
     document.cookie = `kanbankita_workspace=${encodeURIComponent(initialData.workspace.slug)}; path=/; max-age=${365 * 86400}; samesite=lax`;

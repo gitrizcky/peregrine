@@ -536,6 +536,16 @@ export const userNotifications = peregrineSchema.table("user_notifications", {
   userIdx: index("user_notifications_user_created_idx").on(t.userId, t.createdAt),
   issueIdx: index("user_notifications_issue_idx").on(t.issueId),
 }));
+/** Browser Web Push subscriptions (one row per browser/device); the endpoint is unique to a browser profile. */
+export const pushSubscriptions = peregrineSchema.table("push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ userIdx: index("push_subscriptions_user_idx").on(t.userId) }));
 export const pushDeliveries = peregrineSchema.table("push_deliveries", {
   id: uuid("id").primaryKey().defaultRandom(),
   eventId: uuid("event_id").notNull().references(() => notificationOutbox.id, { onDelete: "cascade" }),

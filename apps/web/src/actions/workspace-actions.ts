@@ -31,6 +31,7 @@ import { requireUser } from "@/lib/server/auth";
 import { requireTeamAccess, requireWorkspaceAdminForTeam, validateDates } from "@/lib/server/planning-access";
 import { createTaskTx, updateTaskTx, commentTx, taskAccess, workspaceAccess } from "@/lib/server/tasks";
 import { ServiceError } from "@/lib/server/errors";
+import { deleteObject } from "@/lib/server/storage";
 import { inviteToTeam } from "@/lib/server/invitations";
 import { removeWorkspaceMember } from "@/lib/server/members";
 import { workspaceTemplateSchema } from "@/lib/registration-validation";
@@ -711,6 +712,8 @@ export async function deleteAttachmentAction(attachmentId: string) {
   if (!attachment) return;
   await taskAccess(actor.id, attachment.issueId);
   await getDb().delete(attachments).where(eq(attachments.id, attachmentId));
+  // Best effort: an orphaned object costs storage only, and must not block removing the attachment.
+  if (attachment.type === "file") await deleteObject(attachment.url).catch((error) => console.error("r2 delete failed", error));
   revalidatePath("/", "layout");
 }
 

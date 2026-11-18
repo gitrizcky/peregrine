@@ -47,6 +47,22 @@ services:
       # and never change or lose it: every stored email becomes unreadable. The service refuses to run without it.
       - key: EMAIL_ENCRYPTION_KEY
         sync: false
+      # Web Push VAPID pair (npx web-push generate-vapid-keys). Never rotate: it invalidates every subscription.
+      - key: NEXT_PUBLIC_VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_CONTACT_EMAIL
+        sync: false
+      # Cloudflare R2 (private bucket) for task file attachments. Leave unset to disable uploads.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
