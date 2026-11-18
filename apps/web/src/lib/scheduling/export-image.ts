@@ -2,6 +2,7 @@
 // Self-contained means: hex colours only (no CSS variables or oklch) and a system font stack,
 // because an SVG rasterised through <img> cannot load web fonts and PowerPoint ignores CSS vars.
 import { isWorkingDate } from "@peregrine/scheduling";
+import { linkGeometry, type LinkEnd, type LinkType } from "./links";
 
 export const SLIDE_WIDTH = 1920;
 export const SLIDE_HEIGHT = 1080;
@@ -34,9 +35,13 @@ const COLOR = {
   critical: "#c4372b",
   target: "#d97706",
   today: "#2563eb",
+  link: "#59675f",
 };
 
 export type ExportRow = {
+  /** Only needed to draw dependency connectors. */
+  id?: string;
+  predecessors?: { taskId: string; type: LinkType }[];
   wbs: string;
   name: string;
   depth: number;
@@ -55,6 +60,8 @@ export type ExportModel = {
   forecast: string | null;
   today: string;
   critical: boolean;
+  /** Draw dependency connectors (both ends must be on the same slide). */
+  links?: boolean;
   /** Half-open YYYY-MM-DD range. Omit to fit the whole project. */
   range?: { start: string; end: string };
 };
@@ -252,6 +259,7 @@ export function buildScheduleSlides(model: ExportModel, measure: Measure): strin
     push(`<line x1="${CHART_LEFT}" x2="${CHART_LEFT}" y1="${TABLE_TOP}" y2="${n(bodyEnd)}" stroke="${COLOR.border}"/>`);
     push(`<line x1="${CHART_RIGHT}" x2="${CHART_RIGHT}" y1="${TABLE_TOP}" y2="${n(bodyEnd)}" stroke="${COLOR.border}"/>`);
     // Rows
+    const ends = new Map<string, LinkEnd & { critical: boolean }>();
     push(`<clipPath id="chart"><rect x="${CHART_LEFT}" y="${BODY_TOP}" width="${CHART_RIGHT - CHART_LEFT}" height="${n(bodyEnd - BODY_TOP)}"/></clipPath>`);
     rows.forEach((row, i) => {
       const top = BODY_TOP + i * rowHeight,
@@ -275,6 +283,13 @@ export function buildScheduleSlides(model: ExportModel, measure: Measure): strin
       const start = timeX(row.start),
         end = Math.max(timeX(row.finish), start + 3);
       const bar = rowHeight * 0.46;
+      if (row.id)
+        ends.set(
+          row.id,
+          row.duration === 0 && !row.summary
+            ? { start: start - rowHeight * 0.26, end: start + rowHeight * 0.26, mid, half: rowHeight * 0.26, center: start, critical: row.critical }
+            : { start, end, mid, half: row.summary ? bar / 3 : bar / 2, critical: row.critical },
+        );
       if (row.summary) {
         const y = mid - bar / 3,
           h = bar / 2;
@@ -293,6 +308,20 @@ export function buildScheduleSlides(model: ExportModel, measure: Measure): strin
           `<rect clip-path="url(#chart)" x="${n(start)}" y="${n(mid - bar / 2)}" width="${n(end - start)}" height="${n(bar)}" rx="4" fill="${color}" fill-opacity="${row.manual ? 0.75 : 1}"/>`,
         );
     });
+    // Dependency connectors
+    let linked = false;
+    if (model.links)
+      for (const row of rows)
+        for (const link of row.predecessors ?? []) {
+          const a = ends.get(link.taskId),
+            b = row.id ? ends.get(row.id) : undefined;
+          if (!a || !b) continue;
+          linked = true;
+          const color = model.critical && a.critical && b.critical ? COLOR.critical : COLOR.link;
+          const g = linkGeometry(link.type, a, b, rowHeight, 5);
+          push(`<path clip-path="url(#chart)" d="${g.d}" fill="none" stroke="${color}" stroke-width="2"/>`);
+          push(`<path clip-path="url(#chart)" d="${g.arrow}" fill="${color}"/>`);
+        }
     // Reference lines
     const marker = (date: string | null, color: string, label: string, dash: string) => {
       if (!date) return;
@@ -325,6 +354,13 @@ export function buildScheduleSlides(model: ExportModel, measure: Measure): strin
     push(`<path d="M${lx + 9},${fy - 16}l9,9l-9,9l-9,-9Z" fill="${COLOR.primary}"/>`);
     push(`<text x="${lx + 26}" y="${fy}" font-size="16" fill="${COLOR.muted}">Milestone</text>`);
     lx += 26 + measure("Milestone", 16, 400) + 28;
+    if (linked) {
+      // Elbow with a downward arrow, like the connectors on the chart.
+      push(`<path d="M${lx},${fy - 13}H${lx + 18}V${fy - 5}" fill="none" stroke="${COLOR.link}" stroke-width="2"/>`);
+      push(`<path d="M${lx + 18},${fy + 1}l-5,-8h10Z" fill="${COLOR.link}"/>`);
+      push(`<text x="${lx + 32}" y="${fy}" font-size="16" fill="${COLOR.muted}">Dependency</text>`);
+      lx += 32 + measure("Dependency", 16, 400) + 28;
+    }
     if (unit === "day" && scale >= 6) {
       push(`<rect x="${lx}" y="${fy - 13}" width="28" height="14" fill="${COLOR.shade}" stroke="${COLOR.border}"/>`);
       push(`<text x="${lx + 36}" y="${fy}" font-size="16" fill="${COLOR.muted}">Non-working day</text>`);

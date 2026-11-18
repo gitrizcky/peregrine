@@ -199,6 +199,7 @@ export function ProjectScheduleEditor({
   );
   const [busy, setBusy] = useState(false),
     [critical, setCritical] = useState(false),
+    [showLinks, setShowLinks] = useState(true),
     [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [confirmation, setConfirmation] = useState<"apply" | "discard" | null>(
       null,
@@ -661,12 +662,15 @@ export function ProjectScheduleEditor({
       forecast: schedule.finishDate,
       today: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
       critical: critical && schedule.cpmAvailable,
+      links: showLinks,
       // Exactly what the grid shows, so collapsed phases export as one summary row.
       rows: visible.flatMap((row) => {
         const t = byId.get(row.task.id);
         return t
           ? [
               {
+                id: t.id,
+                predecessors: t.predecessors.map((p) => ({ taskId: p.taskId, type: p.type })),
                 wbs: row.wbs,
                 name: t.name,
                 depth: row.depth,
@@ -852,6 +856,14 @@ export function ProjectScheduleEditor({
             onChange={(e) => setCritical(e.target.checked)}
           />
           Critical path
+        </label>
+        <label className="flex items-center gap-2 pb-2">
+          <input
+            type="checkbox"
+            checked={showLinks}
+            onChange={(e) => setShowLinks(e.target.checked)}
+          />
+          Links
         </label>
         <label>
           Timeline scale
@@ -1302,6 +1314,7 @@ export function ProjectScheduleEditor({
             <Gantt
               tasks={visible.flatMap((row) => scheduledById.get(row.task.id) ?? [])}
               critical={critical}
+              links={showLinks}
               cpmAvailable={result.schedule.cpmAvailable}
               window={timeline}
               plan={plan}

@@ -7,6 +7,7 @@ import {
   type ScheduledTask,
   type SchedulePlan,
 } from "@peregrine/scheduling";
+import { linkGeometry, type LinkEnd } from "@/lib/scheduling/links";
 import { HEADER_HEIGHT, ROW_HEIGHT } from "./schedule-layout";
 
 // Shared by every scale so switching views keeps the chart width; narrower panes scroll horizontally.
@@ -30,6 +31,7 @@ export function Gantt({
   hoveredId,
   onHover,
   onJump,
+  links = true,
 }: {
   /** Exactly the rows the task grid renders, in the same order. */
   tasks: ScheduledTask[];
@@ -41,6 +43,8 @@ export function Gantt({
   hoveredId: string | null;
   onHover: (id: string | null) => void;
   onJump: (date: string) => void;
+  /** Draw dependency connectors between predecessors and successors. */
+  links?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [paneWidth, setPaneWidth] = useState(420);
@@ -89,6 +93,36 @@ export function Gantt({
         : window.months;
   const singleRow = window.view === "months";
   const today = localToday();
+  // Bar geometry used by connectors; must match the shapes drawn per row below.
+  const ends = new Map<string, LinkEnd & { critical: boolean }>();
+  tasks.forEach((task, i) => {
+    const mid = HEADER_HEIGHT + i * ROW_HEIGHT + ROW_HEIGHT / 2,
+      start = x(task.startDate);
+    ends.set(
+      task.id,
+      task.duration === 0 && !task.summary
+        ? { start: start - 9, end: start + 9, mid, half: 10, center: start, critical: task.critical }
+        : {
+            start,
+            end: start + Math.max(3, x(task.finishDate) - start),
+            mid,
+            half: 9,
+            critical: task.critical,
+          },
+    );
+  });
+  const connectors = links
+    ? tasks.flatMap((task) =>
+        task.predecessors.flatMap((link) => {
+          const a = ends.get(link.taskId),
+            b = ends.get(task.id);
+          // Hidden (collapsed) predecessors have no row to connect from.
+          if (!a || !b) return [];
+          const hot = critical && cpmAvailable && a.critical && b.critical;
+          return [{ key: `${link.taskId}-${task.id}`, hot, ...linkGeometry(link.type, a, b, ROW_HEIGHT) }];
+        }),
+      )
+    : [];
   const markers = [
     targetDate && targetDate >= window.start && targetDate < window.end
       ? {
@@ -319,6 +353,24 @@ export function Gantt({
               </g>
             );
           })}
+          {/* Above the rows so the hover tint never hides a connector. */}
+          <g data-links aria-hidden="true" pointerEvents="none">
+            {connectors.map((link) => (
+              <g key={link.key}>
+                <path
+                  d={link.d}
+                  fill="none"
+                  stroke={link.hot ? "var(--destructive)" : "var(--muted-foreground)"}
+                  strokeOpacity={0.75}
+                  strokeWidth={1.25}
+                />
+                <path
+                  d={link.arrow}
+                  fill={link.hot ? "var(--destructive)" : "var(--muted-foreground)"}
+                />
+              </g>
+            ))}
+          </g>
           {markers.map((marker) => (
             <line
               key={marker.key}

@@ -58,4 +58,19 @@ describe("schedule slide export", () => {
     );
     expect(svg).toContain("01 Nov 2026 – 31 Oct 2027");
   });
+  it("draws dependency connectors between rows on the same slide", () => {
+    const base = model(3, { links: true });
+    base.rows = base.rows.map((row, i) => ({
+      ...row,
+      id: `t${i}`,
+      start: `2026-11-${String(9 + i * 7).padStart(2, "0")}T08:00`,
+      finish: `2026-11-${String(13 + i * 7).padStart(2, "0")}T17:00`,
+      predecessors: i ? [{ taskId: `t${i - 1}`, type: "FS" as const }] : [],
+    }));
+    const [svg] = buildScheduleSlides(base, measure);
+    expect(svg.match(/stroke-width="2"\/>/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(svg).toContain("Dependency");
+    const [plain] = buildScheduleSlides({ ...base, links: false }, measure);
+    expect(plain).not.toContain("Dependency");
+  });
 });

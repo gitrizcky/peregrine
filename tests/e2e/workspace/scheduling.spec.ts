@@ -376,6 +376,13 @@ test("drag and keyboard reorder rows across phases with Undo", async ({
     await cell(page, `Task name ${i + 1}`, name);
   }
   await cell(page, "Predecessors 3", "2FS");
+  // The 2FS link is drawn as a connector, and the Links toggle hides it.
+  const connectors = page.locator("[data-links] > g");
+  await expect(connectors).toHaveCount(1);
+  await page.getByLabel("Links", { exact: true }).uncheck();
+  await expect(connectors).toHaveCount(0);
+  await page.getByLabel("Links", { exact: true }).check();
+  await expect(connectors).toHaveCount(1);
   const names = () =>
     page
       .locator("[role=row][data-task-id] input[aria-label^='Task name']")
