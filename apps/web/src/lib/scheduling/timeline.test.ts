@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { timelineLastDate, timelineWindow } from "./timeline";
+import {
+  timelineLastDate,
+  timelineOffsetFor,
+  timelineWindow,
+  timelineYears,
+} from "./timeline";
 
 describe("fixed schedule timeline windows", () => {
   it("shows 30 consecutive calendar days and moves by complete windows", () => {
@@ -56,5 +61,27 @@ describe("fixed schedule timeline windows", () => {
       { date: "2027-01-28", end: "2027-02-01", label: "Jan 2027" },
       { date: "2027-02-01", end: "2027-02-27", label: "Feb 2027" },
     ]);
+  });
+  it("shows twelve calendar months from the project start month for the 1-year view", () => {
+    const window = timelineWindow("2026-11-09", "year");
+    expect(window).toMatchObject({
+      start: "2026-11-01",
+      end: "2027-11-01",
+      days: 365,
+    });
+    expect(window.ticks).toHaveLength(12);
+    expect(window.ticks[0]).toMatchObject({ date: "2026-11-01", label: "Nov" });
+    expect(timelineYears(window).map((y) => y.label)).toEqual(["2026", "2027"]);
+    expect(timelineWindow("2026-11-09", "year", 1).start).toBe(window.end);
+    expect(timelineWindow("2026-11-09", "year", -1).end).toBe(window.start);
+    expect(timelineWindow("2024-01-15", "year").days).toBe(366);
+  });
+  it("finds the window offset that contains a date for every view", () => {
+    for (const view of ["days", "weeks", "months", "year"] as const)
+      for (const date of ["2026-08-30", "2026-11-09", "2027-02-14", "2028-06-01"]) {
+        const offset = timelineOffsetFor("2026-11-09", view, date);
+        const window = timelineWindow("2026-11-09", view, offset);
+        expect(window.start <= date && date < window.end).toBe(true);
+      }
   });
 });

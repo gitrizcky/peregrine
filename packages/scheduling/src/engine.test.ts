@@ -11,6 +11,7 @@ import {
   indentTask,
   outdentTask,
   moveSibling,
+  moveTask,
   type SchedulePlan,
   type ScheduleTask,
   type ScheduleLink,
@@ -340,6 +341,36 @@ describe("outline editing", () => {
       id(3),
     ]);
     expect(moved.tasks.find((t) => t.id === id(3))?.parentId).toBe(id(1));
+  });
+  it("drags a task before or after any row, adopting the anchor's parent", () => {
+    const p = plan();
+    p.tasks[1].predecessors = [];
+    p.tasks.push(task(3, { parentId: id(1) }), task(4, { parentId: id(1) }), task(5));
+    const before = moveTask(p, id(5), { beforeId: id(4) });
+    expect(outline(before.tasks).map((r) => r.task.id)).toEqual([
+      id(1), id(3), id(5), id(4), id(2),
+    ]);
+    expect(before.tasks.find((t) => t.id === id(5))?.parentId).toBe(id(1));
+    const siblings = before.tasks
+      .filter((t) => t.parentId === id(1))
+      .map((t) => t.order)
+      .sort();
+    expect(siblings).toEqual([0, 1, 2]);
+    const out = moveTask(before, id(3), { afterId: id(2) });
+    expect(outline(out.tasks).map((r) => r.task.id)).toEqual([
+      id(1), id(5), id(4), id(2), id(3),
+    ]);
+    expect(out.tasks.find((t) => t.id === id(3))?.parentId).toBeNull();
+  });
+  it("moves summaries with their subtree and keeps predecessor IDs", () => {
+    const p = plan();
+    p.tasks.push(task(3, { parentId: id(4) }), task(4));
+    const moved = moveTask(p, id(4), { beforeId: id(1) });
+    expect(outline(moved.tasks).map((r) => r.task.id)).toEqual([
+      id(4), id(3), id(1), id(2),
+    ]);
+    expect(moved.tasks.find((t) => t.id === id(2))?.predecessors[0].taskId).toBe(id(1));
+    expect(() => moveTask(moved, id(4), { afterId: id(3) })).toThrow(/own subtree/);
   });
   it("refuses to turn a linked executable task into a summary", () => {
     expect(() => indentTask(plan(), id(2))).toThrow(/summary/);

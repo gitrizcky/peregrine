@@ -5,6 +5,9 @@ import {
   expectNoHorizontalOverflow,
   taskRow,
 } from "./helpers";
+// The drag-and-drop live region is also role="status"; target the schedule's save status.
+const saveStatus = (page: Page) =>
+  page.getByLabel("Project schedule", { exact: true }).locator("p[role=status]");
 async function newSchedule(page: Page) {
   await openView(page, "Projects");
   const name = uniqueName("Schedule");
@@ -36,7 +39,7 @@ async function apply(page: Page) {
     .getByRole("button", { name: "Apply changes", exact: true })
     .click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("status")).toContainText("All changes applied");
+  await expect(saveStatus(page)).toContainText("All changes applied");
 }
 test("private draft recovery, invalid edit rollback, Apply and existing task consistency", async ({
   page,
@@ -56,7 +59,7 @@ test("private draft recovery, invalid edit rollback, Apply and existing task con
   await expect(page.getByLabel("Predecessors 1", { exact: true })).toHaveValue(
     "",
   );
-  await expect(page.getByRole("status")).toContainText("Private draft saved");
+  await expect(saveStatus(page)).toContainText("Private draft saved");
   page.on("dialog", (dialog) => dialog.accept());
   await page.reload();
   await expect(page.getByLabel("Task name 1", { exact: true })).toHaveValue(
@@ -129,9 +132,8 @@ test("nested WBS, stable row references, collapse, undo, milestones, keyboard an
   await expect(title).toHaveValue("Design");
   await title.focus();
   await title.press("Tab");
-  await expect(
-    page.getByLabel("Scheduling mode 2", { exact: true }),
-  ).toBeFocused();
+  // Columns now read Name → Start → Finish → Days; auto dates are text, so Tab lands on Days.
+  await expect(page.getByLabel("Duration 2", { exact: true })).toBeFocused();
   await page.setViewportSize({ width: 375, height: 812 });
   await expectNoHorizontalOverflow(page);
   await page
@@ -214,7 +216,8 @@ test("versioned template import previews and applies 200 tasks, and exports the 
     page.getByLabel("Predecessors 200", { exact: true }),
   ).toHaveValue("199FS");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export JSON", exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Schedule JSON" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("kanbankita-schedule-v1.json");
 });
@@ -233,7 +236,7 @@ test("timeline keeps fixed 30-day, 12-week, and 3-month windows for long project
   await expect(chart).toHaveAttribute("data-window-days", "30");
   await expect(chart.locator("[data-timeline-tick]")).toHaveCount(30);
   await expect(page.getByLabel("Visible timeline range")).toHaveText(
-    "2027-01-04 – 2027-02-02",
+    "04 Jan 2027 – 02 Feb 2027",
   );
   const width = (await chart.boundingBox())!.width;
   await page.getByLabel("Timeline scale").selectOption("weeks");
@@ -272,7 +275,10 @@ test("task grid and timeline scroll horizontally on their own, vertically togeth
   const top = async (locator: typeof grid) => (await locator.boundingBox())!.y;
   await timeline.evaluate((node) => (node.scrollTop = 400));
   await expect.poll(() => grid.evaluate((node) => node.scrollTop)).toBe(400);
-  expect(await top(grid.locator("thead"))).toBeCloseTo(await top(grid), 0);
+  expect(await top(grid.locator("[data-grid-header]"))).toBeCloseTo(
+    await top(grid),
+    0,
+  );
   expect(await top(timeline.locator("svg").first())).toBeCloseTo(
     await top(timeline),
     0,
@@ -283,4 +289,194 @@ test("task grid and timeline scroll horizontally on their own, vertically togeth
   expect(await timeline.evaluate((node) => node.scrollLeft)).toBe(200);
   await grid.evaluate((node) => (node.scrollTop = 100));
   await expect.poll(() => timeline.evaluate((node) => node.scrollTop)).toBe(100);
+});
+
+async function importTasks(page: Page, count: number) {
+  const uuid = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  await page.getByLabel("Import schedule JSON").setInputFiles({
+    name: "schedule.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        projectId: uuid(999),
+        start: "2027-01-04",
+        calendar: { holidays: [] },
+        tasks: Array.from({ length: count }, (_, i) => ({
+          id: uuid(i + 1),
+          name: `Imported schedule ${i + 1}`,
+          order: i,
+          parentId: null,
+          mode: "auto",
+          duration: 1,
+          manualStart: null,
+          manualFinish: null,
+          isNew: false,
+          predecessors: i ? [{ taskId: uuid(i), type: "FS", lag: 0 }] : [],
+        })),
+      }),
+    ),
+  });
+  await page
+    .getByRole("dialog", { name: "Preview schedule import" })
+    .getByRole("button", { name: "Replace draft with preview" })
+    .click();
+  await expect(
+    page.getByLabel(`Task name ${count}`, { exact: true }),
+  ).toBeAttached();
+}
+
+for (const zoom of ["1", "0.8"])
+  test(`every grid row stays level with its Gantt row at zoom ${zoom}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await newSchedule(page);
+    await importTasks(page, 200);
+    await page.evaluate((z) => (document.documentElement.style.zoom = z), zoom);
+    const timeline = page.getByLabel("Timeline", { exact: true });
+    await timeline.evaluate((node) => (node.scrollTop = node.scrollHeight));
+    const grid = page.getByLabel("Task grid", { exact: true });
+    // Wait for the grid to follow the timeline's scroll before measuring.
+    await expect
+      .poll(async () =>
+        (await grid.evaluate((n) => n.scrollTop)) -
+        (await timeline.evaluate((n) => n.scrollTop)),
+      )
+      .toBe(0);
+    await expect
+      .poll(() => timeline.evaluate((n) => n.scrollTop))
+      .toBeGreaterThan(1000);
+    // Compare the centre of each grid row with the centre of the Gantt row of the same task.
+    const offsets = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[role=row][data-task-id]")].map(
+        (row) => {
+          const bar = document.querySelector(
+            `[data-gantt-row="${row.dataset.taskId}"] > rect`,
+          )!;
+          const a = row.getBoundingClientRect(),
+            b = bar.getBoundingClientRect();
+          return Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
+        },
+      ),
+    );
+    expect(offsets).toHaveLength(200);
+    expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
+  });
+
+test("drag and keyboard reorder rows across phases with Undo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await newSchedule(page);
+  for (const [i, name] of ["Design", "Build", "Release", "SIT"].entries()) {
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    await cell(page, `Task name ${i + 1}`, name);
+  }
+  await cell(page, "Predecessors 3", "2FS");
+  const names = () =>
+    page
+      .locator("[role=row][data-task-id] input[aria-label^='Task name']")
+      .evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value));
+  const handle = page.getByRole("button", { name: "Reorder task 4" });
+  const target = page.getByRole("row").filter({
+    has: page.getByLabel("Task name 2", { exact: true }),
+  });
+  // Hovering waits for the layout (e.g. the sidebar's width transition) to settle.
+  await handle.hover();
+  const from = (await handle.boundingBox())!,
+    to = (await target.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y - 10, { steps: 4 });
+  await page.mouse.move(from.x + from.width / 2, to.y + 6, { steps: 8 });
+  // Let dnd-kit settle its collision target, as a person hovering before dropping would.
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect.poll(names).toEqual(["Design", "SIT", "Build", "Release"]);
+  // The link moved with its tasks: Release still depends on Build, now row 3.
+  await expect(page.getByLabel("Predecessors 4", { exact: true })).toHaveValue(
+    "3FS",
+  );
+  await page.getByRole("button", { name: "Reorder task 1" }).focus();
+  for (const key of ["Space", "ArrowDown", "Space"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+  }
+  await expect.poll(names).toEqual(["SIT", "Design", "Build", "Release"]);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(names).toEqual(["Design", "SIT", "Build", "Release"]);
+});
+
+test("the grid divider resizes, remembers its width and resets", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await newSchedule(page);
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  const divider = page.getByRole("separator", { name: "Resize task grid" });
+  const grid = page.getByLabel("Task grid", { exact: true });
+  const before = (await grid.boundingBox())!.width;
+  const box = (await divider.boundingBox())!;
+  await page.mouse.move(box.x + 3, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 200, box.y + 40, { steps: 5 });
+  await page.mouse.up();
+  const after = (await grid.boundingBox())!.width;
+  expect(after).toBeLessThan(before - 150);
+  await page.reload();
+  await expect
+    .poll(async () => (await grid.boundingBox())?.width ?? 0)
+    .toBeCloseTo(after, -1);
+  await divider.focus();
+  await page.keyboard.press("End");
+  expect((await grid.boundingBox())!.width).toBeGreaterThan(before);
+  await divider.dblclick();
+  await expect
+    .poll(async () => (await grid.boundingBox())?.width ?? 0)
+    .toBeCloseTo(before, -1);
+});
+
+test("1-year scale shows twelve months and moves by a year", async ({
+  page,
+}) => {
+  await newSchedule(page);
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  const chart = page.getByRole("img", {
+    name: "Project Gantt chart with calendar dates",
+  });
+  await page.getByLabel("Timeline scale").selectOption("year");
+  await expect(chart).toHaveAttribute("data-range-start", "2027-01-01");
+  await expect(chart).toHaveAttribute("data-range-end", "2028-01-01");
+  await expect(chart).toHaveAttribute("data-window-days", "365");
+  await expect(chart.locator("[data-timeline-tick]")).toHaveCount(12);
+  await page.getByRole("button", { name: "Next timeline window" }).click();
+  await expect(chart).toHaveAttribute("data-range-start", "2028-01-01");
+  // The task is now off-window: a chip on its row jumps back to it.
+  await chart.getByRole("button", { name: /^Show New task/ }).click();
+  await expect(chart).toHaveAttribute("data-range-start", "2027-01-01");
+});
+
+test("exports a 16:9 slide image at 3840x2160", async ({ page }) => {
+  await newSchedule(page);
+  for (let i = 0; i < 3; i++)
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Image for slides/ }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Export schedule image for slides",
+  });
+  await expect(dialog).toContainText("3 visible rows → 1 slide");
+  const downloadPromise = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download image" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/-schedule\.png$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  const png = Buffer.concat(chunks);
+  // IHDR width/height live at bytes 16–23 of every PNG.
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160]);
 });

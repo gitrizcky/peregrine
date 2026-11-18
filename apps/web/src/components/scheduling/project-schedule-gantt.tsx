@@ -1,32 +1,47 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import type { TimelineWindow } from "@/lib/scheduling/timeline";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { timelineYears, type TimelineWindow } from "@/lib/scheduling/timeline";
+import { formatScheduleDate, formatScheduleDay } from "@/lib/scheduling/format";
 import {
   isWorkingDate,
-  type CalculatedSchedule,
   type ScheduledTask,
   type SchedulePlan,
 } from "@peregrine/scheduling";
+import { HEADER_HEIGHT, ROW_HEIGHT } from "./schedule-layout";
 
 // Shared by every scale so switching views keeps the chart width; narrower panes scroll horizontally.
 const MIN_CHART_WIDTH = 1400;
+// Below this many px per day, weekend stripes turn into noise (e.g. the 1-year view).
+const MIN_SHADING_SCALE = 6;
+const CHIP_WIDTH = 72;
+
+function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 
 export function Gantt({
-  schedule,
-  visible,
+  tasks,
   critical,
+  cpmAvailable,
   window,
   plan,
+  targetDate,
+  hoveredId,
+  onHover,
+  onJump,
 }: {
-  schedule: CalculatedSchedule;
-  visible: string[];
+  /** Exactly the rows the task grid renders, in the same order. */
+  tasks: ScheduledTask[];
   critical: boolean;
+  cpmAvailable: boolean;
   window: TimelineWindow;
   plan: SchedulePlan;
+  targetDate: string | null;
+  hoveredId: string | null;
+  onHover: (id: string | null) => void;
+  onJump: (date: string) => void;
 }) {
-  const tasks = visible
-    .map((id) => schedule.tasks.find((t) => t.id === id)!)
-    .filter(Boolean);
   const container = useRef<HTMLDivElement>(null);
   const [paneWidth, setPaneWidth] = useState(420);
   useEffect(() => {
@@ -43,32 +58,64 @@ export function Gantt({
   const width = Math.max(paneWidth, MIN_CHART_WIDTH),
     { days } = window,
     scale = width / days,
-    height = 48 + tasks.length * 48;
+    height = HEADER_HEIGHT + tasks.length * ROW_HEIGHT;
   const dayX = (date: string) =>
-    ((Date.parse(date + "T00:00:00Z") - base) / 86400000) * scale;
+    ((Date.parse(date.slice(0, 10) + "T00:00:00Z") - base) / 86400000) * scale;
   const x = (date: string) => {
-    const day = Date.parse(date.slice(0, 10) + "T00:00:00Z");
     const clock = Number(date.slice(11, 13)) * 60 + Number(date.slice(14, 16));
-    return (
-      ((day - base) / 86400000 +
-        Math.max(0, Math.min(1, (clock - 480) / 540))) *
-      scale
-    );
+    return dayX(date) + Math.max(0, Math.min(1, (clock - 480) / 540)) * scale;
   };
   const shading = (top: number, bottom: number) =>
-    Array.from({ length: days }, (_, i) => {
-      const date = new Date(base + i * 86400000).toISOString().slice(0, 10);
-      return isWorkingDate(date, plan.calendar.holidays) ? null : (
-        <rect
-          key={date}
-          x={i * scale}
-          y={top}
-          width={scale}
-          height={bottom - top}
-          fill="var(--muted)"
-        />
-      );
-    });
+    scale < MIN_SHADING_SCALE
+      ? null
+      : Array.from({ length: days }, (_, i) => {
+          const date = new Date(base + i * 86400000).toISOString().slice(0, 10);
+          return isWorkingDate(date, plan.calendar.holidays) ? null : (
+            <rect
+              key={date}
+              x={i * scale}
+              y={top}
+              width={scale}
+              height={bottom - top}
+              fill="var(--muted)"
+            />
+          );
+        });
+  const bands =
+    window.view === "year"
+      ? timelineYears(window)
+      : window.view === "months"
+        ? []
+        : window.months;
+  const singleRow = window.view === "months";
+  const today = localToday();
+  const markers = [
+    targetDate && targetDate >= window.start && targetDate < window.end
+      ? {
+          key: "target",
+          // The target is a finish date: draw at the end of that day.
+          x: dayX(targetDate) + scale,
+          color: "var(--color-amber-600, #d97706)",
+          dash: "6 4",
+          label: `Target ${formatScheduleDate(targetDate)}`,
+        }
+      : null,
+    today >= window.start && today < window.end
+      ? {
+          key: "today",
+          x: dayX(today) + scale / 2,
+          color: "var(--color-blue-600, #2563eb)",
+          dash: "2 4",
+          label: `Today ${formatScheduleDate(today)}`,
+        }
+      : null,
+  ].filter((m) => m !== null);
+  const jumpKey = (date: string) => (event: KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onJump(date);
+    }
+  };
   return (
     <div ref={container} className="min-w-[360px]">
       <div
@@ -83,29 +130,35 @@ export function Gantt({
       >
         <svg
           width={width}
-          height={48}
-          viewBox={`0 0 ${width} 48`}
+          height={HEADER_HEIGHT}
+          viewBox={`0 0 ${width} ${HEADER_HEIGHT}`}
           className="sticky top-0 z-10 block"
         >
-          <rect width={width} height={48} fill="var(--background)" />
-          {shading(0, 48)}
-          {window.view !== "months" &&
-            window.months.map((month) => {
-              const left = dayX(month.date),
-                right = dayX(month.end);
-              return right - left >= 48 ? (
-                <text
-                  key={month.date}
-                  x={(left + right) / 2}
-                  y={13}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fill="currentColor"
-                >
-                  {month.label}
-                </text>
-              ) : null;
-            })}
+          <rect width={width} height={HEADER_HEIGHT} fill="var(--background)" />
+          {shading(0, HEADER_HEIGHT)}
+          {bands.map((band) => {
+            const left = dayX(band.date),
+              right = dayX(band.end);
+            return (
+              <g key={band.date}>
+                {window.view === "year" && (
+                  <line x1={left} x2={left} y1={0} y2={20} stroke="var(--border)" />
+                )}
+                {right - left >= 48 && (
+                  <text
+                    x={(left + right) / 2}
+                    y={13}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={window.view === "year" ? 600 : 400}
+                    fill="currentColor"
+                  >
+                    {band.label}
+                  </text>
+                )}
+              </g>
+            );
+          })}
           {window.ticks.map((tick) => {
             const left = dayX(tick.date),
               right = dayX(tick.end);
@@ -115,13 +168,13 @@ export function Gantt({
                 <line
                   x1={left}
                   x2={left}
-                  y1={window.view === "months" ? 0 : 20}
-                  y2={48}
+                  y1={singleRow ? 0 : 20}
+                  y2={HEADER_HEIGHT}
                   stroke="var(--border)"
                 />
                 <text
                   x={(left + right) / 2}
-                  y={window.view === "months" ? 29 : 35}
+                  y={singleRow ? 29 : 35}
                   textAnchor="middle"
                   fontSize={window.view === "days" ? 9 : 10}
                   fill="currentColor"
@@ -131,55 +184,118 @@ export function Gantt({
               </g>
             );
           })}
-          <line x1={0} x2={width} y1={47.5} y2={47.5} stroke="var(--border)" />
+          {markers.map((marker) => (
+            <path
+              key={marker.key}
+              d={`M${marker.x - 5},${HEADER_HEIGHT}l5,-7l5,7Z`}
+              fill={marker.color}
+            >
+              <title>{marker.label}</title>
+            </path>
+          ))}
+          <line
+            x1={0}
+            x2={width}
+            y1={HEADER_HEIGHT - 0.5}
+            y2={HEADER_HEIGHT - 0.5}
+            stroke="var(--border)"
+          />
         </svg>
         <svg
           width={width}
-          height={height - 48}
-          viewBox={`0 48 ${width} ${height - 48}`}
+          height={height - HEADER_HEIGHT}
+          viewBox={`0 ${HEADER_HEIGHT} ${width} ${height - HEADER_HEIGHT}`}
           className="block"
+          onMouseLeave={() => onHover(null)}
         >
           <rect
-            y={48}
+            y={HEADER_HEIGHT}
             width={width}
-            height={height - 48}
+            height={height - HEADER_HEIGHT}
             fill="var(--background)"
           />
-          {shading(48, height)}
+          {shading(HEADER_HEIGHT, height)}
           {window.ticks.map((tick) => (
             <line
               key={tick.date}
               x1={dayX(tick.date)}
               x2={dayX(tick.date)}
-              y1={48}
+              y1={HEADER_HEIGHT}
               y2={height}
               stroke="var(--border)"
             />
           ))}
-          {tasks.map((task: ScheduledTask, i) => {
+          {tasks.map((task, i) => {
             const start = x(task.startDate),
               end = x(task.finishDate),
-              y = 48 + i * 48,
+              y = HEADER_HEIGHT + i * ROW_HEIGHT,
+              mid = y + ROW_HEIGHT / 2,
               color =
-                critical && schedule.cpmAvailable && task.critical
+                critical && cpmAvailable && task.critical
                   ? "var(--destructive)"
                   : "var(--primary)";
+            const before = end < 0,
+              after = start > width;
             return (
-              <g key={task.id}>
+              <g
+                key={task.id}
+                data-gantt-row={task.id}
+                onMouseEnter={() => onHover(task.id)}
+              >
                 <title>
-                  {task.name}: {task.startDate} → {task.finishDate};{" "}
+                  {task.name}: {formatScheduleDate(task.startDate)} →{" "}
+                  {formatScheduleDate(task.finishDate)};{" "}
                   {task.mode === "manual"
                     ? "fixed dates"
                     : `float ${task.float ?? "unavailable"} working days`}
                 </title>
+                <rect
+                  y={y}
+                  width={width}
+                  height={ROW_HEIGHT}
+                  fill={hoveredId === task.id ? "var(--primary)" : "transparent"}
+                  fillOpacity={hoveredId === task.id ? 0.07 : 0}
+                />
                 <line
                   x1={0}
                   x2={width}
-                  y1={y + 48}
-                  y2={y + 48}
+                  y1={y + ROW_HEIGHT - 0.5}
+                  y2={y + ROW_HEIGHT - 0.5}
                   stroke="var(--border)"
                 />
-                {task.summary ? (
+                {before || after ? (
+                  <g
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Show ${task.name} (${formatScheduleDate(task.startDate)})`}
+                    data-offscreen={before ? "before" : "after"}
+                    className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-ring"
+                    onClick={() => onJump(task.startDate)}
+                    onKeyDown={jumpKey(task.startDate)}
+                  >
+                    <rect
+                      x={before ? 4 : width - CHIP_WIDTH - 4}
+                      y={mid - 10}
+                      width={CHIP_WIDTH}
+                      height={20}
+                      rx={10}
+                      fill="var(--muted)"
+                      stroke="var(--border)"
+                      strokeWidth={1.5}
+                    />
+                    <text
+                      x={before ? 4 + CHIP_WIDTH / 2 : width - 4 - CHIP_WIDTH / 2}
+                      y={mid + 3.5}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fill="var(--muted-foreground)"
+                    >
+                      {before
+                        ? `◀ ${formatScheduleDay(task.finishDate)}`
+                        : `${formatScheduleDay(task.startDate)} ▶`}
+                    </text>
+                  </g>
+                ) : task.summary ? (
                   <path
                     d={`M${start},${y + 16}H${Math.max(start + 4, end)}V${y + 28}L${Math.max(start + 4, end) - 5},${y + 22}H${start + 5}L${start},${y + 28}Z`}
                     fill={color}
@@ -203,6 +319,20 @@ export function Gantt({
               </g>
             );
           })}
+          {markers.map((marker) => (
+            <line
+              key={marker.key}
+              data-marker={marker.key}
+              x1={marker.x}
+              x2={marker.x}
+              y1={HEADER_HEIGHT}
+              y2={height}
+              stroke={marker.color}
+              strokeWidth={1.5}
+              strokeDasharray={marker.dash}
+              pointerEvents="none"
+            />
+          ))}
         </svg>
       </div>
     </div>

@@ -514,3 +514,38 @@ export function moveSibling(
     }),
   });
 }
+/**
+ * Move a task (with its subtree) next to an anchor row, adopting the anchor's parent.
+ * Sibling order is renumbered in both the old and new parent. Dates are untouched.
+ */
+export function moveTask(
+  plan: SchedulePlan,
+  id: string,
+  anchor: { beforeId: string } | { afterId: string },
+): SchedulePlan {
+  const task = plan.tasks.find((t) => t.id === id);
+  const anchorId = "beforeId" in anchor ? anchor.beforeId : anchor.afterId;
+  const target = plan.tasks.find((t) => t.id === anchorId);
+  if (!task || !target) throw new ScheduleError("Task no longer exists.");
+  if (anchorId === id) return plan;
+  if (descendants(plan.tasks, id).has(anchorId))
+    throw new ScheduleError("A task cannot be moved inside its own subtree.");
+  const parentId = target.parentId;
+  const ordered = outline(plan.tasks).map((r) => r.task);
+  const siblings = ordered.filter((t) => t.parentId === parentId && t.id !== id);
+  const index = siblings.findIndex((t) => t.id === anchorId);
+  siblings.splice("beforeId" in anchor ? index : index + 1, 0, task);
+  const orders = new Map(siblings.map((t, i) => [t.id, i]));
+  if (task.parentId !== parentId)
+    ordered
+      .filter((t) => t.parentId === task.parentId && t.id !== id)
+      .forEach((t, i) => orders.set(t.id, i));
+  return validatePlan({
+    ...plan,
+    tasks: plan.tasks.map((t) => {
+      const order = orders.get(t.id);
+      if (t.id === id) return { ...t, parentId, order: order! };
+      return order === undefined || order === t.order ? t : { ...t, order };
+    }),
+  });
+}
