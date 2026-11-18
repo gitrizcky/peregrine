@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   images: { formats: ["image/avif", "image/webp"] },
   transpilePackages: ["@peregrine/scheduling", "@peregrine/database", "@peregrine/types"],
   // The app has three root layouts, so a single app/not-found.tsx cannot cover unmatched URLs.
-  experimental: { globalNotFound: true },
+  experimental: { globalNotFound: true, agentUpgrade: "security" },
   // The service worker must never be served stale, or installed apps keep running an old copy.
   headers() {
     return Promise.resolve([
