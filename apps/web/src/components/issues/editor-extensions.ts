@@ -3,6 +3,7 @@ import { TaskItem } from "@tiptap/extension-task-item";
 import { TaskList } from "@tiptap/extension-task-list";
 import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
+import { DescriptionImage } from "./editor-image";
 import { createSlashCommand } from "./editor-slash-menu";
 
 /**
@@ -19,6 +20,7 @@ export function descriptionExtensions() {
         HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow" },
       },
     }),
+    DescriptionImage,
     TaskList,
     TaskItem.configure({ nested: false }),
     TableKit.configure({ table: { resizable: false } }),

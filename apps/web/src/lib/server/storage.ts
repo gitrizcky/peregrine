@@ -63,3 +63,14 @@ export async function objectSize(key: string) {
 export async function deleteObject(key: string) {
   await r2().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
 }
+
+/** Raster images only. SVG is excluded because it can carry script. */
+const INLINE_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+export const isInlineImageType = (mimeType: string | null) => INLINE_IMAGE_TYPES.includes(mimeType ?? "");
+
+/** Presigned GET that renders in an <img>. Content type is pinned so the browser never sniffs it as something else. */
+export function createInlineImageUrl(key: string, mimeType: string) {
+  return getSignedUrl(r2(), new GetObjectCommand({ Bucket: bucket(), Key: key, ResponseContentType: mimeType, ResponseContentDisposition: "inline" }), {
+    expiresIn: URL_TTL_SECONDS,
+  });
+}

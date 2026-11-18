@@ -1,15 +1,19 @@
 "use client";
 
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 import { DescriptionBubbleMenu } from "./editor-bubble-menu";
 import { editorContentKey, htmlContentKey, htmlForSave } from "./editor-content";
 import { descriptionExtensions } from "./editor-extensions";
+import { confirmAttachmentUploadAction, requestAttachmentUploadAction } from "@/actions/attachment-actions";
+import type { Attachment } from "@peregrine/types";
 import { LinkField } from "./editor-link-field";
 import { EditorToolbar } from "./editor-toolbar";
 
 const heightKey = "kanbankita:description-height";
 const minHeight = 96;
+const imageTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 interface Props {
   value: string;
@@ -18,9 +22,16 @@ interface Props {
   saveStatus?: "saving" | "error";
   /** False for archived teams: the content stays visible and selectable, but cannot be changed. */
   editable?: boolean;
+  /** Images are stored as attachments of this task. Without it, pasting or dropping images is ignored. */
+  issueId?: string;
+  onImageUploaded?: (attachment: Attachment) => void;
 }
 
-export default function TiptapEditor({ value, onChange, saveStatus, editable = true }: Props) {
+export default function TiptapEditor({ value, onChange, saveStatus, editable = true, issueId, onImageUploaded }: Props) {
+  const [imageError, setImageError] = useState("");
+  const [uploads, setUploads] = useState(0);
+  const uploadRef = useRef<(files: File[]) => void>(() => {});
+  const pickRef = useRef<HTMLInputElement>(null);
   const save = useRef(onChange);
   const pending = useRef<string | null>(null);
   const pendingKey = useRef<string | null>(null);
@@ -55,6 +66,20 @@ export default function TiptapEditor({ value, onChange, saveStatus, editable = t
     content: value,
     editable,
     editorProps: {
+      handlePaste: (view, event) => {
+        const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith("image/"));
+        if (!view.editable || !files.length || !issueId) return false;
+        event.preventDefault();
+        uploadRef.current(files);
+        return true;
+      },
+      handleDrop: (view, event) => {
+        const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => file.type.startsWith("image/"));
+        if (!view.editable || !files.length || !issueId) return false;
+        event.preventDefault();
+        uploadRef.current(files);
+        return true;
+      },
       attributes: {
         "aria-label": "Task description",
         class: "task-prose min-h-full px-3 py-2 text-base leading-6 outline-none md:text-sm",
@@ -99,6 +124,32 @@ export default function TiptapEditor({ value, onChange, saveStatus, editable = t
     }
     saved.current = editorContentKey(editor);
   }, [editor, value]);
+
+  async function uploadImages(files: File[]) {
+    if (!editor || !issueId) return;
+    setImageError("");
+    for (const file of files) {
+      if (!imageTypes.includes(file.type)) { setImageError("Only PNG, JPEG, GIF or WebP images can be added."); continue; }
+      if (file.size > MAX_IMAGE_BYTES) { setImageError("Images can be at most 10 MB."); continue; }
+      setUploads((n) => n + 1);
+      try {
+        // Pasted screenshots are all named "image.png"; give them a readable unique name.
+        const name = file.name && file.name !== "image.png" ? file.name : `screenshot-${new Date().toISOString().replace(/[:.]/g, "-")}.${file.type.split("/")[1].replace("jpeg", "jpg")}`;
+        const meta = { name, size: file.size, mimeType: file.type };
+        const { key, uploadUrl } = await requestAttachmentUploadAction(issueId, meta);
+        const response = await fetch(uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
+        if (!response.ok) throw new Error("upload failed");
+        const attachment = await confirmAttachmentUploadAction(issueId, key, meta);
+        onImageUploaded?.(attachment);
+        insertImage(editor, `/api/attachments/${attachment.id}`, name);
+      } catch {
+        setImageError("Unable to upload this image. Check your connection and try again.");
+      } finally {
+        setUploads((n) => n - 1);
+      }
+    }
+  }
+  useEffect(() => { uploadRef.current = uploadImages; });
 
   // The team can be archived while the panel is open.
   useEffect(() => {
@@ -152,13 +203,27 @@ export default function TiptapEditor({ value, onChange, saveStatus, editable = t
     <div data-slash-host className="relative">
       {/* Sticky within the description section, on the dialog's own surface colour, so the tools stay reachable while a long description scrolls. */}
       <div className="sticky top-0 z-10 mb-1 flex items-center gap-2 bg-popover py-1">
-        <EditorToolbar editor={editor} onLink={() => setLinking(true)} disabled={!editable} />
+        <EditorToolbar editor={editor} onLink={() => setLinking(true)} onImage={issueId ? () => pickRef.current?.click() : undefined} disabled={!editable} />
         {status && (
           <span role="status" aria-live="polite" className={`shrink-0 text-xs ${editable && saveStatus === "error" && !unsaved ? "text-destructive" : "text-muted-foreground"}`}>
             {status}
           </span>
         )}
       </div>
+      <input
+        ref={pickRef}
+        type="file"
+        multiple
+        accept={imageTypes.join(",")}
+        className="hidden"
+        aria-label="Add an image to the description"
+        onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void uploadImages(files); }}
+      />
+      {(uploads > 0 || imageError) && (
+        <p role={imageError ? "alert" : "status"} className={`mb-1 text-xs ${imageError ? "text-destructive" : "text-muted-foreground"}`}>
+          {imageError || "Uploading image…"}
+        </p>
+      )}
       {linking && editable && editor && (
         <div className="mb-1 rounded-lg border border-input bg-card">
           <LinkField editor={editor} onDone={() => { setLinking(false); editor.commands.focus(); }} />
@@ -197,4 +262,8 @@ export default function TiptapEditor({ value, onChange, saveStatus, editable = t
       </div>
     </div>
   );
+}
+
+function insertImage(editor: Editor, src: string, alt: string) {
+  editor.chain().focus().insertContent({ type: "image", attrs: { src, alt } }).run();
 }

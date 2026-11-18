@@ -1,7 +1,7 @@
 "use client";
 
 import { useEditorState, type Editor } from "@tiptap/react";
-import { Bold, Code, Heading1, Heading2, Heading3, Italic, Link2, List, ListChecks, ListOrdered, Minus, Quote, SquareCode, Strikethrough, Table2 } from "lucide-react";
+import { Bold, Code, Heading1, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListChecks, ListOrdered, Minus, Quote, SquareCode, Strikethrough, Table2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export const buttonClass =
@@ -41,7 +41,7 @@ const noneActive = {
   bulletList: false, orderedList: false, taskList: false, blockquote: false, codeBlock: false,
 };
 
-export function EditorToolbar({ editor, onLink, disabled: locked = false }: { editor: Editor | null; onLink: () => void; disabled?: boolean }) {
+export function EditorToolbar({ editor, onLink, onImage, disabled: locked = false }: { editor: Editor | null; onLink: () => void; onImage?: () => void; disabled?: boolean }) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -118,6 +118,7 @@ export function EditorToolbar({ editor, onLink, disabled: locked = false }: { ed
       <ToolbarButton label="Quote" disabled={disabled} active={state.blockquote} onClick={() => chain()?.toggleBlockquote().run()}><Quote className="size-4" /></ToolbarButton>
       <ToolbarButton label="Code block" disabled={disabled} active={state.codeBlock} onClick={() => chain()?.toggleCodeBlock().run()}><SquareCode className="size-4" /></ToolbarButton>
       <ToolbarButton label="Table" disabled={disabled} onClick={() => chain()?.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table2 className="size-4" /></ToolbarButton>
+      {onImage && <ToolbarButton label="Image" disabled={disabled} onClick={onImage}><ImagePlus className="size-4" /></ToolbarButton>}
       <ToolbarButton label="Divider" disabled={disabled} onClick={() => chain()?.setHorizontalRule().run()}><Minus className="size-4" /></ToolbarButton>
     </div>
   );

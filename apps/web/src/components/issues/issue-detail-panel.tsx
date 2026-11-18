@@ -391,6 +391,8 @@ export function IssueDetailPanel() {
                     <SectionTitle id="detail-description" icon={<AlignLeft className="size-4" />}>Description</SectionTitle>
                     <TiptapEditor
                       key={issue.id}
+                      issueId={issue.id}
+                      onImageUploaded={addFileAttachment}
                       value={issue?.description ?? ""}
                       // Archived teams reject every write server-side ("Archived teams cannot be edited."), so do not offer editing.
                       editable={!teams.find((team) => team.id === issue.teamId)?.archived}

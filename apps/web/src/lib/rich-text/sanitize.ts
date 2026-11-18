@@ -14,7 +14,7 @@ export const DESCRIPTION_MAX_LENGTH = 50000;
 const allowedTags = [
   "p", "br", "h1", "h2", "h3",
   "strong", "em", "s", "u", "code", "pre", "blockquote",
-  "ul", "ol", "li", "hr", "a",
+  "ul", "ol", "li", "hr", "a", "img",
   "table", "thead", "tbody", "tr", "th", "td",
   // Task list markup emitted by @tiptap/extension-task-item.
   "label", "input", "span", "div",
@@ -22,6 +22,9 @@ const allowedTags = [
 
 /** Only absolute http(s) and mailto links are kept. */
 const absoluteLink = /^(?:https?:|mailto:)/i;
+
+/** Embedded images point at /api/attachments/<uuid> (see app/api/attachments/[id]/route.ts). */
+export const ownImage = /^\/api\/attachments\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function sanitizeDescriptionHtml(html: string): string {
   return sanitizeHtml(html, {
@@ -36,12 +39,16 @@ export function sanitizeDescriptionHtml(html: string): string {
       td: ["colspan", "rowspan", "data-colwidth"],
       th: ["colspan", "rowspan", "data-colwidth"],
       code: ["class"],
+      img: ["src", "alt"],
     },
     allowedClasses: { code: ["language-*"] },
     allowedSchemes: ["http", "https", "mailto"],
     allowProtocolRelative: false,
     // Task checkboxes are the only input allowed; anything else is dropped with its attributes.
-    exclusiveFilter: (frame) => frame.tag === "input" && frame.attribs.type !== "checkbox",
+    exclusiveFilter: (frame) =>
+      (frame.tag === "input" && frame.attribs.type !== "checkbox") ||
+      // Images are only our own auth-checked attachment route; external URLs would leak viewers' IPs.
+      (frame.tag === "img" && !ownImage.test(frame.attribs.src ?? "")),
     transformTags: {
       a: (tagName, attribs): sanitizeHtml.Tag => {
         const href = (attribs.href ?? "").trim();
