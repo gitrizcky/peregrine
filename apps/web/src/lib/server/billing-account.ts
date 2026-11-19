@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
-import { billingAccounts, orders, workspaceMembers, workspaces } from "@peregrine/database/schema";
+import { attachments, billingAccounts, issues, orders, teams, workspaceMembers, workspaces } from "@peregrine/database/schema";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { isBillingPeriod, plans, type Plan } from "@/lib/billing/plans";
 import { buildSegments, currentSubscription } from "@/lib/billing/subscription";
@@ -76,6 +76,18 @@ export async function workspaceLimits(workspaceId: string, db: Connection = getD
   const { plan } = await accountPlan(accountId, db);
   return { accountId, plan, limit: plan.upTo, planName: plan.name, workspaceLimit: plan.workspaces };
 }
+
+/** Bytes of uploaded files currently stored in a workspace, against the plan's allowance (shared per workspace). */
+export async function workspaceStorage(workspaceId: string, db: Connection = getDb()) {
+  const { plan } = await workspaceLimits(workspaceId, db);
+  const [{ used }] = await db.select({ used: sql<number>`coalesce(sum(${attachments.size}), 0)::float8` })
+    .from(attachments).innerJoin(issues, eq(issues.id, attachments.issueId)).innerJoin(teams, eq(teams.id, issues.teamId))
+    .where(and(eq(teams.workspaceId, workspaceId), eq(attachments.type, "file")));
+  return { used, limit: plan.storageGb * 1024 ** 3, planName: plan.name };
+}
+
+export const storageFullMessage = (planName: string, limitGb: number) =>
+  `Storage is full: the ${planName} plan includes ${limitGb} GB per workspace. Delete files or upgrade in Settings → Plan & billing.`;
 
 export async function workspaceWritable(workspaceId: string, db: Connection = getDb()) {
   const { accountId, workspaceLimit } = await workspaceLimits(workspaceId, db);

@@ -127,7 +127,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           {upgrade
             ? <><dt>Berlaku</dt><dd>Sampai {dateLabel(price.endsAt!)}</dd></>
             : <><dt>Periode</dt><dd>{billingPeriods[period].label} ({billingPeriods[period].months} bulan)</dd>{renewal && <><dt>Mulai</dt><dd>{dateLabel(price!.startsAt)}</dd></>}</>}
-          <dt>Penyimpanan</dt><dd>{plan.storageGb} GB (segera hadir)</dd>
+          <dt>Penyimpanan</dt><dd>{plan.storageGb} GB</dd>
           <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(total)}</dd>
         </dl>
         <p className="mk-caption">Harga dalam Rupiah (IDR). {upgrade ? "Harga upgrade adalah selisih harga paket untuk sisa periode dan berlaku 24 jam." : renewal ? "Perpanjangan dimulai saat periode berjalan berakhir, jadi tidak ada hari yang hilang." : "Paket tidak diperpanjang otomatis."}</p>

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { plans, rupiah } from "@/lib/billing/plans";
 import { JsonLd, businessPhone, contact, origin, pageMetadata, softwareApplication, whatsappUrl } from "@/lib/marketing/site";
-export const metadata = pageMetadata("Harga aplikasi project management", "Harga KanbanKita untuk tim kecil: gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 299.000 per bulan. Cloud storage untuk lampiran segera hadir di semua paket.", "/harga");
+export const metadata = pageMetadata("Harga aplikasi project management", "Harga KanbanKita untuk tim kecil: gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 299.000 per bulan. Cloud storage untuk lampiran sudah termasuk di semua paket.", "/harga");
 
-const included = ["Tasks dengan prioritas, label, assignee, sub-task, checklist, dan komentar", "Board Kanban dengan status yang bisa diatur", "Sprints dan kapasitas tim", "Projects dan Timeline", "Reports flow time", "Undangan anggota lewat email", "Import task dari ClickUp", "Upload file dan gambar ke cloud storage (segera hadir) dan tautan SharePoint", "Bisa dibuka di browser HP"];
+const included = ["Tasks dengan prioritas, label, assignee, sub-task, checklist, dan komentar", "Board Kanban dengan status yang bisa diatur", "Sprints dan kapasitas tim", "Projects dan Timeline", "Reports flow time", "Undangan anggota lewat email", "Import task dari ClickUp", "Upload file dan gambar ke cloud storage dan tautan SharePoint", "Bisa dibuka di browser HP"];
 // Vendor prices checked on their official pricing pages on 31 October 2026, annual billing.
 const usdRate = 18_067;
 const comparison = [
@@ -18,7 +18,7 @@ const faq = [
   ["Bulanan atau tahunan?", "Keduanya bisa. Pembayaran tahunan seharga 10 bulan, jadi Anda mendapat 2 bulan gratis."],
   ["Bagaimana jika jumlah anggota berkurang?", "Paket mengikuti jumlah anggota. Jika tim kembali ke 8 orang atau kurang, Anda bisa kembali ke paket Gratis. Perubahan paket tidak menghapus data. Workspace yang melebihi kuota paket menjadi hanya baca sampai paket dinaikkan."],
   ["Apakah satu paket bisa dipakai untuk beberapa workspace?", `Bisa, untuk paket berbayar: ${plans.filter((plan) => plan.monthly).map((plan) => `${plan.name} ${plan.workspaces} workspace`).join(", ")}. Cocok untuk konsultan atau agensi yang memisahkan workspace per client. Batas anggota dihitung dari orang unik di semua workspace tersebut. Paket Gratis berlaku untuk 1 workspace.`],
-  ["Berapa kapasitas penyimpanan cloud?", "Kapasitas cloud storage dipakai bersama dalam satu workspace, bukan per anggota atau per bulan. Tautan SharePoint tidak memakai kuota ini. Upload ke cloud storage dan penambahan kapasitas akan segera hadir."],
+  ["Berapa kapasitas penyimpanan cloud?", "Kapasitas cloud storage dipakai bersama dalam satu workspace, bukan per anggota atau per bulan. Tautan SharePoint tidak memakai kuota ini. Ukuran satu file maksimal 25 MB. Jika kapasitas penuh, hapus file lama atau naikkan paket. Penambahan kapasitas tanpa ganti paket akan segera hadir."],
 ];
 
 export default function Page() {
@@ -40,7 +40,7 @@ export default function Page() {
           <p className="mk-price"><strong>{rupiah(plan.monthly)}</strong>per bulan</p>
           {plan.monthly ? <p>{rupiah(plan.monthly * 10)} / tahun<br />≈ {rupiah(Math.round(plan.monthly / plan.upTo / 100) * 100)} per orang per bulan untuk {plan.upTo} orang</p> : <p>Untuk tim kecil yang baru mulai.<br />Tanpa kartu kredit.</p>}
           <p>{plan.workspaces} workspace{plan.monthly ? ", anggota dihitung gabungan" : ""}</p>
-          <p>{plan.storageGb} GB cloud storage per workspace (segera hadir)</p>
+          <p>{plan.storageGb} GB cloud storage per workspace</p>
           {plan.monthly
             ? <Link className="mk-button secondary" href={`/pesan?paket=${plan.id}`}>Pesan paket</Link>
             : <Link className="mk-button" href="/register">Buat akun ↗</Link>}
