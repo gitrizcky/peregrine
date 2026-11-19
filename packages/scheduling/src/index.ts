@@ -9,6 +9,7 @@ import {
   type ScheduleLink,
 } from "@peregrine/types/scheduling";
 export * from "@peregrine/types/scheduling";
+export * from "./holidays";
 export const MINUTES_PER_DAY = 480;
 const DAY = 86400000;
 export class ScheduleError extends Error {}

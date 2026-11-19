@@ -110,6 +110,7 @@ import {
   parsePredecessors,
   workingCalendar,
   importSchedule,
+  withPublicHolidays,
   type SchedulePlan,
   type ScheduleTask,
   type ScheduleSnapshot,
@@ -840,6 +841,25 @@ export function ProjectScheduleEditor({
             }
           />
         </label>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mb-0.5"
+          title="Adds the 2026–2027 Indonesian national holidays (excluding cuti bersama)"
+          disabled={
+            readOnly ||
+            withPublicHolidays(plan.calendar.holidays).length ===
+              plan.calendar.holidays.length
+          }
+          onClick={() =>
+            commit({
+              ...plan,
+              calendar: { holidays: withPublicHolidays(plan.calendar.holidays) },
+            })
+          }
+        >
+          Add national holidays
+        </Button>
         <p className="text-muted-foreground">
           Mon–Fri · 8 hours/day
           <br />
