@@ -24,3 +24,5 @@
 /* Signed-in header: initial + name, then the workspace button. */.mk-account{display:inline-flex;align-items:center;gap:8px;max-width:200px;font-size:14px;font-weight:600}.mk-account-initial{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#dbeab1;color:#213d2f;font-size:13px;font-weight:700}.mk-account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:500px){.mk-account-name{display:none}}
 .mk-link-button{background:none;border:0;padding:0;font-size:13px;color:var(--mk-muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.mk-link-button:disabled{opacity:.5;cursor:not-allowed}
 .mk-shot .mk-image{margin:0 0 22px}.mk-shot .mk-number{margin-bottom:14px}
+
+.mk-footer address{display:flex;flex-direction:column;gap:2px}.mk-footer .mk-contact{display:flex;align-items:center;gap:8px}

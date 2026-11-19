@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata(
   "Fitur aplikasi project management",
-  "Fitur KanbanKita untuk tim kecil: Tasks, Board Kanban, Sprints dengan story points, Projects, Timeline, Reports, kolaborasi tim, 16 template per bidang kerja, serta import dari ClickUp. Tersedia juga opsi untuk tim yang lebih besar.",
+  "Fitur KanbanKita untuk tim kecil: Tasks, Board Kanban, Sprints dengan story points, Projects, Timeline, Reports, kolaborasi tim, 16 template per bidang kerja, serta import dari ClickUp dan Trello. Tersedia juga opsi untuk tim yang lebih besar.",
   "/fitur",
 );
 
@@ -57,6 +57,18 @@ export default function Page() {
       <p>
         Administrator dapat mengimpor task dari file export CSV ClickUp melalui Settings → Import. Status dan anggota dipetakan sebelum data disimpan; sub-task, komentar, checklist, label, dan tautan dokumen ikut terbawa. Task yang sudah pernah diimpor dilewati. Satu batch maksimal 500 task.
       </p>
+
+      <h2>Pindah dari Trello</h2>
+      <p>
+        Administrator dapat mengimpor satu board Trello dari file JSON hasil export melalui Settings → Import. List Trello dipetakan ke status (atau dibuatkan status baru) dan anggota dipetakan ke pengguna tim sebelum data disimpan. Pilih project tujuan dan, jika perlu, sprint. Tombol validasi menampilkan hasilnya lebih dulu, sehingga tidak ada data yang tersimpan sebelum Anda yakin.
+      </p>
+      <ul>
+        <li>Judul, deskripsi (format Markdown dikonversi ke editor), label, assignee, tanggal mulai, dan tenggat ikut terbawa. Zona waktu tanggal dapat dipilih.</li>
+        <li>Checklist, komentar, dan lampiran berupa tautan dibawa sebagai bagian dari task.</li>
+        <li>Kartu yang diarsipkan dilewati, kecuali Anda memilih untuk menyertakannya.</li>
+        <li>Kartu yang sudah pernah diimpor dilewati dan tidak diubah. Satu file maksimal 2 MB atau 500 kartu, termasuk kartu arsip.</li>
+        <li>Custom field Trello tidak diimpor, dan Anda akan diberi peringatan bila board memilikinya.</li>
+      </ul>
 
       <h2>Untuk tim yang lebih besar</h2>
       <p>
