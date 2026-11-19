@@ -325,6 +325,21 @@ export const clickupImportTasks = peregrineSchema.table("clickup_import_tasks", 
   importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({ sourceUnique: unique().on(table.teamId, table.externalId) }));
 
+/**
+ * One row per imported Trello card per destination team. `externalId` is the Trello card ID. The row outlives its task
+ * (`issueId` becomes null), so a deleted task is never recreated by a later import of the same board.
+ */
+export const trelloImportTasks = peregrineSchema.table("trello_import_tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  boardId: text("board_id").notNull(),
+  externalId: text("external_id").notNull(),
+  issueId: uuid("issue_id").references(() => issues.id, { onDelete: "set null" }),
+  sourceUrl: text("source_url"),
+  importedBy: uuid("imported_by").notNull().references(() => users.id),
+  importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ sourceUnique: unique().on(table.teamId, table.externalId) }));
+
 export const checklistItems = peregrineSchema.table("checklist_items", {
   id: uuid("id").primaryKey().defaultRandom(),
   issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),

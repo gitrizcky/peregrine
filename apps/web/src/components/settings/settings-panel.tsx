@@ -8,6 +8,7 @@ import type { Label, Role, StatusType, Team, TeamMember, User, WorkflowStatus } 
 import { Archive, Building2, CreditCard, FileCheck2, Hash, Mail, Plus, RotateCcw, Save, ShieldCheck, Tags, Trash2, Users, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ClickUpImportPanel } from "@/components/import/clickup-import-panel";
+import { TrelloImportPanel } from "@/components/import/trello-import-panel";
 import { MemberJobRole } from "./member-job-role";
 import { MemberJobTitle } from "./member-job-title";
 import { useAnyTeamEstimation } from "@/hooks/use-team-estimation";
@@ -215,8 +216,11 @@ export function SettingsPanel({ reportingSettings, billing }: { reportingSetting
             </div>
           </section>
           <section id="import" aria-labelledby="import-heading" className="scroll-mt-20 lg:scroll-mt-6">
-            <SectionHeading id="import-heading" title="Import" description="Move task data from ClickUp into a team." />
-            <ClickUpImportPanel />
+            <SectionHeading id="import-heading" title="Import" description="Move task data from ClickUp or Trello into a team." />
+            <div className="space-y-4">
+              <ClickUpImportPanel />
+              <TrelloImportPanel />
+            </div>
           </section>
         </div>
       </div>
