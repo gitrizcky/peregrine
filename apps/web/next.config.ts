@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
   // The app has three root layouts, so a single app/not-found.tsx cannot cover unmatched URLs.
   experimental: {
     globalNotFound: true,
+    agentUpgrade: "security",
     // Trello imports upload a board export of up to 2 MB as multipart form data. The limit covers the raw
     // request body, so it leaves room for multipart overhead. ClickUp keeps its own 500 KB check.
     serverActions: { bodySizeLimit: "4mb" },
