@@ -23,6 +23,7 @@ export async function signupAction(formData: FormData) {
   }
   // This marker is consumed only inside the authenticated, verified workspace.
   if ((await cookies()).get("kanbankita_analytics")?.value === "granted") (await cookies()).set("kanbankita_signup", created.user.id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 7 * 86400 });
+  if (created.verified) redirect("/login");
   redirect(created.emailSent ? "/verify-email?sent=1" : "/verify-email?delivery=failed");
 }
 

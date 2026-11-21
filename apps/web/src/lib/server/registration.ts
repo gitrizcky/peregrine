@@ -3,7 +3,7 @@ import { emailColumns, emailHash } from "@peregrine/database/email-crypto";
 import { users } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "./auth";
-import { emailConfig, EmailError } from "./email";
+import { emailConfig, EmailError, skipEmailVerification } from "./email";
 import { sendInitialVerification } from "./email-verification";
 import { registrationSchema } from "../registration-validation";
 import { createStarterWorkspace } from "./workspaces";
@@ -24,7 +24,7 @@ export async function registerUser(input: unknown) {
     throw new RegistrationError("exists");
   }
 
-  try { emailConfig("verification"); } catch (error) {
+  if (!skipEmailVerification()) try { emailConfig("verification"); } catch (error) {
     if (error instanceof EmailError) throw new RegistrationError("email");
     throw error;
   }
@@ -37,6 +37,7 @@ export async function registerUser(input: unknown) {
         ...emailColumns(email),
         name,
         passwordHash,
+        ...(skipEmailVerification() ? { emailVerifiedAt: new Date() } : {}),
         avatarUrl: initials(name),
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
       })
@@ -53,12 +54,17 @@ export async function registerUser(input: unknown) {
     return { user, ...starter };
   });
 
+  if (skipEmailVerification()) {
+    console.warn("DEV_SKIP_EMAIL_VERIFICATION: account created without email verification (local development only)", { userId: created.user.id });
+    return { ...created, emailSent: true, verified: true };
+  }
+
   try {
     await sendInitialVerification(created.user);
-    return { ...created, emailSent: true };
+    return { ...created, emailSent: true, verified: false };
   } catch {
     // Account creation is committed; the password-protected resend flow recovers it.
-    return { ...created, emailSent: false };
+    return { ...created, emailSent: false, verified: false };
   }
 }
 function initials(name: string) {

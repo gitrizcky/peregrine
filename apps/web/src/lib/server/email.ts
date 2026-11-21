@@ -1,6 +1,20 @@
 type EmailPurpose = "invitation" | "verification" | "password-reset";
 export class EmailError extends Error {}
 
+const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Local development only: skips email verification so no mail provider is needed. It requires all of:
+ * NODE_ENV is not production, DEV_SKIP_EMAIL_VERIFICATION=1, and APP_URL points at this machine. Anything else
+ * (staging, previews, a shared database behind a public URL) keeps real verification.
+ */
+export function skipEmailVerification() {
+  if (process.env.NODE_ENV === "production" || process.env.DEV_SKIP_EMAIL_VERIFICATION !== "1") return false;
+  try {
+    return localHosts.has(new URL(process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "").hostname);
+  } catch { return false; }
+}
+
 const purposeCopy: Record<EmailPurpose, { configuring: string; label: string; unreachable: string; rejected: string }> = {
   invitation: {
     configuring: "invitations are",
