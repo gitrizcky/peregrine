@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { businessPhone, companyName, contact, owner, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
+import { businessAddressText, businessPhone, contact, owner, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata("Syarat dan ketentuan", "Syarat dan ketentuan KanbanKita: penggunaan akun dan workspace, lisensi, paket dan pembayaran, pengembalian dana, penghentian layanan, serta kontak bisnis pengelola.", "/ketentuan");
 
@@ -9,7 +9,7 @@ export default function Page() {
   const whatsapp = <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">{businessPhone}</a>;
   return <section className="mk-wrap mk-prose">
     <h1>Syarat dan ketentuan</h1>
-    <p>Diperbarui 8 November 2026. KanbanKita adalah aplikasi project management berbasis web yang dikelola oleh {owner} (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
+    <p>Diperbarui 5 Desember 2026. KanbanKita adalah aplikasi project management berbasis web yang dimiliki dan dikelola oleh {owner}, perorangan, pemilik KanbanKita (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
 
     <h2>1. Syarat penggunaan</h2>
     <p>KanbanKita disediakan untuk Anda dengan syarat Anda menerima syarat, ketentuan, dan pemberitahuan di halaman ini, termasuk ketentuan tambahan yang berlaku pada halaman atau bagian tertentu situs, seperti halaman <Link href="/harga">Harga</Link> dan <Link href="/privasi">Privasi</Link>.</p>
@@ -24,7 +24,7 @@ export default function Page() {
     <p>Kami memberikan hak yang tidak eksklusif dan tidak dapat dialihkan untuk mengakses dan menggunakan KanbanKita bagi keperluan tim Anda selama akun atau paket Anda aktif. Anda tidak diperbolehkan: (a) mengubah, membongkar, atau melakukan rekayasa balik atas aplikasi; (b) membuat karya turunan dari aplikasi; (c) menjual kembali atau memberikan akses aplikasi kepada pihak lain di luar anggota workspace; atau (d) mengganggu, membebani secara berlebihan, atau mencoba mengakses workspace tanpa izin.</p>
 
     <h2>5. Hak kekayaan intelektual</h2>
-    <p>Aplikasi, nama, logo, desain, panduan, dan materi situs KanbanKita adalah milik pengelola KanbanKita dan dilindungi hukum hak cipta Indonesia serta hukum yang berlaku. Template unduhan boleh digunakan dan disesuaikan untuk kebutuhan internal tim. Materi lain tidak boleh disalin, diterbitkan ulang, atau didistribusikan tanpa izin tertulis. Konten yang Anda masukkan ke workspace tetap menjadi milik Anda atau tim Anda.</p>
+    <p>Aplikasi, nama, logo, desain, panduan, dan materi situs KanbanKita adalah milik {owner} selaku pemilik KanbanKita dan dilindungi hukum hak cipta Indonesia serta hukum yang berlaku. Template unduhan boleh digunakan dan disesuaikan untuk kebutuhan internal tim. Materi lain tidak boleh disalin, diterbitkan ulang, atau didistribusikan tanpa izin tertulis. Konten yang Anda masukkan ke workspace tetap menjadi milik Anda atau tim Anda.</p>
 
     <h2>6. Akun dan workspace</h2>
     <p>Anda perlu mendaftar dengan alamat email yang Anda kuasai dan memberikan informasi yang benar. Anda bertanggung jawab menjaga kerahasiaan password serta seluruh aktivitas yang terjadi pada akun Anda. Jangan membagikan akun, menyamar sebagai orang atau organisasi lain, atau mengundang orang yang tidak berhak mengakses pekerjaan tim. Admin workspace bertanggung jawab atas anggota yang diundang ke workspace tersebut.</p>
@@ -42,8 +42,8 @@ export default function Page() {
       <li>Pembayaran dilakukan di muka untuk periode bulanan atau tahunan. Paket tahunan dibayar seharga 10 bulan untuk 12 bulan layanan.</li>
       <li>Pesanan dibuat oleh admin workspace melalui halaman <Link href="/pesan">Pesan paket</Link>. Setelah pesanan dibuat, nomor pesanan, total tagihan, batas waktu pembayaran, dan instruksi pembayaran ditampilkan di halaman pesanan di situs KanbanKita. Pesanan yang tidak dibayar dalam 3 hari otomatis kedaluwarsa.</li>
       <li>Pembayaran online (virtual account bank, QRIS, e-wallet, dan kartu kredit/debit) diproses oleh payment gateway Midtrans (PT Midtrans) melalui jendela pembayaran di halaman pesanan KanbanKita. Transfer bank manual juga dapat tersedia. Rincian kartu atau rekening Anda diproses oleh penyedia pembayaran dan tidak disimpan oleh KanbanKita.</li>
-      <li>Paket diaktifkan untuk akun billing Anda paling lambat 2 × 24 jam setelah pembayaran kami terima. Bukti pembayaran dan tagihan dikirim ke email admin workspace.</li>
-      <li>Paket tidak diperpanjang otomatis. Kami akan mengirim pengingat sebelum periode berakhir. Jika tidak diperpanjang, berlaku batas paket Gratis: workspace yang melebihi kuota menjadi hanya baca, dan jika jumlah anggota melebihi 8 orang kami dapat membatasi penambahan anggota sampai paket diperpanjang atau jumlah anggota disesuaikan. Pemilik akun billing dapat memilih workspace mana yang tetap aktif. Data workspace tidak dihapus karena perubahan paket.</li>
+      <li>Paket diaktifkan untuk akun billing Anda paling lambat 2 × 24 jam setelah pembayaran kami terima. Admin workspace dapat melihat nomor pesanan, total tagihan, status, dan tanggal pembayaran di halaman pesanan, yang dapat dibuka dari Settings → Plan &amp; billing.</li>
+      <li>Paket tidak diperpanjang otomatis, dan aplikasi tidak mengirim pengingat perpanjangan. Tanggal berakhirnya periode dapat dilihat di Settings → Plan &amp; billing. Jika tidak diperpanjang, berlaku batas paket Gratis: workspace yang melebihi kuota menjadi hanya baca, dan jika jumlah anggota melebihi 8 orang kami dapat membatasi penambahan anggota sampai paket diperpanjang atau jumlah anggota disesuaikan. Pemilik akun billing dapat memilih workspace mana yang tetap aktif. Data workspace tidak dihapus karena perubahan paket.</li>
       <li>Admin workspace dapat upgrade ke paket yang lebih besar kapan saja melalui halaman Settings → Plan &amp; billing atau halaman <Link href="/pesan">Pesan paket</Link>. Upgrade berlaku sejak pembayaran diterima sampai akhir periode yang sudah dibayar, dan biayanya adalah selisih harga kedua paket untuk sisa periode tersebut, yang ditampilkan sebelum pembayaran. Perpanjangan dimulai saat periode berjalan berakhir. Selama paket masih aktif, perpanjangan atau perpindahan ke paket yang sama atau lebih kecil baru dapat dipesan mulai 30 hari sebelum periode berakhir, dan berlaku setelah periode tersebut berakhir.</li>
     </ul>
 
@@ -63,11 +63,10 @@ export default function Page() {
     <p>Kami dapat menangguhkan atau menghentikan akses akun atau workspace jika:</p>
     <ul>
       <li>terdapat dugaan penggunaan yang membahayakan keamanan atau stabilitas aplikasi;</li>
-      <li>Anda melanggar ketentuan ini secara material;</li>
-      <li>terdapat tagihan yang belum dibayar setelah pengingat; atau</li>
+      <li>Anda melanggar ketentuan ini secara material; atau</li>
       <li>diwajibkan oleh hukum atau permintaan otoritas yang berwenang.</li>
     </ul>
-    <p>Jika memungkinkan, kami memberi tahu Anda terlebih dahulu dan memberi kesempatan mengunduh data workspace. Tagihan yang sudah jatuh tempo tetap wajib dibayar.</p>
+    <p>Jika memungkinkan, kami memberi tahu Anda terlebih dahulu dan memberi kesempatan mengunduh data workspace.</p>
 
     <h2>13. Konten dan kewajiban pengguna</h2>
     <p>Anda menjamin bahwa Anda berhak menggunakan dan membagikan tugas, komentar, file, dan materi yang Anda masukkan ke workspace, dan bahwa konten tersebut:</p>
@@ -85,7 +84,7 @@ export default function Page() {
     <p>Kami berupaya secara wajar menyediakan layanan dengan cermat sesuai ketentuan ini. Di luar itu, layanan disediakan &ldquo;sebagaimana adanya&rdquo;. Kami tidak menjamin layanan selalu bebas gangguan atau kesalahan, dan tidak bertanggung jawab atas keakuratan materi situs yang sudah tidak diperbarui atau sudah dihapus. Sejauh diizinkan hukum, tanggung jawab kami atas kerugian yang timbul dari penggunaan layanan dibatasi pada jumlah yang Anda bayarkan untuk workspace terkait dalam 3 bulan terakhir.</p>
 
     <h2>16. Ganti rugi</h2>
-    <p>Anda setuju membebaskan KanbanKita dari klaim, kerugian, dan biaya pihak ketiga (termasuk biaya hukum yang wajar) yang timbul dari pelanggaran Anda terhadap ketentuan ini atau dari konten yang Anda masukkan ke workspace.</p>
+    <p>Anda setuju membebaskan {owner} (pemilik KanbanKita) dari klaim, kerugian, dan biaya pihak ketiga (termasuk biaya hukum yang wajar) yang timbul dari pelanggaran Anda terhadap ketentuan ini atau dari konten yang Anda masukkan ke workspace.</p>
 
     <h2>17. Privasi</h2>
     <p>Kami tidak menjual data pribadi Anda. Baca <Link href="/privasi">informasi privasi</Link> untuk memahami data yang kami simpan, layanan pendukung yang memprosesnya, dan pilihan analitik.</p>
@@ -98,9 +97,9 @@ export default function Page() {
     <ul>
       <li>Email dukungan: {email}</li>
       <li>Kontak bisnis (telepon dan WhatsApp): {whatsapp}</li>
-      <li>Nama usaha: Hayate Inovasi Digital (pengelola KanbanKita), atas nama {owner}</li>
-      <li>Alamat bisnis: The Akasia Eight, Blok C8, Jl. Palapa No. 19, Serua, Kec. Ciputat, Kota Tangerang Selatan, Banten 15414</li>
+      <li>Nama merchant: {owner} (perorangan), pemilik KanbanKita</li>
+      <li>Alamat bisnis: {businessAddressText}</li>
     </ul>
-    <p className="mk-caption">KanbanKita (sebelumnya Moovit dan PMFlow). © 2026 {companyName}. Seluruh hak dilindungi.</p>
+    <p className="mk-caption">KanbanKita (sebelumnya Moovit dan PMFlow). © 2026 {owner}. Seluruh hak dilindungi.</p>
   </section>;
 }

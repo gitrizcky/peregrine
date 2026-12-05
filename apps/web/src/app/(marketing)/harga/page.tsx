@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { plans, rupiah } from "@/lib/billing/plans";
-import { JsonLd, businessPhone, contact, origin, pageMetadata, softwareApplication, whatsappUrl } from "@/lib/marketing/site";
+import { JsonLd, businessPhone, contact, origin, owner, pageMetadata, softwareApplication, whatsappUrl } from "@/lib/marketing/site";
 export const metadata = pageMetadata("Harga aplikasi project management", "Harga KanbanKita untuk tim kecil: gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 299.000 per bulan. Cloud storage untuk lampiran sudah termasuk di semua paket.", "/harga");
 
 const included = ["Tasks dengan prioritas, label, assignee, sub-task, checklist, dan komentar", "Board Kanban dengan status yang bisa diatur", "Sprints dan kapasitas tim", "Projects dan Timeline", "Reports flow time", "Undangan anggota lewat email", "Import task dari ClickUp", "Upload file dan gambar ke cloud storage dan tautan SharePoint", "Bisa dibuka di browser HP"];
@@ -14,7 +14,7 @@ const comparison = [
 const faq = [
   ["Siapa yang dihitung sebagai anggota?", "Semua orang di workspace yang tercakup paket, termasuk admin. Orang yang tergabung di beberapa workspace dalam satu paket dihitung satu kali. Anggota yang dikeluarkan melalui Settings → Members tidak dihitung lagi."],
   ["Apa yang terjadi jika tim lebih dari 8 orang?", `Admin workspace memilih paket yang sesuai dengan jumlah anggota, lalu klik “Pesan paket” untuk membuat pesanan dan melihat instruksi pembayaran. Pertanyaan bisa dikirim ke ${contact} atau WhatsApp ${businessPhone}.`],
-  ["Bagaimana cara membayar?", "Pilih paket dan periode di halaman pesanan, lalu bayar melalui transfer bank atau QRIS sesuai instruksi pada halaman tersebut. Semua harga dalam Rupiah. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima."],
+  ["Bagaimana cara membayar?", "Pilih paket dan periode di halaman pesanan, lalu bayar melalui virtual account bank, QRIS, e-wallet, atau kartu kredit/debit sesuai instruksi pada halaman tersebut. Transfer bank manual juga dapat tersedia. Semua harga dalam Rupiah. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima."],
   ["Bulanan atau tahunan?", "Keduanya bisa. Pembayaran tahunan seharga 10 bulan, jadi Anda mendapat 2 bulan gratis."],
   ["Bagaimana jika jumlah anggota berkurang?", "Paket mengikuti jumlah anggota. Jika tim kembali ke 8 orang atau kurang, Anda bisa kembali ke paket Gratis. Perubahan paket tidak menghapus data. Workspace yang melebihi kuota paket menjadi hanya baca sampai paket dinaikkan."],
   ["Apakah satu paket bisa dipakai untuk beberapa workspace?", `Bisa, untuk paket berbayar: ${plans.filter((plan) => plan.monthly).map((plan) => `${plan.name} ${plan.workspaces} workspace`).join(", ")}. Cocok untuk konsultan atau agensi yang memisahkan workspace per client. Batas anggota dihitung dari orang unik di semua workspace tersebut. Paket Gratis berlaku untuk 1 workspace.`],
@@ -46,7 +46,7 @@ export default function Page() {
             : <Link className="mk-button" href="/register">Buat akun ↗</Link>}
         </article>)}
       </div>
-      <p className="mk-caption">Kontak bisnis: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · Email dukungan: <a href={`mailto:${contact}`}>{contact}</a>. Dengan melakukan pembayaran, Anda menyetujui <Link href="/ketentuan#pembayaran">ketentuan pembayaran dan pengembalian dana</Link>.</p>
+      <p className="mk-caption">Penjual: {owner} (KanbanKita). Kontak bisnis: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · Email dukungan: <a href={`mailto:${contact}`}>{contact}</a>. Dengan melakukan pembayaran, Anda menyetujui <Link href="/ketentuan#pembayaran">ketentuan pembayaran dan pengembalian dana</Link>.</p>
       <p className="mk-caption">Saat upload cloud tersedia, kapasitas tambahan bisa dibeli per workspace: +10 GB seharga Rp 29.000/bulan atau +50 GB seharga Rp 99.000/bulan. Tautan SharePoint tidak memakai kuota cloud storage.</p>
     </section>
 

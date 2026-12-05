@@ -1,3 +1,5 @@
+import { contact, owner } from "../marketing/site";
+
 type EmailPurpose = "invitation" | "verification" | "password-reset";
 export class EmailError extends Error {}
 
@@ -21,6 +23,9 @@ const purposeCopy: Record<EmailPurpose, { configuring: string; label: string; un
     rejected: "The password reset email could not be sent. Please try again or ask your administrator to check the email configuration.",
   },
 };
+
+/** Appended to every email so recipients see who runs the service. */
+const signature = `\n\n--\nKanbanKita is owned and operated by ${owner} (individual).\nSupport: ${contact}`;
 
 export function emailConfig(purpose: EmailPurpose) {
   const apiKey = process.env.RESEND_API_KEY;
@@ -46,7 +51,7 @@ export async function sendEmail(input: { email: string; subject: string; text: s
     response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [input.email], subject: input.subject, text: input.text }),
+      body: JSON.stringify({ from, to: [input.email], subject: input.subject, text: input.text + signature }),
       signal: AbortSignal.timeout(15_000),
     });
   } catch {

@@ -67,7 +67,7 @@ services:
         sync: false
       - key: EMAIL_FROM
         value: KanbanKita <invites@kanbankita.my.id>
-      # Manual payment details shown on /pesan/[orderId]. Leave unset to tell buyers the details arrive by email.
+      # Manual payment details shown on /pesan/[orderId]. Leave unset to have buyers request the details by WhatsApp or email.
       - key: PAYMENT_BANK_NAME
         sync: false
       - key: PAYMENT_BANK_ACCOUNT_NUMBER

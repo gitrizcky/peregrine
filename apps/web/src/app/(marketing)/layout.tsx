@@ -4,7 +4,7 @@ import { Mail, MapPin } from "lucide-react";
 import { SiteDocument } from "@/components/site-document";
 import { BrandMark } from "@/components/marketing/brand-mark";
 import { AccountLinks } from "@/components/marketing/account-links";
-import { JsonLd, companyName, businessAddressText, businessPhone, contact, origin, siteGraph, whatsappUrl } from "@/lib/marketing/site";
+import { JsonLd, businessAddressText, businessPhone, contact, origin, owner, siteGraph, whatsappUrl } from "@/lib/marketing/site";
 import "@/components/marketing/marketing.css";
 export const metadata: Metadata = {
   metadataBase: new URL(origin), title: { default: "KanbanKita", template: "%s | KanbanKita" },
@@ -27,6 +27,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <span className="mk-contact"><MapPin aria-hidden size={15} />{businessAddressText}</span>
         <a className="mk-contact" href={whatsappUrl} target="_blank" rel="noopener noreferrer"><svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.4-1.7a11.9 11.9 0 0 0 5.6 1.4c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.200-6.2-3.4-8.3ZM12 21.700c-1.800 0-3.600-.5-5.100-1.400l-.4-.2-3.800 1 1-3.700-.2-.4a9.8 9.8 0 0 1-1.500-5.200C2.100 6.500 6.500 2.100 12 2.100c2.600 0 5.100 1 6.900 2.900a9.700 9.700 0 0 1 2.900 6.900c0 5.400-4.400 9.8-9.8 9.8Zm5.400-7.300c-.3-.1-1.800-.9-2-1-.3-.1-.5-.1-.7.1l-.9 1.100c-.2.200-.3.2-.6.100-1.800-.9-2.900-1.600-4-3.500-.3-.5.300-.5.900-1.600.1-.2 0-.4 0-.5l-.9-2.100c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.400-.3.300-1 1-1 2.500s1.100 2.900 1.200 3.100c.1.200 2.100 3.2 5.100 4.500 1.900.8 2.600.9 3.600.7.600-.1 1.800-.7 2-1.400.3-.7.300-1.300.2-1.400-.1-.2-.3-.2-.6-.4Z"/></svg>{businessPhone}</a>
         <a className="mk-contact" href={`mailto:${contact}`}><Mail aria-hidden size={15} />{contact}</a>
-        <span>© {new Date().getFullYear()} {companyName}</span></address></footer>
+        <span>© {new Date().getFullYear()} {owner} · KanbanKita dimiliki dan dikelola oleh {owner} (perorangan)</span></address></footer>
   </div></SiteDocument>;
 }

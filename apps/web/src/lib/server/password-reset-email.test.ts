@@ -22,6 +22,7 @@ describe("password reset email delivery", () => {
     expect(body.to).toEqual([input.email]);
     expect(body.from).toBe("KanbanKita <invites@kanbankita.my.id>");
     expect(body.text).toContain("https://kanbankita.my.id/reset-password?token=test-token");
+    expect(body.text).toContain("owned and operated by Rizcky Fawzy Ramadhan (individual).\nSupport: support@kanbankita.my.id");
     expect(body.text).toContain("expires in 1 hour");
     expect(request.signal).toBeInstanceOf(AbortSignal);
   });

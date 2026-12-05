@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 export const origin = "https://kanbankita.my.id";
+/** The individual (perorangan) who owns KanbanKita and receives payments: the merchant and legal name. KanbanKita is only the product name. */
 export const owner = "Rizcky Fawzy Ramadhan";
-/** Legal entity that operates KanbanKita and receives payments. */
-export const companyName = "KanbanKita";
 export const contact = "support@kanbankita.my.id";
 /** Business contact, shown on /harga and /ketentuan. WhatsApp chat links need the number without "+". */
 export const businessPhone = "+62 813-1104-0040";
@@ -10,7 +9,7 @@ export const businessPhone = "+62 813-1104-0040";
 export const businessAddressText = "Tangerang Selatan, Banten, Indonesia, 15414";
 export const whatsappUrl = "https://wa.me/6281311040040";
 /** Last content change of each static public page, for the sitemap. Update the date when a page's copy changes. */
-export const publicPages: Record<string, string> = { "/": "2026-11-08", "/fitur": "2026-11-20", "/harga": "2026-11-20", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-11-08", "/privasi": "2026-11-08", "/ketentuan": "2026-11-08", "/pesan": "2026-11-20" };
+export const publicPages: Record<string, string> = { "/": "2026-11-08", "/fitur": "2026-11-20", "/harga": "2026-12-05", "/panduan": "2026-10-23", "/template": "2026-10-23", "/tentang": "2026-12-05", "/privasi": "2026-12-05", "/ketentuan": "2026-12-05", "/pesan": "2026-12-05" };
 export const publicPaths = Object.keys(publicPages);
 type ArticleDates = { published: string; updated: string };
 /** `image` replaces the shared social preview with a page-specific 1200x630 image. */

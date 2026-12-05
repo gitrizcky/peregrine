@@ -3,9 +3,9 @@ import { createOrderAction } from "@/actions/order-actions";
 import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, paidPlans, rupiah, type BillingPeriod } from "@/lib/billing/plans";
 import { getCurrentUser } from "@/lib/server/auth";
 import { orderableWorkspaces, priceOrder } from "@/lib/server/orders";
-import { businessPhone, companyName, contact, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
+import { businessPhone, contact, owner, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
 
-export const metadata = pageMetadata("Pesan paket", "Pesan paket berbayar KanbanKita untuk workspace Anda. Harga dalam Rupiah, bayar melalui transfer bank atau QRIS.", "/pesan");
+export const metadata = pageMetadata("Pesan paket", "Pesan paket berbayar KanbanKita untuk workspace Anda. Harga dalam Rupiah, bayar melalui virtual account bank, QRIS, e-wallet, atau kartu kredit/debit.", "/pesan");
 
 const errors: Record<string, string> = {
   terms: "Setujui syarat dan ketentuan untuk melanjutkan.",
@@ -131,7 +131,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(total)}</dd>
         </dl>
         <p className="mk-caption">Harga dalam Rupiah (IDR). {upgrade ? "Harga upgrade adalah selisih harga paket untuk sisa periode dan berlaku 24 jam." : renewal ? "Perpanjangan dimulai saat periode berjalan berakhir, jadi tidak ada hari yang hilang." : "Paket tidak diperpanjang otomatis."}</p>
-        <p className="mk-caption">Penjual: {companyName}. Pertanyaan? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> atau <a href={`mailto:${contact}`}>{contact}</a>.</p>
+        <p className="mk-caption">Penjual: {owner} (KanbanKita). Pertanyaan? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> atau <a href={`mailto:${contact}`}>{contact}</a>.</p>
       </aside>
     </div>
   </section>;

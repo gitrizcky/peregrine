@@ -7,7 +7,7 @@ import { getOrderForUser, manualPaymentDetails } from "@/lib/server/orders";
 import { workspaceHomePath } from "@/lib/server/workspaces";
 import { midtransBrowserConfig } from "@/lib/server/midtrans";
 import { SnapPayButton } from "@/components/marketing/snap-pay-button";
-import { businessPhone, companyName, contact, whatsappUrl } from "@/lib/marketing/site";
+import { businessPhone, contact, owner, whatsappUrl } from "@/lib/marketing/site";
 
 export const metadata: Metadata = { title: "Pesanan", robots: { index: false, follow: false } };
 
@@ -54,10 +54,10 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           {payment.qrisImageUrl && <div className="mk-card">
             <h3>QRIS</h3>
             {/* eslint-disable-next-line @next/next/no-img-element -- deployment-configured image, not a build asset */}
-            <img className="mk-qris" src={payment.qrisImageUrl} alt={`Kode QRIS ${companyName}`} width={240} height={240} />
+            <img className="mk-qris" src={payment.qrisImageUrl} alt={`Kode QRIS ${owner}`} width={240} height={240} />
             <p>Pindai dengan aplikasi bank atau e-wallet, lalu masukkan {rupiah(order.amount)}.</p>
           </div>}
-          {!snap && !manual && <div className="mk-card"><p>Detail rekening dan kode QRIS akan dikirim ke email Anda dalam 1 × 24 jam pada hari kerja. Anda juga dapat memintanya melalui WhatsApp.</p></div>}
+          {!snap && !manual && <div className="mk-card"><p>Pembayaran online belum tersedia. Minta detail rekening atau kode QRIS melalui WhatsApp atau email yang tercantum di ringkasan pesanan.</p></div>}
           {(manual || !snap) && <>
           <h2>Setelah transfer manual</h2>
           <p>Tulis nomor pesanan <strong>{order.orderNumber}</strong> pada berita transfer, lalu kirim konfirmasi beserta bukti pembayaran. Paket diaktifkan paling lambat 2 × 24 jam setelah pembayaran kami terima.</p>
@@ -91,7 +91,7 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           <dt>Dibuat</dt><dd>{dateTime(order.createdAt)}</dd>
           <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(order.amount)}</dd>
         </dl>
-        <p className="mk-caption">Penjual: {companyName}. Bantuan: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> atau <a href={`mailto:${contact}`}>{contact}</a>.</p>
+        <p className="mk-caption">Penjual: {owner} (KanbanKita). Bantuan: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> atau <a href={`mailto:${contact}`}>{contact}</a>.</p>
       </aside>
     </div>
   </section>;
