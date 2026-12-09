@@ -1,0 +1,17 @@
+/* The app's real stylesheet (Tailwind v4 + shadcn tokens), so clip 05 looks exactly like the app. */
+@import "../../apps/web/src/app/globals.css";
+@source "../../apps/web/src/components";
+@source "./";
+
+/* Clips own their timing: no CSS animations or transitions (they would run on wall-clock time). */
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
+
+/* The app paints body with its background colour; clips need a transparent page (01 is rendered with alpha). */
+html, body {
+  background: transparent !important;
+  min-width: 0 !important;
+}

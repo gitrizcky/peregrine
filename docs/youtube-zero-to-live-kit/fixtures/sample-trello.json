@@ -1,0 +1,244 @@
+{
+  "id": "b10000000000000000000001",
+  "name": "Mobile Onboarding Refresh",
+  "url": "https://trello.com/b/demo2026/mobile-onboarding-refresh",
+  "lists": [
+    {
+      "id": "l10000000000000000000001",
+      "name": "Backlog",
+      "closed": false,
+      "pos": 16384,
+      "idBoard": "b10000000000000000000001"
+    },
+    {
+      "id": "l10000000000000000000002",
+      "name": "In Progress",
+      "closed": false,
+      "pos": 32768,
+      "idBoard": "b10000000000000000000001"
+    },
+    {
+      "id": "l10000000000000000000003",
+      "name": "Ready for QA",
+      "closed": false,
+      "pos": 49152,
+      "idBoard": "b10000000000000000000001"
+    },
+    {
+      "id": "l10000000000000000000004",
+      "name": "Archived Ideas",
+      "closed": true,
+      "pos": 65536,
+      "idBoard": "b10000000000000000000001"
+    }
+  ],
+  "members": [
+    {
+      "id": "m10000000000000000000001",
+      "fullName": "Maya Chen",
+      "username": "mayachen"
+    },
+    {
+      "id": "m10000000000000000000002",
+      "fullName": "Budi Santoso",
+      "username": "budisantoso"
+    }
+  ],
+  "labels": [
+    {
+      "id": "a10000000000000000000001",
+      "idBoard": "b10000000000000000000001",
+      "name": "Design",
+      "color": "purple"
+    },
+    {
+      "id": "a10000000000000000000002",
+      "idBoard": "b10000000000000000000001",
+      "name": "Frontend",
+      "color": "blue"
+    },
+    {
+      "id": "a10000000000000000000003",
+      "idBoard": "b10000000000000000000001",
+      "name": "",
+      "color": "green"
+    }
+  ],
+  "cards": [
+    {
+      "id": "c10000000000000000000001",
+      "idBoard": "b10000000000000000000001",
+      "idList": "l10000000000000000000002",
+      "name": "Redesign Workspace Welcome Checklist",
+      "desc": "## Goal\nGuide new users from signup to their first created task in under 60 seconds.\n\n- Replace static banner with interactive 3-step checklist\n- Persist completion state per user\n\nSee [UX Copy Deck](https://docs.google.com/document/d/demo-onboarding-copy/edit).",
+      "closed": false,
+      "idMembers": ["m10000000000000000000001"],
+      "idLabels": ["a10000000000000000000001", "a10000000000000000000002"],
+      "start": "2026-05-04T02:00:00.000Z",
+      "due": "2026-05-15T10:00:00.000Z",
+      "dueComplete": false,
+      "url": "https://trello.com/c/demo0001/redesign-workspace-welcome-checklist",
+      "idShort": 1,
+      "badges": { "comments": 2 },
+      "attachments": [
+        {
+          "id": "att100000000000000000001",
+          "name": "Onboarding Spec (Google Docs)",
+          "url": "https://docs.google.com/document/d/demo-onboarding-spec/edit",
+          "isUpload": false
+        },
+        {
+          "id": "att100000000000000000002",
+          "name": "mockup-v2.png",
+          "url": "https://trello.com/1/cards/c10000000000000000000001/attachments/att100000000000000000002/download/mockup-v2.png",
+          "isUpload": true
+        }
+      ]
+    },
+    {
+      "id": "c10000000000000000000002",
+      "idBoard": "b10000000000000000000001",
+      "idList": "l10000000000000000000003",
+      "name": "Add Keyboard Shortcut Cheat Sheet Modal",
+      "desc": "Press `?` anywhere outside an input to open a clean shortcut reference modal.\n\n```text\nC       Create task\nCmd+K   Command palette\nEsc     Close panel\n```",
+      "closed": false,
+      "idMembers": ["m10000000000000000000002"],
+      "idLabels": ["a10000000000000000000002", "a10000000000000000000003"],
+      "start": "2026-05-06T02:00:00.000Z",
+      "due": "2026-05-12T10:00:00.000Z",
+      "dueComplete": false,
+      "url": "https://trello.com/c/demo0002/add-keyboard-shortcut-cheat-sheet-modal",
+      "idShort": 2,
+      "badges": { "comments": 1 },
+      "attachments": []
+    },
+    {
+      "id": "c10000000000000000000003",
+      "idBoard": "b10000000000000000000001",
+      "idList": "l10000000000000000000001",
+      "name": "Empty State Illustrations for Cycles and Projects",
+      "desc": "Provide crisp minimal empty states with one-click CTA buttons in both dark and light themes.",
+      "closed": false,
+      "idMembers": [],
+      "idLabels": ["a10000000000000000000001"],
+      "start": null,
+      "due": "2026-05-22T10:00:00.000Z",
+      "dueComplete": false,
+      "url": "https://trello.com/c/demo0003/empty-state-illustrations",
+      "idShort": 3,
+      "badges": { "comments": 0 },
+      "attachments": []
+    },
+    {
+      "id": "c10000000000000000000004",
+      "idBoard": "b10000000000000000000001",
+      "idList": "l10000000000000000000004",
+      "name": "Old Video Walkthrough Splash Screen (Archived)",
+      "desc": "Archived experiment kept here to demonstrate the **Include archived cards** toggle in the Trello importer.",
+      "closed": true,
+      "idMembers": ["m10000000000000000000002"],
+      "idLabels": [],
+      "start": null,
+      "due": null,
+      "dueComplete": false,
+      "url": "https://trello.com/c/demo0004/old-video-walkthrough-splash-screen",
+      "idShort": 4,
+      "badges": { "comments": 0 },
+      "attachments": []
+    }
+  ],
+  "checklists": [
+    {
+      "id": "chk100000000000000000001",
+      "idCard": "c10000000000000000000001",
+      "name": "Implementation",
+      "pos": 16384,
+      "checkItems": [
+        {
+          "id": "ci1000000000000000000001",
+          "name": "Build collapsible checklist widget",
+          "state": "complete",
+          "pos": 16384
+        },
+        {
+          "id": "ci1000000000000000000002",
+          "name": "Persist dismissed state in PostgreSQL",
+          "state": "incomplete",
+          "pos": 32768
+        },
+        {
+          "id": "ci1000000000000000000003",
+          "name": "Verify dark and light theme contrast",
+          "state": "incomplete",
+          "pos": 49152
+        }
+      ]
+    },
+    {
+      "id": "chk100000000000000000002",
+      "idCard": "c10000000000000000000002",
+      "name": "QA Verification",
+      "pos": 16384,
+      "checkItems": [
+        {
+          "id": "ci1000000000000000000004",
+          "name": "Ignore '?' shortcut while typing in Tiptap editor",
+          "state": "complete",
+          "pos": 16384
+        },
+        {
+          "id": "ci1000000000000000000005",
+          "name": "Confirm Escape closes modal cleanly",
+          "state": "complete",
+          "pos": 32768
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "act100000000000000000001",
+      "type": "createCard",
+      "date": "2026-05-01T03:00:00.000Z",
+      "data": { "card": { "id": "c10000000000000000000001" } },
+      "memberCreator": { "fullName": "Maya Chen", "username": "mayachen" }
+    },
+    {
+      "id": "act100000000000000000002",
+      "type": "commentCard",
+      "date": "2026-05-05T07:30:00.000Z",
+      "data": {
+        "card": { "id": "c10000000000000000000001" },
+        "text": "Updated copy to match the 3-step flow. Ready for final UI polish."
+      },
+      "memberCreator": { "fullName": "Maya Chen", "username": "mayachen" }
+    },
+    {
+      "id": "act100000000000000000003",
+      "type": "commentCard",
+      "date": "2026-05-06T09:15:00.000Z",
+      "data": {
+        "card": { "id": "c10000000000000000000001" },
+        "text": "Looks clean! Let's make sure the dismiss button persists across reloads."
+      },
+      "memberCreator": { "fullName": "Budi Santoso", "username": "budisantoso" }
+    },
+    {
+      "id": "act100000000000000000004",
+      "type": "createCard",
+      "date": "2026-05-02T04:00:00.000Z",
+      "data": { "card": { "id": "c10000000000000000000002" } },
+      "memberCreator": { "fullName": "Budi Santoso", "username": "budisantoso" }
+    },
+    {
+      "id": "act100000000000000000005",
+      "type": "commentCard",
+      "date": "2026-05-10T06:45:00.000Z",
+      "data": {
+        "card": { "id": "c10000000000000000000002" },
+        "text": "Tested in Chrome & Firefox — shortcut suppression inside Tiptap works."
+      },
+      "memberCreator": { "fullName": "Budi Santoso", "username": "budisantoso" }
+    }
+  ]
+}
