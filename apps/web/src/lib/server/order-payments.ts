@@ -10,6 +10,7 @@ import {
 import { getOrderForUser } from "./orders";
 
 type OrderRow = typeof orders.$inferSelect;
+type PayableOrder = Pick<OrderRow, "id" | "amount" | "gatewayOrderId">;
 /** Snap tokens live 24 hours; renew a little early so a buyer never opens a dead popup. */
 const snapTokenLifetimeMs = 23 * 60 * 60 * 1000;
 
@@ -25,14 +26,18 @@ export async function snapTokenForOrder(orderId: string): Promise<SnapTokenResul
   const now = new Date();
   if (order.snapToken && order.snapTokenExpiresAt && order.snapTokenExpiresAt > now) return { token: order.snapToken };
 
-  // Midtrans accepts each order_id once, so an earlier attempt may already be paid; check before opening another.
-  if (order.gatewayOrderId && (await syncOrder(config, order)) === "paid") return { paid: true };
+  // An earlier attempt may already be paid, or its virtual account may outlive the Snap token. Close it before
+  // opening another, so one order never has two payable attempts.
+  const closed = await closeAttempt(config, order);
+  if (closed === "paid") return { paid: true };
+  if (closed === "open") return { error: "gateway" };
 
+  // Matching the attempt count lets only one of two simultaneous requests open the next attempt.
   const [attempt] = await getDb().update(orders)
     .set({ paymentAttempts: sql`${orders.paymentAttempts} + 1`, gatewayOrderId: sql`${orders.orderNumber} || '-' || (${orders.paymentAttempts} + 1)`, snapToken: null, snapTokenExpiresAt: null })
-    .where(and(eq(orders.id, order.id), eq(orders.status, "pending")))
+    .where(and(eq(orders.id, order.id), eq(orders.status, "pending"), eq(orders.paymentAttempts, order.paymentAttempts)))
     .returning({ gatewayOrderId: orders.gatewayOrderId });
-  if (!attempt?.gatewayOrderId) return { error: "not-payable" };
+  if (!attempt?.gatewayOrderId) return { error: "gateway" };
 
   try {
     const token = await createSnapTransaction(config, {
@@ -66,21 +71,34 @@ export async function changePaymentMethod(orderId: string): Promise<ChangeMethod
   if (!order || order.status !== "pending") return { error: "not-payable" };
   if (!order.gatewayOrderId) return { ok: true };
 
-  try {
-    await expireTransaction(config, order.gatewayOrderId);
-    // Trust only a fresh status read: the attempt may have been paid just before the expiry request.
-    const status = await fetchTransactionStatus(config, order.gatewayOrderId);
-    const outcome = status ? await applyStatus(order, status) : "failed";
-    if (outcome === "paid") return { paid: true };
-    if (outcome === "pending") return { error: "gateway" };
-  } catch (error) {
-    console.error("Midtrans expire failed", error);
-    return { error: "gateway" };
-  }
+  const closed = await closeAttempt(config, order);
+  if (closed === "paid") return { paid: true };
+  if (closed === "open") return { error: "gateway" };
   // A transaction that never existed (popup opened, no method chosen) or one now expired: start over.
   await getDb().update(orders).set({ snapToken: null, snapTokenExpiresAt: null })
     .where(and(eq(orders.id, order.id), eq(orders.gatewayOrderId, order.gatewayOrderId)));
   return { ok: true };
+}
+
+/**
+ * Makes sure an order's current attempt can no longer be paid. "open" means that could not be confirmed (Midtrans
+ * unreachable, or a card payment under review), so no new attempt may be started yet.
+ */
+async function closeAttempt(config: MidtransConfig, order: PayableOrder): Promise<"paid" | "open" | "closed"> {
+  if (!order.gatewayOrderId) return "closed";
+  try {
+    let outcome = await syncOrder(config, order);
+    if (outcome === "pending") {
+      await expireTransaction(config, order.gatewayOrderId);
+      // Trust only a fresh status read: the attempt may have been paid just before the expiry request.
+      outcome = await syncOrder(config, order);
+    }
+    if (outcome === "paid") return "paid";
+    return outcome === "pending" ? "open" : "closed";
+  } catch (error) {
+    console.error("Midtrans could not close the previous attempt", { gatewayOrderId: order.gatewayOrderId }, error);
+    return "open";
+  }
 }
 
 /** Re-reads an order's latest Midtrans attempt, e.g. right after the popup closes, without waiting for the notification. */
@@ -89,7 +107,8 @@ export async function refreshOrderPayment(orderId: string) {
   const user = await requireUser();
   const order = await getOrderForUser(orderId, user.id);
   if (!config || !order?.gatewayOrderId || order.status === "paid") return;
-  await syncOrder(config, order);
+  // The notification still settles the order if Midtrans cannot be reached now.
+  await syncOrder(config, order).catch((error) => console.error("Midtrans status check failed", error));
 }
 
 /**
@@ -100,6 +119,7 @@ export async function refreshOrderPayment(orderId: string) {
  * genuine notification over a missing or wrong key makes Midtrans retry for days while orders wait. A mismatch
  * is logged so the configuration can be fixed. Bodies that name no known
  * order are dropped before any request to Midtrans, so the endpoint cannot be used to make us call out freely.
+ * A failed status read throws, and the resulting 500 makes Midtrans send the notification again.
  */
 export async function handleMidtransNotification(body: unknown): Promise<"ok" | "ignored" | "unavailable"> {
   const config = midtransConfig();
@@ -115,16 +135,16 @@ export async function handleMidtransNotification(body: unknown): Promise<"ok" | 
   if (!order) return "ignored";
   const status = await fetchTransactionStatus(config, notification.order_id);
   if (!status) return "ignored";
-  await applyStatus(order, status);
+  await applyStatus(config, order, status);
   return "ok";
 }
 
-async function syncOrder(config: MidtransConfig, order: Pick<OrderRow, "id" | "amount" | "gatewayOrderId">) {
+async function syncOrder(config: MidtransConfig, order: PayableOrder) {
   const status = order.gatewayOrderId ? await fetchTransactionStatus(config, order.gatewayOrderId) : null;
-  return status ? applyStatus(order, status) : null;
+  return status ? applyStatus(config, order, status) : null;
 }
 
-async function applyStatus(order: Pick<OrderRow, "id" | "amount">, status: MidtransStatus) {
+async function applyStatus(config: MidtransConfig, order: PayableOrder, status: MidtransStatus) {
   const outcome = paymentOutcome(status);
   if (outcome === "paid") {
     // Never accept a payment for a different amount than the order, whatever Midtrans reports.
@@ -133,10 +153,16 @@ async function applyStatus(order: Pick<OrderRow, "id" | "amount">, status: Midtr
       return "pending";
     }
     // A late payment on an expired order is still money received, so it counts.
-    await getDb().update(orders).set({
-      status: "paid", paidAt: new Date(), paymentProvider: "midtrans", paymentReference: status.transaction_id ?? status.order_id,
+    const reference = status.transaction_id ?? status.order_id;
+    const [paid] = await getDb().update(orders).set({
+      status: "paid", paidAt: new Date(), paymentProvider: "midtrans", paymentReference: reference,
       snapToken: null, snapTokenExpiresAt: null,
-    }).where(and(eq(orders.id, order.id), ne(orders.status, "paid")));
+    }).where(and(eq(orders.id, order.id), ne(orders.status, "paid"))).returning({ gatewayOrderId: orders.gatewayOrderId });
+    if (paid?.gatewayOrderId && paid.gatewayOrderId !== status.order_id) {
+      // An older attempt was paid; stop the newer one from taking money for the same order.
+      await expireTransaction(config, paid.gatewayOrderId).catch((error) => console.error("Midtrans expire failed", { gatewayOrderId: paid.gatewayOrderId }, error));
+    }
+    if (!paid) await reportDuplicatePayment(order.id, reference, status.order_id);
   } else if (outcome === "failed") {
     // That attempt is finished; drop its token so the next "Bayar" opens a fresh attempt.
     await getDb().update(orders).set({ snapToken: null, snapTokenExpiresAt: null })
@@ -146,4 +172,11 @@ async function applyStatus(order: Pick<OrderRow, "id" | "amount">, status: Midtr
     console.warn("Midtrans refund reported", { orderId: order.id, gatewayOrderId: status.order_id, status: status.transaction_status });
   }
   return outcome;
+}
+
+/** Repeat notifications for the same payment are normal; a different payment on a paid order must be refunded (see /ketentuan). */
+async function reportDuplicatePayment(orderId: string, reference: string, gatewayOrderId: string) {
+  const [order] = await getDb().select({ orderNumber: orders.orderNumber, paymentReference: orders.paymentReference }).from(orders).where(eq(orders.id, orderId));
+  if (!order || order.paymentReference === reference) return;
+  console.error("DUPLICATE PAYMENT: order was already paid; refund this transaction", { orderNumber: order.orderNumber, gatewayOrderId, transactionId: reference, paidWith: order.paymentReference });
 }

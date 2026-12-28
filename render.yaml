@@ -76,8 +76,9 @@ services:
         sync: false
       - key: PAYMENT_QRIS_IMAGE_URL
         sync: false
-      # Midtrans Snap. Without both keys checkout falls back to manual payment. Keep MIDTRANS_IS_PRODUCTION
-      # "false" with sandbox keys; set "true" only together with production keys.
+      # Midtrans Snap. Without both keys checkout falls back to manual payment. Set MIDTRANS_IS_PRODUCTION in the
+      # dashboard: "true" only together with production keys. It is not fixed here, so a Blueprint sync can never
+      # switch live payments back to the sandbox. The server key needs Snap (write), Core API (read) and Expire (write).
       - key: MIDTRANS_SERVER_KEY
         sync: false
       - key: MIDTRANS_CLIENT_KEY
@@ -86,4 +87,4 @@ services:
       - key: MIDTRANS_SIGNATURE_KEY
         sync: false
       - key: MIDTRANS_IS_PRODUCTION
-        value: "false"
+        sync: false

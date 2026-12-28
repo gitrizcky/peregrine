@@ -74,7 +74,11 @@ export function validSignature(notification: Partial<MidtransStatus>, signingKey
   return expected.length === signature_key.length && timingSafeEqual(Buffer.from(expected), Buffer.from(signature_key));
 }
 
-/** Asks Midtrans directly, so order state never depends on the notification body alone. Null when Midtrans has no such transaction. */
+/**
+ * Asks Midtrans directly, so order state never depends on the notification body alone. Null only when Midtrans has
+ * no such transaction (e.g. the popup was opened but no method chosen). Anything else unexpected throws: reading an
+ * outage, or a server key without Core API read permission, as "no transaction" would drop real payments.
+ */
 export async function fetchTransactionStatus(config: MidtransConfig, gatewayOrderId: string): Promise<MidtransStatus | null> {
   const response = await fetch(`${config.apiUrl}/v2/${encodeURIComponent(gatewayOrderId)}/status`, {
     headers: { Accept: "application/json", Authorization: authHeader(config) },
@@ -82,8 +86,9 @@ export async function fetchTransactionStatus(config: MidtransConfig, gatewayOrde
     cache: "no-store",
   });
   const body = await response.json().catch(() => null) as MidtransStatus | null;
-  if (!response.ok || !body || body.status_code === "404") return null;
-  return body;
+  if (body?.transaction_status) return body;
+  if (response.status === 404 || body?.status_code === "404") return null;
+  throw new Error(`Midtrans status ${response.status}: ${body?.status_code ?? "unreadable response"}`);
 }
 
 /** What a Midtrans transaction means for our order: paid, still open, or this attempt is over and a new one is needed. */
