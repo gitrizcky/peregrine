@@ -624,7 +624,7 @@ export const classificationMigrations = peregrineSchema.table("classification_mi
  * Paid-plan orders. Amounts are whole Rupiah. `paymentProvider` is "manual" (bank transfer/QRIS confirmed by hand)
  * until a gateway such as Midtrans Snap is connected; `paymentReference` then holds the gateway's transaction id.
  */
-export const orderStatusEnum = peregrineSchema.enum("order_status", ["pending", "paid", "cancelled", "expired"]);
+export const orderStatusEnum = peregrineSchema.enum("order_status", ["pending", "paid", "cancelled", "expired", "refunded"]);
 export const orders = peregrineSchema.table("orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   orderNumber: text("order_number").notNull().unique(),
@@ -650,6 +650,7 @@ export const orders = peregrineSchema.table("orders", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
+  refundedAt: timestamp("refunded_at", { withTimezone: true }),
 }, (table) => [
   index("orders_workspace_id_idx").on(table.workspaceId),
   check("orders_amount_positive", sql`${table.amount} > 0`),

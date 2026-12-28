@@ -8,7 +8,7 @@ import { AccountWorkspaces } from "./account-workspaces";
 
 type BillingOrder = {
   id: string; orderNumber: string; planName: string; kind: "period" | "upgrade"; billingPeriod: string; amount: number;
-  status: "pending" | "paid" | "cancelled" | "expired"; createdAt: Date;
+  status: "pending" | "paid" | "cancelled" | "expired" | "refunded"; createdAt: Date;
 };
 export type WorkspaceBillingProps = {
   workspaceId: string; admin: boolean; members: number; memberLimit: number; workspaceLimit: number; isOwner: boolean;
@@ -17,7 +17,7 @@ export type WorkspaceBillingProps = {
   orders: BillingOrder[];
 };
 
-const statusLabels = { pending: "Awaiting payment", paid: "Paid", cancelled: "Cancelled", expired: "Expired" } as const;
+const statusLabels = { pending: "Awaiting payment", paid: "Paid", cancelled: "Cancelled", expired: "Expired", refunded: "Refunded" } as const;
 const date = (value: Date) => value.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 const checkout = (workspaceId: string, plan: string, period?: string) => `/pesan?${new URLSearchParams({ paket: plan, ...(period && { periode: period }), workspace: workspaceId })}`;
 

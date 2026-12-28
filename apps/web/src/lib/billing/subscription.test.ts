@@ -71,4 +71,25 @@ describe("subscription", () => {
     ]);
     expect(currentSubscription(segments, at("2026-11-10T00:00:00Z"))).toMatchObject({ plan: tumbuh });
   });
+
+  describe("refunds", () => {
+    const period: PaidOrder = { plan: "tim", billingPeriod: "tahunan", kind: "period", paidAt: at("2026-11-01T00:00:00Z") };
+    const upgrade: PaidOrder = { plan: "skala", billingPeriod: "tahunan", kind: "upgrade", paidAt: at("2026-11-10T00:00:00Z") };
+    const planOn = (orders: PaidOrder[], iso: string) => currentSubscription(buildSegments(orders), at(iso))?.plan.id ?? null;
+
+    it("never turns an upgrade into a full period when the time it upgraded is refunded", () => {
+      expect(planOn([period, upgrade], "2026-11-20T00:00:00Z")).toBe("skala");
+      expect(planOn([{ ...period, refunded: true }, upgrade], "2026-11-20T00:00:00Z")).toBeNull();
+    });
+
+    it("returns to the earlier plan when only the upgrade is refunded", () => {
+      expect(planOn([period, { ...upgrade, refunded: true }], "2026-11-20T00:00:00Z")).toBe("tim");
+    });
+
+    it("keeps a new period bought after a refund", () => {
+      const again: PaidOrder = { ...period, paidAt: at("2026-12-01T00:00:00Z") };
+      expect(planOn([{ ...period, refunded: true }, again], "2026-12-02T00:00:00Z")).toBe("tim");
+      expect(currentSubscription(buildSegments([{ ...period, refunded: true }, again]), at("2026-12-02T00:00:00Z"))?.paidUntil.toISOString()).toBe("2027-12-01T00:00:00.000Z");
+    });
+  });
 });

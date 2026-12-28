@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
 import { attachments, billingAccounts, issues, orders, teams, workspaceMembers, workspaces } from "@peregrine/database/schema";
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { isBillingPeriod, plans, type Plan } from "@/lib/billing/plans";
 import { buildSegments, currentSubscription } from "@/lib/billing/subscription";
 import { ServiceError } from "./errors";
@@ -40,12 +40,12 @@ export async function workspaceAccountId(workspaceId: string, db: Connection = g
   return row.id;
 }
 
-/** The account's paid time, derived from its paid orders. */
+/** The account's paid time, derived from its paid orders. Refunded ones are passed along to void upgrades built on them. */
 export async function accountSegments(accountId: string, db: Connection = getDb()) {
-  const paid = await db.select({ plan: orders.plan, billingPeriod: orders.billingPeriod, kind: orders.kind, paidAt: orders.paidAt })
-    .from(orders).where(and(eq(orders.billingAccountId, accountId), eq(orders.status, "paid"), isNotNull(orders.paidAt)));
+  const paid = await db.select({ plan: orders.plan, billingPeriod: orders.billingPeriod, kind: orders.kind, paidAt: orders.paidAt, status: orders.status })
+    .from(orders).where(and(eq(orders.billingAccountId, accountId), inArray(orders.status, ["paid", "refunded"]), isNotNull(orders.paidAt)));
   return buildSegments(paid.flatMap((order) => isBillingPeriod(order.billingPeriod) && order.paidAt
-    ? [{ plan: order.plan, billingPeriod: order.billingPeriod, kind: order.kind, paidAt: order.paidAt }] : []));
+    ? [{ plan: order.plan, billingPeriod: order.billingPeriod, kind: order.kind, paidAt: order.paidAt, refunded: order.status === "refunded" }] : []));
 }
 
 /** The plan in force for an account now: its paid plan, or Gratis. */

@@ -92,13 +92,14 @@ export async function fetchTransactionStatus(config: MidtransConfig, gatewayOrde
 }
 
 /** What a Midtrans transaction means for our order: paid, still open, or this attempt is over and a new one is needed. */
-export function paymentOutcome(status: Pick<MidtransStatus, "transaction_status" | "fraud_status">): "paid" | "pending" | "failed" | "refunded" {
+export function paymentOutcome(status: Pick<MidtransStatus, "transaction_status" | "fraud_status">): "paid" | "pending" | "failed" | "refunded" | "partially-refunded" {
   const fraudOk = !status.fraud_status || status.fraud_status === "accept";
   switch (status.transaction_status) {
     case "settlement": return fraudOk ? "paid" : "failed";
     case "capture": return status.fraud_status === "accept" ? "paid" : "pending";
     case "pending": case "authorize": return "pending";
-    case "refund": case "partial_refund": return "refunded";
+    case "refund": return "refunded";
+    case "partial_refund": return "partially-refunded";
     default: return "failed";
   }
 }

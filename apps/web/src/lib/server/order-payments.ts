@@ -168,8 +168,10 @@ async function applyStatus(config: MidtransConfig, order: PayableOrder, status: 
     await getDb().update(orders).set({ snapToken: null, snapTokenExpiresAt: null })
       .where(and(eq(orders.id, order.id), eq(orders.gatewayOrderId, status.order_id)));
   } else if (outcome === "refunded") {
-    // Refunds are issued by hand from the Midtrans dashboard; the plan change is handled manually too.
-    console.warn("Midtrans refund reported", { orderId: order.id, gatewayOrderId: status.order_id, status: status.transaction_status });
+    await applyRefund(config, order.id, status);
+  } else if (outcome === "partially-refunded") {
+    // A partial refund is a goodwill or proportional repayment; the plan stays.
+    console.warn("Midtrans partial refund; plan unchanged", { orderId: order.id, gatewayOrderId: status.order_id });
   }
   return outcome;
 }
@@ -179,4 +181,40 @@ async function reportDuplicatePayment(orderId: string, reference: string, gatewa
   const [order] = await getDb().select({ orderNumber: orders.orderNumber, paymentReference: orders.paymentReference }).from(orders).where(eq(orders.id, orderId));
   if (!order || order.paymentReference === reference) return;
   console.error("DUPLICATE PAYMENT: order was already paid; refund this transaction", { orderNumber: order.orderNumber, gatewayOrderId, transactionId: reference, paidWith: order.paymentReference });
+}
+
+/**
+ * A full refund, issued by hand in the Midtrans dashboard, ends the plan the order bought. Only the payment that
+ * bought it counts: refunding a duplicate payment leaves the plan alone, and so does refunding the first of two
+ * payments while the second is kept.
+ */
+async function applyRefund(config: MidtransConfig, orderId: string, status: MidtransStatus) {
+  const reference = status.transaction_id ?? status.order_id;
+  const [order] = await getDb().select().from(orders).where(eq(orders.id, orderId));
+  if (order?.status !== "paid" || order.paymentReference !== reference) return;
+  const thisPayment = and(eq(orders.id, orderId), eq(orders.status, "paid"), eq(orders.paymentReference, reference));
+
+  for (let attempt = 1; attempt <= order.paymentAttempts; attempt++) {
+    const gatewayOrderId = `${order.orderNumber}-${attempt}`;
+    if (gatewayOrderId === status.order_id) continue;
+    const other = await fetchTransactionStatus(config, gatewayOrderId);
+    if (other && paymentOutcome(other) === "paid" && Math.round(Number(other.gross_amount)) === order.amount) {
+      await getDb().update(orders).set({ paymentReference: other.transaction_id ?? other.order_id }).where(thisPayment);
+      return;
+    }
+  }
+
+  await getDb().update(orders).set({ status: "refunded", refundedAt: new Date() }).where(thisPayment);
+  console.warn("Order refunded; its paid time has ended", { orderNumber: order.orderNumber, gatewayOrderId: status.order_id });
+  await cancelPendingUpgrades(config, order.billingAccountId);
+}
+
+/** Open upgrade quotes were priced on paid time that may be gone now, so they can no longer be paid. */
+async function cancelPendingUpgrades(config: MidtransConfig, billingAccountId: string) {
+  const cancelled = await getDb().update(orders).set({ status: "cancelled", snapToken: null, snapTokenExpiresAt: null })
+    .where(and(eq(orders.billingAccountId, billingAccountId), eq(orders.kind, "upgrade"), eq(orders.status, "pending")))
+    .returning({ gatewayOrderId: orders.gatewayOrderId });
+  for (const { gatewayOrderId } of cancelled) {
+    if (gatewayOrderId) await expireTransaction(config, gatewayOrderId).catch((error) => console.error("Midtrans expire failed", { gatewayOrderId }, error));
+  }
 }

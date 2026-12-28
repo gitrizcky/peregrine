@@ -8,9 +8,11 @@ import { billingPeriods, findPaidPlan, orderAmount, type BillingPeriod, type Pai
  *   so renewing early never loses days.
  * - An "upgrade" order switches the remaining paid time to a bigger plan from the moment it is paid,
  *   keeping the same end date. Its price is the plan difference for that remaining time.
+ * - A refunded order buys nothing. An upgrade of time that was refunded buys nothing either: its price only
+ *   covered the difference, so it must not turn into a full period of the bigger plan.
  */
 export type OrderKind = "period" | "upgrade";
-export type PaidOrder = { plan: string; billingPeriod: BillingPeriod; kind: OrderKind; paidAt: Date };
+export type PaidOrder = { plan: string; billingPeriod: BillingPeriod; kind: OrderKind; paidAt: Date; refunded?: boolean };
 export type Segment = { plan: PaidPlan; billingPeriod: BillingPeriod; start: Date; end: Date; length: number };
 
 const day = 24 * 60 * 60 * 1000;
@@ -27,13 +29,24 @@ export function addMonths(date: Date, months: number) {
 
 /** Paid time as consecutive segments, each with the plan in force during it. */
 export function buildSegments(orders: PaidOrder[]) {
+  const sorted = [...orders].sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime());
+  if (!sorted.some((order) => order.refunded)) return layOut(sorted).segments;
+  // Upgrades that had paid time to upgrade before the refunds; if that time is gone they are void.
+  const { applied } = layOut(sorted);
+  return layOut(sorted.filter((order) => !order.refunded), applied).segments;
+}
+
+function layOut(orders: PaidOrder[], voidWithoutChain = new Set<PaidOrder>()) {
   const segments: Segment[] = [];
-  for (const order of [...orders].sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime())) {
+  const applied = new Set<PaidOrder>();
+  for (const order of orders) {
     const plan = findPaidPlan(order.plan);
     if (!plan) continue;
     const at = order.paidAt;
     const chain = order.kind === "upgrade" ? chainFrom(segments, at) : [];
+    if (!chain.length && voidWithoutChain.has(order)) continue;
     if (chain.length) {
+      applied.add(order);
       for (const segment of chain) {
         if (rank(plan) <= rank(segment.plan)) continue;
         if (segment.start < at) {
@@ -51,7 +64,7 @@ export function buildSegments(orders: PaidOrder[]) {
     const end = addMonths(start, billingPeriods[order.billingPeriod].months);
     segments.push({ plan, billingPeriod: order.billingPeriod, start, end, length: end.getTime() - start.getTime() });
   }
-  return segments;
+  return { segments, applied };
 }
 
 /** The segment in force at `at` and every segment that follows it without a gap. */

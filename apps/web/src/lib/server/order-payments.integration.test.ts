@@ -10,6 +10,7 @@ import { emailColumns } from "@peregrine/database/email-crypto";
 import { orders, users, workspaces } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { changePaymentMethod, handleMidtransNotification, refreshOrderPayment, snapTokenForOrder } from "./order-payments";
+import { accountPlan } from "./billing-account";
 import { createStarterWorkspace } from "./workspaces";
 
 const testUrl = process.env.BILLING_TEST_DATABASE_URL;
@@ -158,5 +159,59 @@ describe.skipIf(!testUrl)("order payments with PostgreSQL", () => {
     expect(await handleMidtransNotification({ order_id: `${order.orderNumber}-2` })).toBe("ok");
     expect(errors).toHaveBeenCalledWith(expect.stringContaining("DUPLICATE PAYMENT"), expect.objectContaining({ transactionId: `tx-${order.orderNumber}-2` }));
     expect((await read(order.id)).paymentReference).toBe(`tx-${order.orderNumber}-1`);
+  });
+
+  describe("refunds", () => {
+    const planId = async () => (await accountPlan(workspace.billingAccountId)).plan.id;
+    const notify = (order: { orderNumber: string }, attempt = 1) => handleMidtransNotification({ order_id: `${order.orderNumber}-${attempt}` });
+    async function paidOrder() {
+      const order = await newOrder();
+      await snapTokenForOrder(order.id);
+      gateway.choose(`${order.orderNumber}-1`, "settlement");
+      await notify(order);
+      expect(await planId()).toBe("tim");
+      return order;
+    }
+    beforeEach(async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await getDb().delete(orders);
+    });
+
+    it("ends the plan on a full refund and cancels open upgrades", async () => {
+      const order = await paidOrder();
+      const upgrade = await newOrder();
+      await getDb().update(orders).set({ kind: "upgrade", plan: "skala" }).where(eq(orders.id, upgrade.id));
+      await snapTokenForOrder(upgrade.id);
+      gateway.choose(`${upgrade.orderNumber}-1`);
+
+      gateway.choose(`${order.orderNumber}-1`, "refund");
+      await notify(order);
+      await notify(order); // Midtrans sends refund notifications twice.
+      expect(await read(order.id)).toMatchObject({ status: "refunded", refundedAt: expect.any(Date) });
+      expect(await planId()).toBe("gratis");
+      expect((await read(upgrade.id)).status).toBe("cancelled");
+      expect(gateway.transactions.get(`${upgrade.orderNumber}-1`)?.status).toBe("expire");
+    });
+
+    it("keeps the plan on a partial refund", async () => {
+      const order = await paidOrder();
+      gateway.choose(`${order.orderNumber}-1`, "partial_refund");
+      await notify(order);
+      expect(await planId()).toBe("tim");
+    });
+
+    it.each([1, 2])("keeps the plan when payment %i of a duplicate pair is refunded, until both are", async (first) => {
+      const order = await paidOrder();
+      await getDb().update(orders).set({ paymentAttempts: 2 }).where(eq(orders.id, order.id));
+      gateway.choose(`${order.orderNumber}-2`, "settlement");
+      await notify(order, 2);
+      gateway.choose(`${order.orderNumber}-${first}`, "refund");
+      await notify(order, first);
+      expect(await planId()).toBe("tim");
+      gateway.choose(`${order.orderNumber}-${3 - first}`, "refund");
+      await notify(order, 3 - first);
+      expect(await planId()).toBe("gratis");
+    });
   });
 });

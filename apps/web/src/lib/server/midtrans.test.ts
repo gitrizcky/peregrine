@@ -24,6 +24,7 @@ describe("midtrans", () => {
     expect(paymentOutcome({ transaction_status: "pending" })).toBe("pending");
     for (const status of ["deny", "cancel", "expire", "failure"]) expect(paymentOutcome({ transaction_status: status })).toBe("failed");
     expect(paymentOutcome({ transaction_status: "refund" })).toBe("refunded");
+    expect(paymentOutcome({ transaction_status: "partial_refund" })).toBe("partially-refunded");
   });
 
   it("maps attempt ids back to order numbers", () => {

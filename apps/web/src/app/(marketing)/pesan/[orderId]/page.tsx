@@ -11,7 +11,7 @@ import { businessPhone, contact, owner, whatsappUrl } from "@/lib/marketing/site
 
 export const metadata: Metadata = { title: "Pesanan", robots: { index: false, follow: false } };
 
-const statusLabels = { pending: "Menunggu pembayaran", paid: "Lunas", cancelled: "Dibatalkan", expired: "Kedaluwarsa" } as const;
+const statusLabels = { pending: "Menunggu pembayaran", paid: "Lunas", cancelled: "Dibatalkan", expired: "Kedaluwarsa", refunded: "Dana dikembalikan" } as const;
 const dateTime = (value: Date) => value.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB";
 
 export default async function Page({ params }: { params: Promise<{ orderId: string }> }) {
@@ -70,6 +70,10 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
         {order.status === "paid" && <>
           <p className="mk-lead">Pembayaran diterima{order.paidAt ? ` pada ${dateTime(order.paidAt)}` : ""}. {order.kind === "upgrade" ? `Workspace ${order.workspaceName} kini memakai paket ${order.plan.name} sampai akhir periode yang sudah dibayar.` : `Paket ${order.plan.name} aktif untuk workspace ${order.workspaceName}.`}</p>
           <div className="mk-actions"><Link className="mk-button" href={workspacePath}>Buka workspace {order.workspaceName} →</Link></div>
+        </>}
+        {order.status === "refunded" && <>
+          <p className="mk-lead">Pembayaran pesanan ini telah dikembalikan{order.refundedAt ? ` pada ${dateTime(order.refundedAt)}` : ""}, sehingga paketnya tidak lagi aktif. Dana masuk ke metode pembayaran asal sesuai waktu proses bank atau e-wallet Anda. Data workspace tidak dihapus.</p>
+          <div className="mk-actions"><Link className="mk-button" href={workspacePath}>Kembali ke workspace</Link><Link className="mk-button secondary" href="/harga">Lihat paket</Link></div>
         </>}
         {(order.status === "expired" || order.status === "cancelled") && <>
           <p className="mk-lead">Pesanan ini tidak lagi dapat dibayar. Jika Anda sudah membayar, hubungi kami dengan menyertakan nomor pesanan.</p>
