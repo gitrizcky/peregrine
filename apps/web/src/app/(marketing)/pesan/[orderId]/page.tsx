@@ -93,6 +93,7 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
           <dt>Jenis</dt><dd>{order.kind === "upgrade" ? "Upgrade (selisih sisa periode)" : "Periode berlangganan"}</dd>
           {order.kind === "period" && <><dt>Periode</dt><dd>{order.period.label} ({order.period.months} bulan)</dd></>}
           <dt>Dibuat</dt><dd>{dateTime(order.createdAt)}</dd>
+          {order.discountAmount > 0 && <><dt>Harga</dt><dd>{rupiah(order.amount + order.discountAmount)}</dd><dt>Voucher {order.voucherCode}</dt><dd>−{rupiah(order.discountAmount)}</dd></>}
           <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(order.amount)}</dd>
         </dl>
         <p className="mk-caption">Penjual: {owner} (KanbanKita). Bantuan: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> atau <a href={`mailto:${contact}`}>{contact}</a>.</p>

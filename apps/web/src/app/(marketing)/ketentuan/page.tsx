@@ -9,7 +9,7 @@ export default function Page() {
   const whatsapp = <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">{businessPhone}</a>;
   return <section className="mk-wrap mk-prose">
     <h1>Syarat dan ketentuan</h1>
-    <p>Diperbarui 5 Desember 2026. KanbanKita adalah aplikasi project management berbasis web yang dimiliki dan dikelola oleh {owner}, perorangan, pemilik KanbanKita (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
+    <p>Diperbarui 28 Desember 2026. KanbanKita adalah aplikasi project management berbasis web yang dimiliki dan dikelola oleh {owner}, perorangan, pemilik KanbanKita (&ldquo;kami&rdquo;). Hubungi {email} atau WhatsApp {whatsapp} untuk pertanyaan tentang ketentuan ini.</p>
 
     <h2>1. Syarat penggunaan</h2>
     <p>KanbanKita disediakan untuk Anda dengan syarat Anda menerima syarat, ketentuan, dan pemberitahuan di halaman ini, termasuk ketentuan tambahan yang berlaku pada halaman atau bagian tertentu situs, seperti halaman <Link href="/harga">Harga</Link> dan <Link href="/privasi">Privasi</Link>.</p>
@@ -45,6 +45,7 @@ export default function Page() {
       <li>Paket diaktifkan untuk akun billing Anda paling lambat 2 × 24 jam setelah pembayaran kami terima. Admin workspace dapat melihat nomor pesanan, total tagihan, status, dan tanggal pembayaran di halaman pesanan, yang dapat dibuka dari Settings → Plan &amp; billing.</li>
       <li>Paket tidak diperpanjang otomatis, dan aplikasi tidak mengirim pengingat perpanjangan. Tanggal berakhirnya periode dapat dilihat di Settings → Plan &amp; billing. Jika tidak diperpanjang, berlaku batas paket Gratis: workspace yang melebihi kuota menjadi hanya baca, dan jika jumlah anggota melebihi 8 orang kami dapat membatasi penambahan anggota sampai paket diperpanjang atau jumlah anggota disesuaikan. Pemilik akun billing dapat memilih workspace mana yang tetap aktif. Data workspace tidak dihapus karena perubahan paket.</li>
       <li>Admin workspace dapat upgrade ke paket yang lebih besar kapan saja melalui halaman Settings → Plan &amp; billing atau halaman <Link href="/pesan">Pesan paket</Link>. Upgrade berlaku sejak pembayaran diterima sampai akhir periode yang sudah dibayar, dan biayanya adalah selisih harga kedua paket untuk sisa periode tersebut, yang ditampilkan sebelum pembayaran. Perpanjangan dimulai saat periode berjalan berakhir. Selama paket masih aktif, perpanjangan atau perpindahan ke paket yang sama atau lebih kecil baru dapat dipesan mulai 30 hari sebelum periode berakhir, dan berlaku setelah periode tersebut berakhir.</li>
+      <li>Kode voucher, jika tersedia, dimasukkan di halaman <Link href="/pesan">Pesan paket</Link> sebelum pesanan dibuat. Setiap voucher hanya dapat digunakan satu kali per akun billing, dalam masa berlaku dan kuotanya, serta untuk paket dan periode yang ditentukan. Voucher tidak berlaku untuk upgrade, tidak dapat digabung atau diuangkan, dan total pembayaran setelah voucher paling sedikit Rp 10.000. Voucher pada pesanan yang tidak dibayar dapat digunakan kembali selama masih berlaku. Jika pesanan dikembalikan dananya, jumlah yang dikembalikan adalah jumlah yang benar-benar dibayar dan voucher tidak dapat digunakan lagi.</li>
     </ul>
 
     <h2 id="pengembalian-dana">10. Pembatalan dan pengembalian dana</h2>

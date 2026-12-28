@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { createOrderAction } from "@/actions/order-actions";
 import { billingPeriods, findPaidPlan, isBillingPeriod, orderAmount, paidPlans, rupiah, type BillingPeriod } from "@/lib/billing/plans";
+import { discountLabel, normalizeVoucherCode, voucherErrors } from "@/lib/billing/vouchers";
 import { getCurrentUser } from "@/lib/server/auth";
 import { orderableWorkspaces, priceOrder } from "@/lib/server/orders";
+import { checkVoucher } from "@/lib/server/vouchers";
 import { businessPhone, contact, owner, pageMetadata, whatsappUrl } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata("Pesan paket", "Pesan paket berbayar KanbanKita untuk workspace Anda. Harga dalam Rupiah, bayar melalui virtual account bank, QRIS, e-wallet, atau kartu kredit/debit.", "/pesan");
@@ -12,6 +14,7 @@ const errors: Record<string, string> = {
   invalid: "Pilih workspace, paket, dan periode yang valid.",
   "not-admin": "Hanya admin workspace yang dapat memesan paket.",
   "renewal-too-early": "Selama paket masih aktif, Anda hanya bisa upgrade. Perpanjangan atau paket lain bisa dipesan mulai 30 hari sebelum masa berlaku berakhir.",
+  ...voucherErrors,
   "too-many-members": "Jumlah anggota di workspace yang tercakup paket melebihi batas paket ini. Pilih paket yang lebih besar.",
 };
 
@@ -38,14 +41,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const now = new Date();
   // Renewals and smaller plans during paid time would only start when it ends, so they open shortly before then.
   const tooEarly = Boolean(price?.renewalOpensAt && price.renewalOpensAt > now);
-  const total = price?.amount ?? orderAmount(plan, period);
   const upgrade = price?.kind === "upgrade";
+  // Upgrades are already pro-rated, so vouchers do not apply to them and the field is hidden.
+  const voucherInput = typeof query.voucher === "string" ? query.voucher.trim().slice(0, 40) : "";
+  const voucherCheck = voucherInput && workspace && price && !upgrade
+    ? await checkVoucher(voucherInput, { accountId: workspace.accountId, plan, period, kind: price.kind, price: price.amount }, now) : null;
+  const voucher = voucherCheck && "voucher" in voucherCheck ? voucherCheck : null;
+  const voucherError = voucherCheck && "error" in voucherCheck ? voucherCheck.error : null;
+  const total = voucher?.amount ?? price?.amount ?? orderAmount(plan, period);
   const renewal = price?.kind === "period" && Boolean(price.current);
   const fits = !workspace || workspace.members <= plan.upTo;
-  const link = (changes: { paket?: string; periode?: string; workspace?: string }) => {
+  const link = (changes: { paket?: string; periode?: string; workspace?: string; voucher?: string }) => {
     const params = new URLSearchParams({ paket: changes.paket ?? plan.id, periode: changes.periode ?? period });
     const workspaceId = changes.workspace ?? (query.workspace ? workspace?.id : undefined);
     if (workspaceId) params.set("workspace", workspaceId);
+    // Only a well-formed code is carried along, so the link stays valid as a post-login destination.
+    const code = normalizeVoucherCode(changes.voucher ?? voucherInput);
+    if (code) params.set("voucher", code);
     return `/pesan?${params}`;
   };
   const here = link({});
@@ -97,8 +109,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           </ul>
         </>}
 
+        {workspace && !upgrade && !tooEarly && <>
+          <h2>Voucher</h2>
+          <form action="/pesan#voucher" method="get" className="mk-card mk-voucher">
+            <input type="hidden" name="paket" value={plan.id} />
+            <input type="hidden" name="periode" value={period} />
+            <input type="hidden" name="workspace" value={workspace.id} />
+            <label htmlFor="voucher">Punya kode voucher?</label>
+            <div>
+              <input key={voucherInput} id="voucher" name="voucher" defaultValue={voucherInput} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} required aria-invalid={Boolean(voucherError)} aria-describedby={voucherCheck ? "voucher-status" : undefined} />
+              <button className="mk-button secondary" type="submit">Pakai</button>
+            </div>
+            {voucherError && <p id="voucher-status" className="mk-alert" role="alert">{voucherErrors[voucherError]}</p>}
+            {voucher && <p id="voucher-status" role="status">Voucher <strong>{voucher.voucher.code}</strong> (diskon {discountLabel(voucher.voucher)}) dipakai. Anda hemat {rupiah(voucher.discount)}. <Link href={link({ voucher: "" })} scroll={false}>Hapus voucher</Link></p>}
+          </form>
+        </>}
+
         <h2>Buat pesanan</h2>
-        {error && <p className="mk-alert" role="alert">{error}</p>}
+        {error && query.error !== voucherError && <p className="mk-alert" role="alert">{error}</p>}
         {!user ? <div className="mk-card">
           <p>Masuk dengan akun admin workspace untuk memesan. Belum punya akun? Buat akun gratis, verifikasi email, lalu kembali ke halaman ini.</p>
           <div className="mk-actions"><Link className="mk-button" href={`/login?next=${encodeURIComponent(here)}`}>Masuk untuk memesan</Link><Link className="mk-button secondary" href="/register">Buat akun</Link></div>
@@ -108,6 +136,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <input type="hidden" name="workspaceId" value={workspace.id} />
           <input type="hidden" name="plan" value={plan.id} />
           <input type="hidden" name="period" value={period} />
+          {voucher && <input type="hidden" name="voucher" value={voucher.voucher.code} />}
           <p>Paket berlaku untuk {workspace.workspaces} workspace dalam akun billing ini ({accounts.find((item) => item.accountId === workspace.accountId)?.names.join(", ")}), dengan total {workspace.members} anggota.</p>
           {workspace.workspaces > plan.workspaces && <p className="mk-alert" role="status">Paket {plan.name} mencakup {plan.workspaces} workspace. {workspace.workspaces - plan.workspaces} workspace lainnya akan menjadi hanya baca. Pilih paket yang lebih besar agar semua workspace bisa diubah.</p>}
           {!fits && <p className="mk-alert" role="alert">Workspace dalam akun billing ini memiliki total {workspace.members} anggota, lebih dari batas paket {plan.name} ({plan.upTo}). Pilih paket yang lebih besar.</p>}
@@ -128,6 +157,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
             ? <><dt>Berlaku</dt><dd>Sampai {dateLabel(price.endsAt!)}</dd></>
             : <><dt>Periode</dt><dd>{billingPeriods[period].label} ({billingPeriods[period].months} bulan)</dd>{renewal && <><dt>Mulai</dt><dd>{dateLabel(price!.startsAt)}</dd></>}</>}
           <dt>Penyimpanan</dt><dd>{plan.storageGb} GB</dd>
+          {voucher && <><dt>Harga</dt><dd>{rupiah(voucher.amount + voucher.discount)}</dd><dt>Voucher {voucher.voucher.code}</dt><dd>−{rupiah(voucher.discount)}</dd></>}
           <dt className="mk-total">Total</dt><dd className="mk-total">{rupiah(total)}</dd>
         </dl>
         <p className="mk-caption">Harga dalam Rupiah (IDR). {upgrade ? "Harga upgrade adalah selisih harga paket untuk sisa periode dan berlaku 24 jam." : renewal ? "Perpanjangan dimulai saat periode berjalan berakhir, jadi tidak ada hari yang hilang." : "Paket tidak diperpanjang otomatis."}</p>

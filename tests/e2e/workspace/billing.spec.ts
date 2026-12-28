@@ -9,10 +9,11 @@ test("an admin on a paid plan upgrades from settings and pays only the differenc
   try {
     // A workspace of its own, on Tim since 20 days ago, so other checkout tests keep seeing new orders.
     const [{ id: userId }] = await sql`select id from peregrine.users where email_hash = ${emailHash(MAYA.email)}`;
-    const [{ id: workspaceId }] = await sql`insert into peregrine.workspaces (name, slug, created_by) values ('Billing Co', ${slug}, ${userId}) returning id`;
+    const [{ id: accountId }] = await sql`insert into peregrine.billing_accounts (owner_id) values (${userId}) returning id`;
+    const [{ id: workspaceId }] = await sql`insert into peregrine.workspaces (name, slug, created_by, billing_account_id) values ('Billing Co', ${slug}, ${userId}, ${accountId}) returning id`;
     await sql`insert into peregrine.workspace_members (workspace_id, user_id, role) values (${workspaceId}, ${userId}, 'Admin')`;
-    await sql`insert into peregrine.orders (order_number, workspace_id, user_id, plan, billing_period, member_limit, amount, status, expires_at, paid_at)
-      values (${`KK-20260101-${slug.slice(-6).toUpperCase().padEnd(6, "X")}`}, ${workspaceId}, ${userId}, 'tim', 'bulanan', 15, 299000, 'paid', now(), now() - interval '20 days')`;
+    await sql`insert into peregrine.orders (order_number, billing_account_id, workspace_id, user_id, plan, billing_period, member_limit, amount, status, expires_at, paid_at)
+      values (${`KK-20260101-${slug.slice(-6).toUpperCase().padEnd(6, "X")}`}, ${accountId}, ${workspaceId}, ${userId}, 'tim', 'bulanan', 15, 299000, 'paid', now(), now() - interval '20 days')`;
 
     await page.goto(`/${slug}/settings#billing`);
     const billing = page.getByRole("region", { name: "Plan & billing" });
@@ -25,12 +26,13 @@ test("an admin on a paid plan upgrades from settings and pays only the differenc
     await expect(page).toHaveURL(new RegExp(`/pesan\\?paket=tumbuh&periode=bulanan&workspace=${workspaceId}$`));
     const summary = page.getByRole("complementary", { name: "Ringkasan pesanan" });
     await expect(summary).toContainText("Upgrade dari Tim");
-    await expect(summary).toContainText("Billing Co");
+    await expect(page.getByText(/dalam akun billing ini \(Billing Co\)/)).toBeVisible();
     // About 10 of ~30 days left: (549.000 − 299.000) × 10/30 ≈ Rp 83.400, far below a full month.
     const amount = Number((await summary.locator("dd.mk-total").textContent())!.replace(/\D/g, ""));
     expect(amount).toBeGreaterThan(60_000);
     expect(amount).toBeLessThan(110_000);
     await expect(page.getByRole("list", { name: "Periode" })).toHaveCount(0);
+    await expect(page.getByLabel("Punya kode voucher?")).toHaveCount(0);
 
     await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
     await page.getByRole("button", { name: /^Upgrade · Rp/ }).click();

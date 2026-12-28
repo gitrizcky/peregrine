@@ -35,6 +35,31 @@ test.describe("checkout", () => {
     await expect(page).toHaveURL(first);
   });
 
+  test("a voucher lowers the price from checkout through to the order", async ({ page }) => {
+    await page.goto("/pesan?paket=50-plus&periode=tahunan");
+    const summary = page.getByRole("complementary", { name: "Ringkasan pesanan" });
+    const code = page.getByLabel("Punya kode voucher?");
+    await code.fill("skala50");
+    await page.getByRole("button", { name: "Pakai" }).click();
+    await expect(page.getByText("Voucher ini tidak berlaku untuk paket atau periode yang dipilih.")).toBeVisible();
+    await expect(summary).toContainText("Rp 14.990.000");
+
+    await code.fill("hemat20");
+    await page.getByRole("button", { name: "Pakai" }).click();
+    await expect(page.getByText("Anda hemat Rp 2.998.000")).toBeVisible();
+    await expect(summary).toContainText("Rp 11.992.000");
+    // Changing the period keeps the voucher.
+    await page.getByRole("list", { name: "Periode" }).getByRole("link", { name: /Bulanan/ }).click();
+    await expect(summary).toContainText("Rp 1.199.200");
+
+    await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();
+    await page.getByRole("button", { name: "Perpanjang · Rp 1.199.200" }).click();
+    await expect(page).toHaveURL(/\/pesan\/[0-9a-f-]{36}$/);
+    await expect(summary).toContainText("Voucher HEMAT20");
+    await expect(summary).toContainText("Rp 1.199.200");
+    await expect(page.getByText(/Bayar Rp 1\.199\.200 sebelum/)).toBeVisible();
+  });
+
   test("signed-out buyers sign in and return to checkout; signed-out visitors cannot open the order", async ({ page, browser, baseURL }) => {
     await page.goto("/pesan?paket=tim");
     await page.getByRole("checkbox", { name: /Saya menyetujui/ }).check();

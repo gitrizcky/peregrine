@@ -7,9 +7,9 @@ const signedIn = vi.hoisted(() => ({ user: { id: "", name: "Buyer", email: "buye
 vi.mock("./auth", () => ({ requireUser: async () => signedIn.user }));
 import { closeDb, getDb } from "@peregrine/database";
 import { emailColumns } from "@peregrine/database/email-crypto";
-import { orders, users, workspaces } from "@peregrine/database/schema";
+import { billingAccounts, orders, users, vouchers, workspaces } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
-import { changePaymentMethod, handleMidtransNotification, refreshOrderPayment, snapTokenForOrder } from "./order-payments";
+import { changePaymentMethod, handleMidtransNotification, placeOrder, refreshOrderPayment, snapTokenForOrder } from "./order-payments";
 import { accountPlan } from "./billing-account";
 import { createStarterWorkspace } from "./workspaces";
 
@@ -20,6 +20,7 @@ const gateway = {
   transactions: new Map<string, { status: string; id: string }>(),
   opened: [] as string[],
   outage: false,
+  amounts: new Map<string, number>(),
   /** Runs when an expiry request arrives, before it is processed. */
   beforeExpire: null as (() => void) | null,
   choose(orderId: string, status = "pending") { this.transactions.set(orderId, { status, id: `tx-${orderId}` }); },
@@ -29,7 +30,8 @@ async function fakeMidtrans(input: string | URL | Request, init?: RequestInit) {
   const url = new URL(String(input));
   if (gateway.outage) return json(403, { status_code: "403" });
   if (url.pathname === "/snap/v1/transactions") {
-    const id = (JSON.parse(String(init?.body)) as { transaction_details: { order_id: string } }).transaction_details.order_id;
+    const { order_id: id, gross_amount } = (JSON.parse(String(init?.body)) as { transaction_details: { order_id: string; gross_amount: number } }).transaction_details;
+    gateway.amounts.set(id, gross_amount);
     gateway.opened.push(id);
     return json(201, { token: `token-${id}` });
   }
@@ -41,7 +43,7 @@ async function fakeMidtrans(input: string | URL | Request, init?: RequestInit) {
     if (transaction.status !== "pending") return json(412, { status_code: "412" });
     transaction.status = "expire";
   }
-  return json(200, { order_id: id, status_code: "200", gross_amount: "299000.00", transaction_status: transaction.status, transaction_id: transaction.id });
+  return json(200, { order_id: id, status_code: "200", gross_amount: `${gateway.amounts.get(id) ?? 299_000}.00`, transaction_status: transaction.status, transaction_id: transaction.id });
 }
 
 describe.skipIf(!testUrl)("order payments with PostgreSQL", () => {
@@ -221,6 +223,112 @@ describe.skipIf(!testUrl)("order payments with PostgreSQL", () => {
       gateway.choose(`${order.orderNumber}-${3 - first}`, "refund");
       await notify(order, 3 - first);
       expect(await planId()).toBe("gratis");
+    });
+  });
+
+  describe("vouchers", () => {
+    beforeEach(async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      await getDb().delete(orders);
+      await getDb().delete(vouchers);
+    });
+    const voucher = async (values: Partial<typeof vouchers.$inferInsert> = {}) =>
+      (await getDb().insert(vouchers).values({ code: "HEMAT20", ...(values.amountOff ? {} : { percentOff: 20 }), ...values }).returning())[0];
+    const place = (changes: { plan?: string; period?: string; voucher?: string } = {}) =>
+      placeOrder({ workspaceId: workspace.id, plan: "tim", period: "bulanan", voucher: "hemat20", ...changes });
+    async function placed(changes?: Parameters<typeof place>[0]) {
+      const result = await place(changes);
+      if (!("orderId" in result)) throw new Error(result.error);
+      return read(result.orderId);
+    }
+    async function pay(order: { id: string; orderNumber: string }) {
+      await snapTokenForOrder(order.id);
+      gateway.choose(`${order.orderNumber}-1`, "settlement");
+      await handleMidtransNotification({ order_id: `${order.orderNumber}-1` });
+    }
+    /** An order using the voucher from somebody else's billing account. */
+    async function usedElsewhere(voucherId: string, values: Partial<typeof orders.$inferInsert> = {}) {
+      const [account] = await getDb().insert(billingAccounts).values({ ownerId: signedIn.user.id }).returning();
+      await getDb().insert(orders).values({
+        orderNumber: `KK-OTHER-${randomBytes(4).toString("hex")}`, billingAccountId: account.id, userId: signedIn.user.id, plan: "tim", billingPeriod: "bulanan",
+        memberLimit: 15, amount: 239_200, discountAmount: 59_800, voucherId, expiresAt: new Date(Date.now() + 86_400_000), ...values,
+      });
+    }
+
+    it("charges the reduced price through Midtrans and works once per billing account", async () => {
+      await voucher();
+      const order = await placed();
+      expect(order).toMatchObject({ amount: 239_200, discountAmount: 59_800 });
+      await pay(order);
+      expect(gateway.amounts.get(`${order.orderNumber}-1`)).toBe(239_200);
+      expect((await read(order.id)).status).toBe("paid");
+      expect((await accountPlan(workspace.billingAccountId)).plan.id).toBe("tim");
+      expect(await place({ plan: "tumbuh" })).toEqual({ error: "voucher-upgrade" });
+
+      // Refunding does not hand the voucher back.
+      gateway.choose(`${order.orderNumber}-1`, "refund");
+      await handleMidtransNotification({ order_id: `${order.orderNumber}-1` });
+      expect(await place()).toEqual({ error: "voucher-used" });
+    });
+
+    it("moves to the new order when the buyer changes plan, and closes the old payment", async () => {
+      await voucher({ maxUses: 1 });
+      const first = await placed();
+      expect((await placed()).id).toBe(first.id);
+      await snapTokenForOrder(first.id);
+      gateway.choose(`${first.orderNumber}-1`);
+      const second = await placed({ plan: "tumbuh" });
+      expect(second.amount).toBe(439_200);
+      expect((await read(first.id)).status).toBe("cancelled");
+      expect(gateway.transactions.get(`${first.orderNumber}-1`)?.status).toBe("expire");
+    });
+
+    it("keeps the old order when its payment cannot be closed", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await voucher();
+      const first = await placed();
+      await snapTokenForOrder(first.id);
+      gateway.outage = true;
+      expect(await place({ plan: "tumbuh" })).toEqual({ error: "voucher-busy" });
+      expect((await read(first.id)).status).toBe("pending");
+    });
+
+    it("counts paid and open orders against the limit, but not expired or cancelled ones", async () => {
+      const { id } = await voucher({ maxUses: 1 });
+      await usedElsewhere(id, { status: "cancelled" });
+      await usedElsewhere(id, { expiresAt: new Date(Date.now() - 1000) });
+      const order = await placed();
+      await getDb().delete(orders).where(eq(orders.id, order.id));
+      await usedElsewhere(id);
+      expect(await place()).toEqual({ error: "voucher-used-up" });
+    });
+
+    it("gives a contested voucher to one order only", async () => {
+      await voucher();
+      const results = await Promise.all([place(), place(), place()]);
+      expect(new Set(results.map((result) => ("orderId" in result ? result.orderId : result.error))).size).toBe(1);
+      expect(await getDb().$count(orders)).toBe(1);
+    });
+
+    it("rejects unknown, inactive, expired and non-matching vouchers", async () => {
+      expect(await place()).toEqual({ error: "voucher-invalid" });
+      const { id } = await voucher({ plans: ["skala"], billingPeriods: ["tahunan"] });
+      const change = (values: Partial<typeof vouchers.$inferInsert>) => getDb().update(vouchers).set(values).where(eq(vouchers.id, id));
+      expect(await place()).toEqual({ error: "voucher-not-applicable" });
+      expect(await place({ plan: "skala" })).toEqual({ error: "voucher-not-applicable" });
+      expect((await placed({ plan: "skala", period: "tahunan" })).amount).toBe(6_792_000);
+      await change({ startsAt: new Date(Date.now() + 86_400_000) });
+      expect(await place()).toEqual({ error: "voucher-invalid" });
+      await change({ startsAt: null, expiresAt: new Date(Date.now() - 1000) });
+      expect(await place()).toEqual({ error: "voucher-expired" });
+      await change({ expiresAt: null, active: false });
+      expect(await place()).toEqual({ error: "voucher-invalid" });
+    });
+
+    it("refuses free vouchers in the database", async () => {
+      await expect(voucher({ percentOff: 100 })).rejects.toThrow();
+      await expect(voucher({ amountOff: 10_000, percentOff: 10 })).rejects.toThrow();
+      await expect(voucher({ plans: ["gratis"] })).rejects.toThrow();
     });
   });
 });

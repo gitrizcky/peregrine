@@ -7,7 +7,7 @@ import {
   createSnapTransaction, expireTransaction, fetchTransactionStatus, midtransConfig, orderNumberFromGatewayId, paymentOutcome, validSignature,
   type MidtransConfig, type MidtransStatus,
 } from "./midtrans";
-import { getOrderForUser } from "./orders";
+import { createOrder, getOrderForUser, type OrderError } from "./orders";
 
 type OrderRow = typeof orders.$inferSelect;
 type PayableOrder = Pick<OrderRow, "id" | "amount" | "gatewayOrderId">;
@@ -99,6 +99,30 @@ async function closeAttempt(config: MidtransConfig, order: PayableOrder): Promis
     console.error("Midtrans could not close the previous attempt", { gatewayOrderId: order.gatewayOrderId }, error);
     return "open";
   }
+}
+
+/**
+ * Creates an order. A voucher works once per billing account, so when an unpaid order of the account already holds
+ * it (the buyer went back and picked another plan), that order is withdrawn first and the voucher moves over.
+ */
+export async function placeOrder(input: unknown): Promise<{ orderId: string } | { error: OrderError }> {
+  const result = await createOrder(input);
+  if (!("replace" in result)) return result;
+  await withdrawOrder(result.replace);
+  const retried = await createOrder(input);
+  return "replace" in retried ? { error: "voucher-busy" } : retried;
+}
+
+/** Cancels an unpaid order once its Midtrans attempt can no longer be paid; otherwise leaves it as it is. */
+async function withdrawOrder(orderId: string) {
+  const user = await requireUser();
+  const order = await getOrderForUser(orderId, user.id);
+  if (order?.status !== "pending") return;
+  const config = midtransConfig();
+  if (config && (await closeAttempt(config, order)) !== "closed") return;
+  // Matching the attempt count skips the cancellation if a payment was opened meanwhile.
+  await getDb().update(orders).set({ status: "cancelled", snapToken: null, snapTokenExpiresAt: null })
+    .where(and(eq(orders.id, order.id), eq(orders.status, "pending"), eq(orders.paymentAttempts, order.paymentAttempts)));
 }
 
 /** Re-reads an order's latest Midtrans attempt, e.g. right after the popup closes, without waiting for the notification. */

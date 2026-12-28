@@ -26,3 +26,4 @@
 .mk-shot .mk-image{margin:0 0 22px}.mk-shot .mk-number{margin-bottom:14px}
 
 .mk-footer address{display:flex;flex-direction:column;gap:2px}.mk-footer .mk-contact{display:flex;align-items:center;gap:8px}
+/* Voucher code on /pesan. */.mk-voucher label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}.mk-voucher>div{display:flex;gap:10px}.mk-voucher input{flex:1;min-width:0;border:1px solid #9cae9f;border-radius:8px;padding:11px 12px;background:#fff;color:var(--mk-ink);font-size:14px;text-transform:uppercase}.mk-voucher input:focus-visible{outline:3px solid #658331;outline-offset:2px}.mk-checkout .mk-voucher p{margin:12px 0 0;font-size:14px}.mk-checkout .mk-voucher .mk-alert{color:#7a2e1a}.mk-voucher p a{text-decoration:underline}

@@ -1,7 +1,7 @@
 // Extra E2E data layered on top of the regular seed: enough tasks, projects, and cycles to exercise
 // grouping, long titles, progress, and cycle planning. Run only against the dedicated E2E database.
 import { closeDb, getDb } from "../../packages/database/src/client";
-import { cycleIssues, cycles, issues, labels, orders, projects, statuses, teams, users } from "../../packages/database/src/schema";
+import { cycleIssues, cycles, issues, labels, orders, projects, statuses, teams, users, vouchers, workspaces } from "../../packages/database/src/schema";
 import { eq } from "drizzle-orm";
 import { LONG_TITLE } from "./env";
 
@@ -11,6 +11,7 @@ async function main() {
   const [team] = await db.select().from(teams).where(eq(teams.identifier, "ENG")).limit(1);
   // Seeded users have already "seen" the product tour so it doesn't cover workspace tests.
   await db.update(users).set({ tourCompletedAt: new Date() });
+  await db.insert(vouchers).values([{ code: "HEMAT20", percentOff: 20 }, { code: "SKALA50", percentOff: 50, plans: ["skala"] }]);
   const people = await db.select().from(users);
   const teamStatuses = await db.select().from(statuses).where(eq(statuses.teamId, team.id));
   const teamLabels = await db.select().from(labels).where(eq(labels.teamId, team.id));
@@ -81,10 +82,12 @@ async function main() {
   );
 
   // A full E2E run grows Acme past Gratis's 8 members (invitations, imports), and invites are limited to the plan.
-  // Put it on the largest plan, paid yesterday for a year, so only billing.spec.ts exercises plan limits.
-  const paidAt = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  // Put it on the largest plan, so only billing.spec.ts exercises plan limits.
+  // The year is nearly over, so checkout is inside the 30-day renewal window.
+  const paidAt = new Date(Date.now() - 345 * 24 * 60 * 60 * 1000);
+  const [{ billingAccountId }] = await db.select({ billingAccountId: workspaces.billingAccountId }).from(workspaces).where(eq(workspaces.id, team.workspaceId));
   await db.insert(orders).values({
-    orderNumber: "KK-20260101-SEEDED", workspaceId: team.workspaceId, userId: maya.id, plan: "50-plus", billingPeriod: "tahunan",
+    orderNumber: "KK-20260101-SEEDED", billingAccountId, workspaceId: team.workspaceId, userId: maya.id, plan: "50-plus", billingPeriod: "tahunan",
     memberLimit: 100, amount: 14_990_000, status: "paid", paidAt, expiresAt: paidAt,
   });
 }

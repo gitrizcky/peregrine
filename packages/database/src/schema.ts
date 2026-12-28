@@ -625,6 +625,37 @@ export const classificationMigrations = peregrineSchema.table("classification_mi
  * until a gateway such as Midtrans Snap is connected; `paymentReference` then holds the gateway's transaction id.
  */
 export const orderStatusEnum = peregrineSchema.enum("order_status", ["pending", "paid", "cancelled", "expired", "refunded"]);
+/**
+ * Discount codes for checkout, created with scripts/sql/vouchers.sql. Uses are counted from orders
+ * (apps/web/src/lib/server/vouchers.ts). Codes are stored in capitals.
+ */
+export const vouchers = peregrineSchema.table("vouchers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  /** Private note on what the voucher is for. */
+  note: text("note"),
+  percentOff: integer("percent_off"),
+  amountOff: integer("amount_off"),
+  /** Plan ids and billing periods the voucher is valid for; null means all. */
+  plans: text("plans").array(),
+  billingPeriods: text("billing_periods").array(),
+  /** Orders that may use it in total (once per billing account); null means unlimited. */
+  maxUses: integer("max_uses"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("vouchers_code_format", sql`${table.code} ~ '^[A-Z0-9-]{3,32}$'`),
+  check("vouchers_one_discount", sql`num_nonnulls(${table.percentOff}, ${table.amountOff}) = 1`),
+  // 100% is excluded on purpose: a free order has nothing to pay through Midtrans.
+  check("vouchers_percent_range", sql`${table.percentOff} BETWEEN 1 AND 99`),
+  check("vouchers_amount_positive", sql`${table.amountOff} > 0`),
+  check("vouchers_max_uses_positive", sql`${table.maxUses} > 0`),
+  check("vouchers_plans_valid", sql`${table.plans} <@ ARRAY['tim','tumbuh','skala','50-plus'] AND cardinality(${table.plans}) > 0`),
+  check("vouchers_billing_periods_valid", sql`${table.billingPeriods} <@ ARRAY['bulanan','tahunan'] AND cardinality(${table.billingPeriods}) > 0`),
+]);
+
 export const orders = peregrineSchema.table("orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   orderNumber: text("order_number").notNull().unique(),
@@ -637,7 +668,11 @@ export const orders = peregrineSchema.table("orders", {
   /** "period" buys billing time; "upgrade" moves the remaining paid time to a bigger plan (apps/web/src/lib/billing/subscription.ts). */
   kind: text("kind").$type<"period" | "upgrade">().notNull().default("period"),
   memberLimit: integer("member_limit").notNull(),
+  /** What the buyer pays, after any voucher. */
   amount: integer("amount").notNull(),
+  voucherId: uuid("voucher_id").references(() => vouchers.id),
+  /** What the voucher took off; the price before it was amount + discountAmount. */
+  discountAmount: integer("discount_amount").notNull().default(0),
   currency: text("currency").notNull().default("IDR"),
   status: orderStatusEnum("status").notNull().default("pending"),
   paymentProvider: text("payment_provider").notNull().default("manual"),
@@ -653,7 +688,9 @@ export const orders = peregrineSchema.table("orders", {
   refundedAt: timestamp("refunded_at", { withTimezone: true }),
 }, (table) => [
   index("orders_workspace_id_idx").on(table.workspaceId),
+  index("orders_voucher_id_idx").on(table.voucherId),
   check("orders_amount_positive", sql`${table.amount} > 0`),
+  check("orders_discount_valid", sql`${table.discountAmount} >= 0 AND (${table.voucherId} IS NOT NULL OR ${table.discountAmount} = 0)`),
   check("orders_currency_idr", sql`${table.currency} = 'IDR'`),
   check("orders_kind_valid", sql`${table.kind} IN ('period','upgrade')`),
   index("orders_account_paid_idx").on(table.billingAccountId, table.paidAt),
