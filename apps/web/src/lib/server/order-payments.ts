@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
 import { orders } from "@peregrine/database/schema";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne, not, sql } from "drizzle-orm";
 import { requireUser } from "./auth";
 import {
   createSnapTransaction, expireTransaction, fetchTransactionStatus, midtransConfig, orderNumberFromGatewayId, paymentOutcome, validSignature,
@@ -152,12 +152,16 @@ async function applyStatus(config: MidtransConfig, order: PayableOrder, status: 
       console.error("Midtrans amount mismatch", { orderId: order.id, gatewayOrderId: status.order_id, gross: status.gross_amount });
       return "pending";
     }
-    // A late payment on an expired order is still money received, so it counts.
+    // A late payment on an expired order is still money received, so it counts. A payment refunded by hand (virtual
+    // accounts) stays settled at Midtrans, so it must not mark its refunded order paid again.
     const reference = status.transaction_id ?? status.order_id;
     const [paid] = await getDb().update(orders).set({
       status: "paid", paidAt: new Date(), paymentProvider: "midtrans", paymentReference: reference,
       snapToken: null, snapTokenExpiresAt: null,
-    }).where(and(eq(orders.id, order.id), ne(orders.status, "paid"))).returning({ gatewayOrderId: orders.gatewayOrderId });
+    }).where(and(
+      eq(orders.id, order.id), ne(orders.status, "paid"),
+      not(and(eq(orders.status, "refunded"), sql`${orders.paymentReference} is not distinct from ${reference}`)!),
+    )).returning({ gatewayOrderId: orders.gatewayOrderId });
     if (paid?.gatewayOrderId && paid.gatewayOrderId !== status.order_id) {
       // An older attempt was paid; stop the newer one from taking money for the same order.
       await expireTransaction(config, paid.gatewayOrderId).catch((error) => console.error("Midtrans expire failed", { gatewayOrderId: paid.gatewayOrderId }, error));

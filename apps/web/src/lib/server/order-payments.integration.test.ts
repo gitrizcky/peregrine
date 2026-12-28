@@ -194,6 +194,15 @@ describe.skipIf(!testUrl)("order payments with PostgreSQL", () => {
       expect(gateway.transactions.get(`${upgrade.orderNumber}-1`)?.status).toBe("expire");
     });
 
+    it("does not revive an order refunded by hand while Midtrans still reports it settled", async () => {
+      const order = await paidOrder();
+      await getDb().update(orders).set({ status: "refunded", refundedAt: new Date() }).where(eq(orders.id, order.id));
+      await notify(order);
+      await refreshOrderPayment(order.id);
+      expect((await read(order.id)).status).toBe("refunded");
+      expect(await planId()).toBe("gratis");
+    });
+
     it("keeps the plan on a partial refund", async () => {
       const order = await paidOrder();
       gateway.choose(`${order.orderNumber}-1`, "partial_refund");
