@@ -11,7 +11,7 @@ const routeDirs = (dir: string) =>
 
 describe("route access", () => {
   it("lists every top-level route that is not a workspace", () => {
-    const routes = [...routeDirs("."), ...routeDirs("(marketing)"), ...routeDirs("(auth)")];
+    const routes = [...routeDirs("."), ...routeDirs("(marketing)"), ...routeDirs("(auth)"), ...routeDirs("(founder)")];
     expect(routes.filter((route) => !nonWorkspaceSegments.has(route))).toEqual([]);
   });
 

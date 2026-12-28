@@ -12,6 +12,8 @@ export const nonWorkspaceSegments = new Set([
   "fitur", "harga", "ketentuan", "panduan", "pesan", "privasi", "template", "tentang",
   // (auth)
   "forgot-password", "invite", "login", "register", "reset-password", "verify-email", "workspaces",
+  // (founder)
+  "founder",
 ]);
 
 /**

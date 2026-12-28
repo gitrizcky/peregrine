@@ -182,7 +182,7 @@ export async function orderableWorkspaces(userId: string) {
   return rows.map((row) => ({ id: row.id, name: row.name, accountId: row.account_id, members: row.members, workspaces: row.workspaces }));
 }
 
-/** Only checkout pages may be used as a post-login destination, so the login form cannot become an open redirect. */
+/** Only checkout pages and /founder may be used as a post-login destination, so the login form cannot become an open redirect. */
 export function safeCheckoutPath(next: unknown) {
-  return typeof next === "string" && /^\/pesan(\/[0-9a-f-]{36})?(\?[\w=&%.-]*)?$/.test(next) ? next : null;
+  return typeof next === "string" && /^(\/pesan(\/[0-9a-f-]{36})?(\?[\w=&%.-]*)?|\/founder)$/.test(next) ? next : null;
 }

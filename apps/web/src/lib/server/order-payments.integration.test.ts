@@ -7,10 +7,11 @@ const signedIn = vi.hoisted(() => ({ user: { id: "", name: "Buyer", email: "buye
 vi.mock("./auth", () => ({ requireUser: async () => signedIn.user }));
 import { closeDb, getDb } from "@peregrine/database";
 import { emailColumns } from "@peregrine/database/email-crypto";
-import { billingAccounts, orders, users, vouchers, workspaces } from "@peregrine/database/schema";
+import { billingAccounts, duplicatePayments, founderActions, orders, users, vouchers, workspaces } from "@peregrine/database/schema";
 import { eq } from "drizzle-orm";
 import { changePaymentMethod, handleMidtransNotification, placeOrder, refreshOrderPayment, snapTokenForOrder } from "./order-payments";
 import { accountPlan } from "./billing-account";
+import { createVoucher, founderOrders, founderOverview, founderVouchers, markOrderPaid, markOrderRefunded, resolveDuplicatePayment, setVoucherActive } from "./founder";
 import { createStarterWorkspace } from "./workspaces";
 
 const testUrl = process.env.BILLING_TEST_DATABASE_URL;
@@ -329,6 +330,113 @@ describe.skipIf(!testUrl)("order payments with PostgreSQL", () => {
       await expect(voucher({ percentOff: 100 })).rejects.toThrow();
       await expect(voucher({ amountOff: 10_000, percentOff: 10 })).rejects.toThrow();
       await expect(voucher({ plans: ["gratis"] })).rejects.toThrow();
+    });
+  });
+
+  describe("founder dashboard", () => {
+    beforeEach(async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await getDb().delete(orders);
+      await getDb().delete(vouchers);
+      await getDb().delete(founderActions);
+    });
+    const me = () => signedIn.user.id;
+    const planId = async () => (await accountPlan(workspace.billingAccountId)).plan.id;
+    const log = async () => (await getDb().select().from(founderActions)).map((row) => [row.action, row.target, row.detail]);
+
+    it("marks a transfer paid once, closing the buyer's open virtual account", async () => {
+      const order = await newOrder();
+      await snapTokenForOrder(order.id);
+      gateway.choose(`${order.orderNumber}-1`);
+      expect(await markOrderPaid(me(), order.id, "BCA 123")).toBe("order-paid");
+      expect(gateway.transactions.get(`${order.orderNumber}-1`)?.status).toBe("expire");
+      expect(await read(order.id)).toMatchObject({ status: "paid", paymentProvider: "manual", paymentReference: "BCA 123" });
+      expect(await planId()).toBe("tim");
+      expect(await markOrderPaid(me(), order.id, "again")).toBe("changed");
+      expect(await log()).toEqual([["order-paid", order.orderNumber, "BCA 123"]]);
+    });
+
+    it("does not mark an order paid by hand when Midtrans was paid or cannot be checked", async () => {
+      const paid = await newOrder();
+      await snapTokenForOrder(paid.id);
+      gateway.choose(`${paid.orderNumber}-1`, "settlement");
+      expect(await markOrderPaid(me(), paid.id, "BCA")).toBe("already-paid");
+      expect((await read(paid.id)).paymentProvider).toBe("midtrans");
+      const open = await newOrder();
+      await snapTokenForOrder(open.id);
+      gateway.outage = true;
+      expect(await markOrderPaid(me(), open.id, "BCA")).toBe("payment-open");
+      expect((await read(open.id)).status).toBe("pending");
+      expect(await log()).toEqual([]);
+    });
+
+    it("ends the plan when a refund is recorded", async () => {
+      const order = await newOrder();
+      expect(await markOrderRefunded(me(), order.id, "x")).toBe("changed");
+      await markOrderPaid(me(), order.id, "BCA");
+      expect(await markOrderRefunded(me(), order.id, "BCA back")).toBe("order-refunded");
+      expect(await planId()).toBe("gratis");
+      expect(await markOrderRefunded(me(), "not-an-id", "x")).toBe("changed");
+    });
+
+    it("lists a duplicate payment once until it is refunded or handled", async () => {
+      const order = await newOrder();
+      await getDb().update(orders).set({ paymentAttempts: 3 }).where(eq(orders.id, order.id));
+      const notify = (attempt: number, status = "settlement") => {
+        gateway.choose(`${order.orderNumber}-${attempt}`, status);
+        return handleMidtransNotification({ order_id: `${order.orderNumber}-${attempt}` });
+      };
+      await notify(1);
+      for (const attempt of [2, 2, 3]) await notify(attempt);
+      const open = async () => (await founderOverview()).duplicates.map((item) => item.gatewayOrderId).sort();
+      expect(await open()).toEqual([`${order.orderNumber}-2`, `${order.orderNumber}-3`]);
+      await notify(2, "refund");
+      expect(await open()).toEqual([`${order.orderNumber}-3`]);
+      // Refunding the first payment instead makes the remaining one pay for the order.
+      await notify(1, "refund");
+      expect(await open()).toEqual([]);
+      expect(await planId()).toBe("tim");
+      const [row] = await getDb().update(duplicatePayments).set({ resolvedAt: null }).returning();
+      expect(await resolveDuplicatePayment(me(), row.id)).toBe("duplicate-resolved");
+      expect(await resolveDuplicatePayment(me(), row.id)).toBe("changed");
+    });
+
+    it("counts revenue without refunds and shows plans that end soon", async () => {
+      const [kept, refunded] = [await newOrder(), await newOrder()];
+      for (const order of [kept, refunded]) await markOrderPaid(me(), order.id, "BCA");
+      await markOrderRefunded(me(), refunded.id, "back");
+      await newOrder();
+      const overview = await founderOverview();
+      expect(overview.money).toMatchObject({ thisMonth: 299_000, refundedThisMonth: 299_000, awaiting: 1 });
+      expect(overview).toMatchObject({ activePlans: 1, endingSoon: [], payments: "sandbox" });
+      const later = await founderOverview(new Date(Date.now() + 20 * 86_400_000));
+      expect(later.endingSoon).toMatchObject([{ planName: "Tim", ownerEmail: "buyer@example.com" }]);
+    });
+
+    it("finds orders by number, workspace or full email, and treats wildcards literally", async () => {
+      const order = await newOrder();
+      const find = async (query: string, filter: "all" | "paid" | "expired" = "all") => (await founderOrders({ query, filter, page: 1 })).orders.length;
+      for (const query of [order.orderNumber.toLowerCase(), "paym", "buyer@example.com", ""]) expect(await find(query)).toBe(1);
+      for (const query of ["%", "_", "other@example.com"]) expect(await find(query)).toBe(0);
+      expect(await find("", "paid")).toBe(0);
+      await getDb().update(orders).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(orders.id, order.id));
+      expect(await find("", "expired")).toBe(1);
+    });
+
+    it("creates and stops vouchers, refusing free or invalid ones", async () => {
+      const base = { code: "launch20", type: "percent", value: "20", maxUses: "", lastDay: "", plans: [], billingPeriods: [], note: "" };
+      expect(await createVoucher(me(), { ...base, lastDay: "2099-01-31", plans: ["tim"] })).toBe("voucher-created");
+      expect(await createVoucher(me(), base)).toBe("voucher-exists");
+      for (const bad of [{ value: "100" }, { value: "0" }, { value: "" }, { code: "a b" }, { plans: ["gratis"] }, { lastDay: "2020-01-01" }, { maxUses: "0" }, { type: "free" }])
+        expect(await createVoucher(me(), { ...base, code: "OTHER", ...bad })).toBe("invalid-voucher");
+      const [{ voucher }] = await founderVouchers();
+      expect(voucher).toMatchObject({ code: "LAUNCH20", percentOff: 20, amountOff: null, maxUses: null, plans: ["tim"], billingPeriods: null });
+      expect(voucher.expiresAt?.toISOString()).toBe("2099-01-31T16:59:59.000Z");
+      expect(await setVoucherActive(me(), voucher.id, false)).toBe("voucher-stopped");
+      expect(await placeOrder({ workspaceId: workspace.id, plan: "tim", period: "bulanan", voucher: "LAUNCH20" })).toEqual({ error: "voucher-invalid" });
+      expect(await setVoucherActive(me(), voucher.id, true)).toBe("voucher-resumed");
+      expect((await log()).map(([action]) => action)).toEqual(["voucher-created", "voucher-stopped", "voucher-resumed"]);
     });
   });
 });

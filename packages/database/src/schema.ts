@@ -696,3 +696,25 @@ export const orders = peregrineSchema.table("orders", {
   index("orders_account_paid_idx").on(table.billingAccountId, table.paidAt),
   check("orders_billing_period_valid", sql`${table.billingPeriod} IN ('bulanan','tahunan')`),
 ]);
+
+/** A second payment received for an order that was already paid; it must be refunded. Listed on /founder. */
+export const duplicatePayments = peregrineSchema.table("duplicate_payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  gatewayOrderId: text("gateway_order_id").notNull(),
+  transactionId: text("transaction_id").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Set when Midtrans reports the refund, or by hand on /founder. */
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+}, (table) => [index("duplicate_payments_order_id_idx").on(table.orderId)]);
+
+/** What was changed by hand on /founder, by whom and when. Append-only. */
+export const founderActions = peregrineSchema.table("founder_actions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  action: text("action").$type<"order-paid" | "order-refunded" | "voucher-created" | "voucher-stopped" | "voucher-resumed" | "duplicate-resolved">().notNull(),
+  /** Order number or voucher code. */
+  target: text("target").notNull(),
+  detail: text("detail"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("founder_actions_created_at_idx").on(table.createdAt)]);

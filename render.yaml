@@ -88,3 +88,6 @@ services:
         sync: false
       - key: MIDTRANS_IS_PRODUCTION
         sync: false
+      # Accounts that may open the private /founder dashboard, comma-separated. Unset = nobody.
+      - key: FOUNDER_EMAILS
+        sync: false

@@ -33,6 +33,7 @@ export default defineConfig({
       MIDTRANS_SERVER_KEY: process.env.E2E_MIDTRANS_SERVER_KEY ?? "",
       MIDTRANS_CLIENT_KEY: process.env.E2E_MIDTRANS_CLIENT_KEY ?? "",
       MIDTRANS_SIGNATURE_KEY: process.env.E2E_MIDTRANS_SIGNATURE_KEY ?? "",
+      FOUNDER_EMAILS: "maya@example.com",
       NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-KANBANKITATEST",
     },
   },

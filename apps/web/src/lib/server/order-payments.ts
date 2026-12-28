@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@peregrine/database";
-import { orders } from "@peregrine/database/schema";
-import { and, eq, ne, not, sql } from "drizzle-orm";
+import { duplicatePayments, orders } from "@peregrine/database/schema";
+import { and, eq, isNull, ne, not, sql } from "drizzle-orm";
 import { requireUser } from "./auth";
 import {
   createSnapTransaction, expireTransaction, fetchTransactionStatus, midtransConfig, orderNumberFromGatewayId, paymentOutcome, validSignature,
@@ -84,7 +84,7 @@ export async function changePaymentMethod(orderId: string): Promise<ChangeMethod
  * Makes sure an order's current attempt can no longer be paid. "open" means that could not be confirmed (Midtrans
  * unreachable, or a card payment under review), so no new attempt may be started yet.
  */
-async function closeAttempt(config: MidtransConfig, order: PayableOrder): Promise<"paid" | "open" | "closed"> {
+export async function closeAttempt(config: MidtransConfig, order: PayableOrder): Promise<"paid" | "open" | "closed"> {
   if (!order.gatewayOrderId) return "closed";
   try {
     let outcome = await syncOrder(config, order);
@@ -208,7 +208,14 @@ async function applyStatus(config: MidtransConfig, order: PayableOrder, status: 
 async function reportDuplicatePayment(orderId: string, reference: string, gatewayOrderId: string) {
   const [order] = await getDb().select({ orderNumber: orders.orderNumber, paymentReference: orders.paymentReference }).from(orders).where(eq(orders.id, orderId));
   if (!order || order.paymentReference === reference) return;
+  const [recorded] = await getDb().insert(duplicatePayments).values({ orderId, gatewayOrderId, transactionId: reference }).onConflictDoNothing().returning({ id: duplicatePayments.id });
+  if (!recorded) return;
   console.error("DUPLICATE PAYMENT: order was already paid; refund this transaction", { orderNumber: order.orderNumber, gatewayOrderId, transactionId: reference, paidWith: order.paymentReference });
+}
+
+/** The second payment was refunded, or became the one that pays for the order. */
+async function resolveDuplicate(transactionId: string) {
+  await getDb().update(duplicatePayments).set({ resolvedAt: new Date() }).where(and(eq(duplicatePayments.transactionId, transactionId), isNull(duplicatePayments.resolvedAt)));
 }
 
 /**
@@ -219,7 +226,7 @@ async function reportDuplicatePayment(orderId: string, reference: string, gatewa
 async function applyRefund(config: MidtransConfig, orderId: string, status: MidtransStatus) {
   const reference = status.transaction_id ?? status.order_id;
   const [order] = await getDb().select().from(orders).where(eq(orders.id, orderId));
-  if (order?.status !== "paid" || order.paymentReference !== reference) return;
+  if (order?.status !== "paid" || order.paymentReference !== reference) return resolveDuplicate(reference);
   const thisPayment = and(eq(orders.id, orderId), eq(orders.status, "paid"), eq(orders.paymentReference, reference));
 
   for (let attempt = 1; attempt <= order.paymentAttempts; attempt++) {
@@ -227,8 +234,9 @@ async function applyRefund(config: MidtransConfig, orderId: string, status: Midt
     if (gatewayOrderId === status.order_id) continue;
     const other = await fetchTransactionStatus(config, gatewayOrderId);
     if (other && paymentOutcome(other) === "paid" && Math.round(Number(other.gross_amount)) === order.amount) {
-      await getDb().update(orders).set({ paymentReference: other.transaction_id ?? other.order_id }).where(thisPayment);
-      return;
+      const kept = other.transaction_id ?? other.order_id;
+      await getDb().update(orders).set({ paymentReference: kept }).where(thisPayment);
+      return resolveDuplicate(kept);
     }
   }
 
@@ -238,11 +246,11 @@ async function applyRefund(config: MidtransConfig, orderId: string, status: Midt
 }
 
 /** Open upgrade quotes were priced on paid time that may be gone now, so they can no longer be paid. */
-async function cancelPendingUpgrades(config: MidtransConfig, billingAccountId: string) {
+export async function cancelPendingUpgrades(config: MidtransConfig | null, billingAccountId: string) {
   const cancelled = await getDb().update(orders).set({ status: "cancelled", snapToken: null, snapTokenExpiresAt: null })
     .where(and(eq(orders.billingAccountId, billingAccountId), eq(orders.kind, "upgrade"), eq(orders.status, "pending")))
     .returning({ gatewayOrderId: orders.gatewayOrderId });
   for (const { gatewayOrderId } of cancelled) {
-    if (gatewayOrderId) await expireTransaction(config, gatewayOrderId).catch((error) => console.error("Midtrans expire failed", { gatewayOrderId }, error));
+    if (config && gatewayOrderId) await expireTransaction(config, gatewayOrderId).catch((error) => console.error("Midtrans expire failed", { gatewayOrderId }, error));
   }
 }

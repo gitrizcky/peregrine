@@ -390,6 +390,10 @@ Rolling this out to a database that already has users takes two steps, both in t
 
 Set `EMAIL_ENCRYPTION_KEY` **before** the first deploy with this change. Until step 2 has run, existing accounts cannot be found by email, so do not serve traffic in between. Local development and tests fall back to a fixed insecure key, so `npm run db:seed` and `next dev` work without configuration, but a local database must be re-seeded (or converted with `npm run db:encrypt-emails` using the same key) if you later set a real key. A follow-up migration can make `email_hash` `NOT NULL` once every environment has been converted.
 
+### Founder dashboard
+
+`/founder` shows revenue, plans ending soon, orders, vouchers and duplicate payments. Set `FOUNDER_EMAILS` in the web service's environment to the emails that may open it, separated by commas. Unset means nobody; everyone else gets a 404. The account must already exist with a verified email, and its login must be less than 12 hours old. Anyone who controls a listed account can mark orders paid, so protect that mailbox with 2-step verification. Changes made there are kept in `peregrine.founder_actions`.
+
 ### Registration email verification
 
 Apply migration `0013_email_verification` through the web service's existing Pre-Deploy Command before running the updated application. It marks all accounts already in the database as verified, preserving their browser sessions. New accounts start unverified. The development seed explicitly verifies demo accounts.

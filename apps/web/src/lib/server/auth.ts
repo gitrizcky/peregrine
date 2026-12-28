@@ -79,7 +79,8 @@ export async function clearSession() {
   cookieStore.delete(sessionCookieName);
 }
 
-export async function getCurrentUser() {
+/** The signed-in user and when this browser signed in, or null. */
+export async function getCurrentSession() {
   const cookieStore = await cookies();
   const token = cookieStore.get(sessionCookieName)?.value;
 
@@ -91,14 +92,18 @@ export async function getCurrentUser() {
   const [session] = await db
     .select({
       user: users,
-      expiresAt: sessions.expiresAt,
+      signedInAt: sessions.createdAt,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashSessionToken(token)), gt(sessions.expiresAt, new Date()), isNotNull(users.emailVerifiedAt)))
     .limit(1);
 
-  return session?.user ?? null;
+  return session ?? null;
+}
+
+export async function getCurrentUser() {
+  return (await getCurrentSession())?.user ?? null;
 }
 
 export async function requireUser() {
