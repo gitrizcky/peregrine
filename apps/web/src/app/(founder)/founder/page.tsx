@@ -3,7 +3,9 @@ import { resolveDuplicatePaymentAction } from "@/actions/founder-actions";
 import { cell, day, dayTime, FounderShell, headCell } from "@/components/founder/shell";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelHeader } from "@/components/ui/page";
+import { aiAsisten, aiAsistenGoal } from "@/lib/billing/ai-asisten";
 import { rupiah } from "@/lib/billing/plans";
+import { aiAsistenDemand } from "@/lib/server/feature-interest";
 import { founderOverview } from "@/lib/server/founder";
 import { requireFounder } from "@/lib/server/founder-access";
 
@@ -23,7 +25,7 @@ function Figure({ label, value, note }: { label: string; value: string | number;
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireFounder();
   const { notice } = await searchParams;
-  const { money, people, workspaces, duplicates, actions, activePlans, plans, endingSoon, payments } = await founderOverview();
+  const [{ money, people, workspaces, duplicates, actions, activePlans, plans, endingSoon, payments }, demand] = await Promise.all([founderOverview(), aiAsistenDemand()]);
 
   return <FounderShell current="/founder" notice={notice}>
     <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
@@ -59,6 +61,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
         <tbody>{endingSoon.map((item) => <tr key={item.accountId} className="border-b border-border last:border-0">
           <td className={cell}>{item.ownerName}<a className="block text-muted-foreground underline underline-offset-2" href={`mailto:${item.ownerEmail}`}>{item.ownerEmail}</a></td>
           <td className={cell}>{item.planName}</td><td className={cell}>{day(item.paidUntil)}</td>
+        </tr>)}</tbody>
+      </table>}
+    </Panel>
+
+    <Panel className="overflow-x-auto" aria-labelledby="ai-asisten">
+      <PanelHeader id="ai-asisten" title={`AI Asisten: ${demand.teams} of ${aiAsistenGoal.teams} teams interested`} description={`People who clicked “Notify me” at ${rupiah(aiAsisten.monthly)} per month, without your own account. Build it only if ${aiAsistenGoal.teams} teams ask and 2 tell you they would pay. Decide on ${aiAsistenGoal.decideOn}.`} />
+      {demand.people.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">No requests yet.</p> : <table className="w-full min-w-[520px] text-sm">
+        <thead className="text-left text-xs text-muted-foreground"><tr className="border-b border-border"><th scope="col" className={headCell}>Person</th><th scope="col" className={headCell}>Workspace</th><th scope="col" className={headCell}>Asked</th></tr></thead>
+        <tbody>{demand.people.map((item) => <tr key={item.id} className="border-b border-border last:border-0">
+          <td className={cell}>{item.name}<a className="block text-muted-foreground underline underline-offset-2" href={`mailto:${item.email}`}>{item.email}</a></td>
+          <td className={cell}>{item.workspace}</td><td className={cell}>{day(item.createdAt)}</td>
         </tr>)}</tbody>
       </table>}
     </Panel>

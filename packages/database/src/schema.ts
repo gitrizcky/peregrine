@@ -15,6 +15,7 @@ import {
   timestamp,
   unique,
   uuid,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -718,3 +719,19 @@ export const founderActions = peregrineSchema.table("founder_actions", {
   detail: text("detail"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("founder_actions_created_at_idx").on(table.createdAt)]);
+
+/**
+ * People who asked to be told when a planned feature is ready ("Notify me"). Measures demand before anything is built;
+ * counted per billing account on /founder.
+ */
+export const featureInterests = peregrineSchema.table("feature_interests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  feature: text("feature").$type<"ai-asisten">().notNull(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("feature_interests_once_idx").on(table.feature, table.workspaceId, table.userId),
+  index("feature_interests_workspace_id_idx").on(table.workspaceId),
+  index("feature_interests_user_id_idx").on(table.userId),
+]);
