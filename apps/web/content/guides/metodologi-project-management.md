@@ -105,4 +105,4 @@ PRINCE2 adalah metode project management terstruktur yang banyak dipakai di Ingg
 
 Untuk memahami istilah dasarnya, baca [apa itu project management](/panduan/apa-itu-project-management). Jika memilih agile, lanjutkan ke [apa itu Scrum](/panduan/apa-itu-scrum) dan [Kanban vs Scrum](/panduan/kanban-vs-scrum).
 
-KanbanKita mendukung ketiga pendekatan: Projects dengan tanggal target untuk milestone, Sprints untuk iterasi, Board untuk alur kerja, dan Timeline untuk melihat project, sprint, dan task dalam satu jadwal. [Coba KanbanKita](/register) dengan project Anda.
+KanbanKita mendukung ketiga pendekatan: Projects dengan tanggal target untuk milestone, Sprints untuk iterasi, Board untuk alur kerja, dan Timeline untuk melihat project, sprint, dan task dalam satu jadwal. [Coba KanbanKita](/register) dengan project Anda. KanbanKita [gratis untuk tim sampai 8 orang](/harga).

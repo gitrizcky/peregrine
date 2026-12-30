@@ -41,3 +41,17 @@ export function isWorkspacePath(pathname: string) {
   // Workspace slugs are [a-z0-9-]; a dotted segment is a file such as /robots.txt, never a workspace.
   return Boolean(segment) && !segment.includes(".") && !nonWorkspaceSegments.has(segment);
 }
+
+/** Routes under app/(workspace)/[workspace]. route-access.test.ts checks this against the folder. */
+export const workspaceSections = new Set(["my-issues", "reports", "settings", "team", "timeline"]);
+
+/**
+ * A URL that could be a real workspace page: a known section, or a bare /slug ending in the 6 hex characters every
+ * generated slug has. A bare slug without that suffix looks the same as a mistyped public URL, so it only counts when
+ * it carries ?issue=, as notification links do. Used for signed-out visitors, to send real 404s for everything else.
+ */
+export function looksLikeWorkspaceUrl(pathname: string, hasIssue = false) {
+  const [, slug, section] = pathname.split("/");
+  if (section) return workspaceSections.has(section);
+  return hasIssue || /-[0-9a-f]{6}$/.test(slug);
+}

@@ -117,4 +117,4 @@ Tidak. Perkiraan adalah alat untuk membandingkan ukuran pekerjaan dan menemukan 
 
 Setelah perencanaan selesai, buat sprint di KanbanKita dan tambahkan task satu per satu. File ini merupakan alat perencanaan spreadsheet; tidak ada impor CSV otomatis untuk template ini ke aplikasi. Salin kriteria selesai ke deskripsi atau checklist task, lalu gunakan komentar untuk perubahan scope yang terjadi selama sprint.
 
-Baca [Scrum ceremonies](/panduan/scrum-ceremonies) untuk agenda rapat lain dalam sprint. Template [product backlog](/panduan/template-product-backlog) membantu menyiapkan kandidat pekerjaan sebelum sesi berikutnya.
+Baca [Scrum ceremonies](/panduan/scrum-ceremonies) untuk agenda rapat lain dalam sprint. Template [product backlog](/panduan/template-product-backlog) membantu menyiapkan kandidat pekerjaan sebelum sesi berikutnya. Untuk membandingkan story points dengan kapasitas tim, lihat [fitur Sprints](/fitur).

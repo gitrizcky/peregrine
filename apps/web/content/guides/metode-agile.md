@@ -115,6 +115,6 @@ Bisa, tetapi biasanya dalam bentuk hybrid: scope inti dan tanggal milestone dise
 
 ## Menerapkan agile di KanbanKita
 
-KanbanKita menyediakan Sprints untuk iterasi dengan tanggal mulai dan selesai, Board untuk alur kerja, dan Reports untuk melihat flow time serta pekerjaan yang lama tertahan. Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
+KanbanKita menyediakan [Sprints, Board, dan Reports](/fitur): Sprints untuk iterasi dengan tanggal mulai dan selesai, Board untuk alur kerja, dan Reports untuk melihat flow time serta pekerjaan yang lama tertahan. Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
 
 Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), lalu [buat akun KanbanKita](/register) untuk menjalankan sprint pertama tim Anda.

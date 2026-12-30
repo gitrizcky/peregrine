@@ -106,6 +106,6 @@ Pada hari ketujuh, integrasi notifikasi ternyata lebih rumit. Karena Sprint Goal
 
 ## Menerapkan Scrum di KanbanKita
 
-Di KanbanKita, buat sprint melalui Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Board menampilkan status task selama sprint, dan Daily Scrum bisa dilakukan sambil melihat board bersama. Product Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
+Di KanbanKita, buat sprint melalui [fitur Sprints](/fitur) dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Board menampilkan status task selama sprint, dan Daily Scrum bisa dilakukan sambil melihat board bersama. Product Backlog bisa disimpan sebagai task berstatus Backlog dengan prioritas yang jelas.
 
 Lanjutkan dengan [panduan sprint planning untuk tim kecil](/panduan/sprint-planning-tim-kecil) dan [template sprint planning](/panduan/template-sprint-planning), lalu [buat akun KanbanKita](/register) untuk memulai sprint pertama.

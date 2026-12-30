@@ -125,4 +125,4 @@ Untuk sprint satu atau dua minggu, refinement 30–60 menit setiap minggu biasan
 
 Untuk melanjutkan di KanbanKita, buat task dengan status Backlog, lalu pilih label dan prioritas yang sesuai. Item yang sudah jelas dipindah ke Ready. Template ini bukan format impor otomatis, jadi task perlu dibuat secara manual.
 
-Lanjutkan ke [template sprint planning](/panduan/template-sprint-planning) ketika task siap dipilih.
+Lanjutkan ke [template sprint planning](/panduan/template-sprint-planning) ketika task siap dipilih. Jika backlog Anda sudah ada di Trello, ikuti [cara memindahkan board Trello](/panduan/alternatif-trello). Lihat juga [fitur KanbanKita](/fitur) untuk mengelola backlog.

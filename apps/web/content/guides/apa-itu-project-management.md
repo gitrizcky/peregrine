@@ -108,4 +108,4 @@ Tidak ada dokumen panjang. Yang ada adalah tujuan jelas, task yang terlihat, dan
 
 Jika tim Anda baru mulai, pilih satu project aktif dan terapkan dasar-dasar ini selama dua minggu. [Panduan memulai project management untuk tim kecil](/panduan/memulai-project-management-tim-kecil) berisi langkah praktisnya. Untuk memilih ritme kerja, baca [apa itu Scrum](/panduan/apa-itu-scrum) dan [Kanban board untuk tim kecil](/panduan/kanban-board-tim-kecil).
 
-KanbanKita menyediakan Tasks, Board, Projects, dan Sprints dalam satu workspace. [Buat akun](/register) dan coba dengan satu project nyata.
+KanbanKita menyediakan [Tasks, Board, Projects, dan Sprints](/fitur) dalam satu workspace. [Buat akun](/register) dan coba dengan satu project nyata.

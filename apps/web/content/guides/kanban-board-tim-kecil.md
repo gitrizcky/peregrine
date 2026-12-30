@@ -115,4 +115,4 @@ Cocok. Tim pemasaran, desain, rekrutmen, dan operasional banyak memakai Kanban k
 
 ## Langkah berikutnya
 
-Baca [cara memulai project management untuk tim kecil](/panduan/memulai-project-management-tim-kecil) dan [cara menulis task yang jelas](/panduan/menulis-task-yang-jelas). [Coba Board di KanbanKita](/register) dengan beberapa task nyata terlebih dahulu.
+Baca [cara memulai project management untuk tim kecil](/panduan/memulai-project-management-tim-kecil) dan [cara menulis task yang jelas](/panduan/menulis-task-yang-jelas). [Coba Board di KanbanKita](/register) dengan beberapa task nyata terlebih dahulu. KanbanKita [gratis untuk tim sampai 8 orang](/harga). Jika board Anda sekarang ada di Trello, baca [perbandingan dan cara memindahkannya](/panduan/alternatif-trello).

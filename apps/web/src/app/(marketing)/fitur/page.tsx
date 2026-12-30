@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata(
   "Fitur aplikasi project management",
-  "Fitur KanbanKita untuk tim kecil: Tasks, Board Kanban, Sprints dengan story points, Projects, Timeline, Reports, kolaborasi tim, 16 template per bidang kerja, serta import dari ClickUp dan Trello. Tersedia juga opsi untuk tim yang lebih besar.",
+  "Fitur KanbanKita: tasks, board Kanban, sprint dengan story points, timeline, dan reports untuk tim kecil. Bisa import dari Trello dan ClickUp.",
   "/fitur",
 );
 
@@ -60,7 +60,7 @@ export default function Page() {
 
       <h2>Pindah dari Trello</h2>
       <p>
-        Administrator dapat mengimpor satu board Trello dari file JSON hasil export melalui Settings → Import. List Trello dipetakan ke status (atau dibuatkan status baru) dan anggota dipetakan ke pengguna tim sebelum data disimpan. Pilih project tujuan dan, jika perlu, sprint. Tombol validasi menampilkan hasilnya lebih dulu, sehingga tidak ada data yang tersimpan sebelum Anda yakin.
+        Administrator dapat mengimpor satu board Trello dari file JSON hasil export melalui Settings → Import. List Trello dipetakan ke status (atau dibuatkan status baru) dan anggota dipetakan ke pengguna tim sebelum data disimpan. Pilih project tujuan dan, jika perlu, sprint. Tombol validasi menampilkan hasilnya lebih dulu, sehingga tidak ada data yang tersimpan sebelum Anda yakin. Baca <Link href="/panduan/alternatif-trello">perbandingan Trello dan KanbanKita beserta cara pindahnya</Link>.
       </p>
       <ul>
         <li>Judul, deskripsi (format Markdown dikonversi ke editor), label, assignee, tanggal mulai, dan tenggat ikut terbawa. Zona waktu tanggal dapat dipilih.</li>
@@ -94,7 +94,7 @@ export default function Page() {
 
       <h2>Akses KanbanKita</h2>
       <p>
-        Pendaftaran tersedia melalui halaman Buat akun. Semua fitur gratis untuk workspace sampai 8 orang. Tim yang lebih besar membayar sesuai ukuran tim, bukan per orang, dan dapat berlangganan serta menaikkan paket dari Settings. Lihat <Link href="/harga">harga KanbanKita</Link>.
+        Pendaftaran tersedia melalui halaman Buat akun. KanbanKita gratis untuk tim sampai 8 orang. Tim yang lebih besar membayar sesuai ukuran tim, bukan per orang, dan dapat berlangganan serta menaikkan paket dari Settings. Lihat <Link href="/harga">harga KanbanKita</Link>.
       </p>
       <div className="mk-actions">
         <Link className="mk-button" href="/register">Buat akun →</Link>

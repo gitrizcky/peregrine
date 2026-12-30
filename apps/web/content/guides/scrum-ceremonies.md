@@ -137,6 +137,6 @@ Total waktu ceremony untuk sprint dua minggu sekitar 6–7 jam per orang, termas
 
 ## Menjalankan ceremonies dengan KanbanKita
 
-Buka Sprints di Sprint Planning untuk membuat sprint dan memilih task. Gunakan Board saat Daily Scrum agar semua melihat status yang sama. Saat refinement, perjelas task di Backlog dengan deskripsi, checklist, dan acceptance criteria, lalu pindahkan ke Ready. Catat hasil retrospective sebagai task di sprint berikutnya.
+Buka [Sprints](/fitur) saat Sprint Planning untuk membuat sprint dan memilih task. Gunakan Board saat Daily Scrum agar semua melihat status yang sama. Saat refinement, perjelas task di Backlog dengan deskripsi, checklist, dan acceptance criteria, lalu pindahkan ke Ready. Catat hasil retrospective sebagai task di sprint berikutnya.
 
 Unduh [template sprint planning](/panduan/template-sprint-planning) untuk sesi perencanaan pertama, atau [buat akun KanbanKita](/register) untuk menjalankan sprint bersama tim.

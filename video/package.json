@@ -1,0 +1,32 @@
+{
+  "name": "kanbankita-youtube-clips",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion B-roll clips (1920x1080) for the YouTube video \"PM Bikin Tool PM Sendiri\".",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "stills": "node scripts/stills.mjs",
+    "render:all": "node scripts/render-all.mjs",
+    "render:gabungan": "remotion render 00-SemuaKlip out/00-SemuaKlip.mp4 --codec=h264 --pixel-format=yuv420p --crf=16"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.8",
+    "@fontsource-variable/geist-mono": "^5.2.7",
+    "@remotion/bundler": "4.0.541",
+    "@remotion/cli": "4.0.541",
+    "@remotion/fonts": "4.0.541",
+    "@remotion/renderer": "4.0.541",
+    "@remotion/tailwind-v4": "4.0.541",
+    "@tailwindcss/postcss": "4.3.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "remotion": "4.0.541",
+    "tailwindcss": "4.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5"
+  }
+}

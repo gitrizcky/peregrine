@@ -115,4 +115,4 @@ Tidak harus ada jabatan khusus. Yang perlu ada adalah orang yang memegang priori
 
 Tinjau task yang berpindah status berulang kali. Apakah scope-nya terlalu besar? Apakah kriteria pengujian belum jelas? Perbaiki cara menulis task sebelum menambah aturan atau label. Tanyakan juga kepada tim: apakah rapat status menjadi lebih singkat? Jika ya, sistem mulai bekerja.
 
-Setelah satu project berjalan baik, tambahkan project berikutnya. Lanjutkan dengan [panduan sprint planning](/panduan/sprint-planning-tim-kecil) atau [panduan Kanban board](/panduan/kanban-board-tim-kecil). [Buat akun KanbanKita](/register) untuk mencoba alur ini dengan project kecil Anda.
+Setelah satu project berjalan baik, tambahkan project berikutnya. Lanjutkan dengan [panduan sprint planning](/panduan/sprint-planning-tim-kecil) atau [panduan Kanban board](/panduan/kanban-board-tim-kecil). [Buat akun KanbanKita](/register) untuk mencoba alur ini dengan project kecil Anda. KanbanKita [gratis untuk tim sampai 8 orang](/harga).

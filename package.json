@@ -25,7 +25,9 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "test:boundaries": "node --test tests/tooling/*.test.mjs",
     "build:web": "node scripts/build-deployment.mjs web",
-    "test:classification": "node scripts/test-classification.mjs"
+    "test:classification": "node scripts/test-classification.mjs",
+    "video:render": "npm --prefix video run render:all",
+    "video:render:gabungan": "npm --prefix video run render:gabungan"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",

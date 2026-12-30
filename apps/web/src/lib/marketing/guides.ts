@@ -21,7 +21,7 @@ export function getGuides(): Guide[] {
 }
 /** Reading order for /panduan. Every guide belongs to exactly one category, pillar page first. */
 export const guideCategories = [
-  { name: "Dasar project management", slugs: ["apa-itu-project-management", "memulai-project-management-tim-kecil", "menulis-task-yang-jelas"] },
+  { name: "Dasar project management", slugs: ["apa-itu-project-management", "memulai-project-management-tim-kecil", "menulis-task-yang-jelas", "alternatif-trello"] },
   { name: "Metodologi", slugs: ["metodologi-project-management", "metode-waterfall", "metode-agile", "metode-hybrid"] },
   { name: "Scrum dan Kanban", slugs: ["apa-itu-scrum", "scrum-ceremonies", "sprint-planning-tim-kecil", "kanban-board-tim-kecil", "kanban-vs-scrum"] },
   { name: "Template", slugs: ["template-sprint-planning", "template-product-backlog"] },
