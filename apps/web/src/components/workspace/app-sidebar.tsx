@@ -36,12 +36,16 @@ import {
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { AiAsistenDialog } from "@/components/workspace/ai-asisten-dialog";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 export type WorkspaceSummary = { slug: string; name: string; role: "Admin" | "Member" };
 
+type AiAsisten = { requested: boolean; onRequested: () => void };
+
 export function AppSidebar(props: {
+  aiAsisten: AiAsisten;
   onNavigate?: () => void;
   variant?: "desktop" | "mobile";
   workspaces: WorkspaceSummary[];
@@ -50,10 +54,12 @@ export function AppSidebar(props: {
 }
 
 export function SidebarContent({
+  aiAsisten,
   onNavigate,
   variant = "desktop",
   workspaces,
 }: {
+  aiAsisten: AiAsisten;
   onNavigate?: () => void;
   variant?: "desktop" | "mobile";
   workspaces: WorkspaceSummary[];
@@ -275,7 +281,8 @@ export function SidebarContent({
         </SidebarSection>
       </nav>
 
-      <div className={cn("shrink-0 px-3 pb-2", isCollapsed && "px-2")}>
+      <div className={cn("shrink-0 space-y-0.5 px-3 py-2", isCollapsed && "px-2")}>
+        <AiAsistenDialog workspaceId={workspace.id} collapsed={isCollapsed} {...aiAsisten} />
         {renderNavLink({ href: settingsHref, icon: Settings, label: "Settings" })}
       </div>
 

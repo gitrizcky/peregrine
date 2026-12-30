@@ -42,8 +42,8 @@ Headline: **"Gratis sampai 8 orang. Bayar per tim, bukan per orang."**
 In priority order; cut from the bottom if time runs short. Capacity is one person at 10–15 hours a week.
 
 - [ ] 1. Make one real Rp 299.000 payment. Check that the plan activates and the money arrives in Midtrans.
-- [ ] 2. Correct the pricing copy and publish the new headline.
-- [ ] 3. Add the AI Asisten "coming soon" button with its planned price, and record who clicks.
+- [x] 2. Correct the pricing copy and publish the new headline.
+- [x] 3. Add the AI Asisten "coming soon" button with its planned price, and record who clicks. It is in the app sidebar; `/founder` lists who asked and counts teams, without the founder's own clicks.
 - [ ] 4. Build the storage add-on purchase flow. If it slips, launch without it and keep the prices hidden.
 - [ ] 5. Add an in-app banner for admins 7 days before a plan or add-on expires. It can ship after launch, but before the first customer's renewal. Message early customers personally on WhatsApp.
 

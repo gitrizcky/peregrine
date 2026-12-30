@@ -19,12 +19,14 @@ import { WorkspaceTopbar } from "@/components/workspace/workspace-topbar";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 export function WorkspaceFrame({
+  aiAsistenRequested,
   children,
   currentUserId,
   initialData,
   tourCompleted,
   workspaces,
 }: {
+  aiAsistenRequested: boolean;
   children: React.ReactNode;
   currentUserId: string;
   initialData: WorkspaceSeed;
@@ -77,6 +79,8 @@ export function WorkspaceFrame({
     document.cookie = `kanbankita_workspace=${encodeURIComponent(initialData.workspace.slug)}; path=/; max-age=${365 * 86400}; samesite=lax`;
   }, [initialData.workspace.slug]);
 
+  const [aiRequestedIn, setAiRequestedIn] = useState<string[]>([]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -111,9 +115,15 @@ export function WorkspaceFrame({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [setCommandOpen]);
 
+  // Kept here so the desktop and mobile sidebars agree; keyed by workspace because this frame survives a switch.
+  const aiAsisten = {
+    requested: aiAsistenRequested || aiRequestedIn.includes(initialData.workspace.id),
+    onRequested: () => setAiRequestedIn((ids) => [...ids, initialData.workspace.id]),
+  };
+
   return (
     <div className="app-shell-bg flex h-dvh overflow-hidden bg-background text-foreground">
-      <AppSidebar workspaces={workspaces} />
+      <AppSidebar workspaces={workspaces} aiAsisten={aiAsisten} />
       {/* A modal drawer would hide the tour card from assistive tech, so it is non-modal while the tour runs. */}
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen} modal={!tourRunning}>
         <SheetContent side="left" className="w-[min(88vw,320px)] gap-0 border-r-0 p-0" showCloseButton={false}>
@@ -121,7 +131,7 @@ export function WorkspaceFrame({
           <SheetDescription className="sr-only">
             Navigate between Peregrine workspace views, teams, and projects.
           </SheetDescription>
-          <AppSidebar variant="mobile" workspaces={workspaces} onNavigate={() => setMobileNavOpen(false)} />
+          <AppSidebar variant="mobile" workspaces={workspaces} aiAsisten={aiAsisten} onNavigate={() => setMobileNavOpen(false)} />
         </SheetContent>
       </Sheet>
       <main className="flex min-w-0 flex-1 flex-col">
