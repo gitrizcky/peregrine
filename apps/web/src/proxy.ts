@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isUnknownRootFile, isWorkspacePath, sessionCookieName } from "@/lib/route-access";
+import { isUnknownRootFile, isWorkspacePath, looksLikeWorkspaceUrl, sessionCookieName } from "@/lib/route-access";
 
 // The workspace layout's requireUser() redirect runs after its loading.tsx has started
 // streaming, so it reaches the browser as a 200 with a meta refresh. Crawlers then report
@@ -10,6 +10,10 @@ export function proxy(request: NextRequest) {
   // return a 200 loading skeleton. Answer them with a real 404.
   if (isUnknownRootFile(request.nextUrl.pathname)) return new NextResponse("Not found", { status: 404 });
   if (isWorkspacePath(request.nextUrl.pathname) && !request.cookies.has(sessionCookieName)) {
+    // Mistyped or invented URLs get the branded 404: this path matches no route, so Next renders global-not-found.
+    if (!looksLikeWorkspaceUrl(request.nextUrl.pathname, request.nextUrl.searchParams.has("issue"))) {
+      return NextResponse.rewrite(new URL("/panduan/404/not-found", request.url));
+    }
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return NextResponse.next();

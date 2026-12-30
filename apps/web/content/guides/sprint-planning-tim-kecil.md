@@ -118,4 +118,4 @@ Itu informasi, bukan kegagalan pribadi. Bahas penyebabnya di retrospective: apak
 
 Boleh jika masih mendukung Sprint Goal dan ada kapasitas. Untuk pekerjaan mendadak yang tidak terkait, diskusikan dengan pemilik prioritas: apa yang dikeluarkan dari sprint untuk memberi ruang?
 
-[Susun product backlog](/panduan/template-product-backlog) sebelum sesi berikutnya. [Buka KanbanKita](/register) untuk mulai menata task sprint pertama.
+[Susun product backlog](/panduan/template-product-backlog) sebelum sesi berikutnya. [Buka KanbanKita](/register) untuk mulai menata task sprint pertama. KanbanKita [gratis untuk tim sampai 8 orang](/harga).

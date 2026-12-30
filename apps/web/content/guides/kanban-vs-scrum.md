@@ -124,6 +124,6 @@ Minimal empat sprint untuk Scrum atau sekitar satu bulan untuk Kanban. Masa awal
 
 ## Menerapkan Kanban atau Scrum di KanbanKita
 
-KanbanKita mendukung keduanya. Untuk Scrum, gunakan Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Untuk Kanban, gunakan Board dengan status yang disesuaikan melalui Settings. WIP limit adalah kesepakatan tim yang dijaga bersama saat melihat board. Reports membantu memantau flow time dan pekerjaan yang lama tertahan.
+KanbanKita mendukung keduanya lewat [Sprints, Board, dan Reports](/fitur). Untuk Scrum, gunakan Sprints dengan tanggal mulai dan selesai, lalu masukkan task yang mendukung Sprint Goal. Untuk Kanban, gunakan Board dengan status yang disesuaikan melalui Settings. WIP limit adalah kesepakatan tim yang dijaga bersama saat melihat board. Reports membantu memantau flow time dan pekerjaan yang lama tertahan.
 
 Pelajari lebih lanjut di [panduan metode agile](/panduan/metode-agile), atau [buat akun KanbanKita](/register) dan coba framework pilihan tim Anda.

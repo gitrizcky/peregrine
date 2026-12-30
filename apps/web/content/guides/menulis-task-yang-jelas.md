@@ -142,4 +142,4 @@ Task yang kecil dan hasilnya jelas cukup dengan satu kalimat kriteria. Task yang
 
 ## Menerapkannya di KanbanKita
 
-Buka detail task untuk mengisi deskripsi, checklist, sub-task, relasi, dan komentar. Perbarui kriteria ketika keputusan berubah, dan catat alasannya di komentar. Baca [panduan Kanban board](/panduan/kanban-board-tim-kecil) untuk menentukan kapan task layak masuk Ready, lalu [mulai workspace](/register) untuk mencoba format ini.
+Buka detail task untuk mengisi deskripsi, checklist, sub-task, relasi, dan komentar. Perbarui kriteria ketika keputusan berubah, dan catat alasannya di komentar. Baca [panduan Kanban board](/panduan/kanban-board-tim-kecil) untuk menentukan kapan task layak masuk Ready, lalu [mulai workspace](/register) untuk mencoba format ini. Lihat juga [fitur Tasks selengkapnya](/fitur).

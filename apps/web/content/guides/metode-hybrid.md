@@ -110,4 +110,4 @@ Ukur di dua tingkat: progres milestone untuk klien, dan pencapaian tujuan sprint
 
 Gunakan Projects untuk fase atau milestone dengan tanggal target, dan Sprints untuk iterasi di fase eksekusi. Timeline menampilkan project, sprint, dan task dalam satu jadwal, sehingga mudah melihat apakah sprint masih mendukung milestone berikutnya. Board menunjukkan status pekerjaan sprint saat ini.
 
-Bandingkan ketiga pendekatan di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba KanbanKita](/register) untuk project klien Anda berikutnya.
+Bandingkan ketiga pendekatan di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba KanbanKita](/register) untuk project klien Anda berikutnya. KanbanKita [gratis untuk tim sampai 8 orang](/harga).

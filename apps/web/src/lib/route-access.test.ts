@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isUnknownRootFile, isWorkspacePath, nonWorkspaceSegments, rootFiles } from "./route-access";
+import { isUnknownRootFile, isWorkspacePath, looksLikeWorkspaceUrl, nonWorkspaceSegments, rootFiles, workspaceSections } from "./route-access";
 
 const appDir = path.join(__dirname, "../app");
 const routeDirs = (dir: string) =>
@@ -23,6 +23,16 @@ describe("route access", () => {
     expect(isWorkspacePath("/acme/team/abc/board")).toBe(true);
     expect(isWorkspacePath("/robots.txt")).toBe(false);
     expect(isWorkspacePath("/favicon.ico")).toBe(false);
+  });
+
+  it("lists every section of the workspace route", () => {
+    expect([...workspaceSections].sort()).toEqual(routeDirs("(workspace)/[workspace]").sort());
+  });
+
+  it("tells workspace links from unknown URLs for signed-out visitors", () => {
+    for (const url of ["/toko-kita-3fa9c1", "/acme/my-issues", "/acme/team/abc/board", "/acme/settings"]) expect(looksLikeWorkspaceUrl(url)).toBe(true);
+    expect(looksLikeWorkspaceUrl("/acme", true)).toBe(true);
+    for (const url of ["/tidak-ada", "/a/b/c", "/blog", "/blog/post-1"]) expect(looksLikeWorkspaceUrl(url)).toBe(false);
   });
 
   it("lists every root file served from public/ or an app metadata route", () => {

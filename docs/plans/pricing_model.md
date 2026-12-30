@@ -25,7 +25,7 @@ free. The comparison is illustrative; vendor prices and the exchange rate can ch
 ## Agreed model
 - **Price per workspace by team-size band**, not per seat. The same product features, including
   native cloud uploads and SharePoint/OneDrive links, are available on every plan. Member and
-  native storage allowances vary by band. Marketing message: "Semua fitur, gratis sampai 8 orang."
+  native storage allowances vary by band. Marketing message: "Gratis sampai 8 orang. Bayar per tim, bukan per orang."
 - Prices in **Rupiah**, monthly, with annual billing at 10× the monthly price (2 months free).
 - Native storage is a shared allowance per workspace, measured by files currently stored. It is
   not a monthly upload quota. Linked SharePoint/OneDrive files do not count toward it.

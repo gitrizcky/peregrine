@@ -120,4 +120,4 @@ Tergantung ukuran project. Untuk project kecil enam sampai delapan minggu, satu 
 
 Setiap tahap bisa dibuat sebagai kelompok task dengan tanggal target. Di KanbanKita, buat satu project untuk pekerjaan klien, lalu buat task untuk setiap hasil di tiap tahap. Gunakan relasi “blocked by” untuk menandai bahwa pengerjaan menunggu desain disetujui. Timeline membantu melihat project dan task dalam satu jadwal, sementara Board menunjukkan status pekerjaan yang sedang berjalan.
 
-Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba KanbanKita](/register) untuk project Anda berikutnya.
+Bandingkan dengan pendekatan lain di [panduan metodologi project management](/panduan/metodologi-project-management), atau [coba KanbanKita](/register) untuk project Anda berikutnya. Untuk milestone dan dependensi yang lebih rinci, lihat [fitur jadwal project (WBS)](/fitur).

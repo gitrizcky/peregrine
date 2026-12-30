@@ -7,11 +7,14 @@ import { AnalyticsConsent } from "@/components/marketing/analytics-consent";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  // "optional" keeps the fallback when the font arrives late, so text never re-wraps after first paint (layout shift).
+  display: "optional",
   subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  display: "optional",
   subsets: ["latin"],
 });
 

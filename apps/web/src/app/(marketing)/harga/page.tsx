@@ -4,7 +4,7 @@ import { plans, rupiah } from "@/lib/billing/plans";
 import { JsonLd, businessPhone, contact, origin, owner, pageMetadata, softwareApplication, whatsappUrl } from "@/lib/marketing/site";
 export const metadata = pageMetadata("Harga aplikasi project management", "Harga KanbanKita untuk tim kecil: gratis sampai 8 orang, lalu bayar per ukuran tim mulai Rp 299.000 per bulan. Cloud storage untuk lampiran sudah termasuk di semua paket.", "/harga");
 
-const included = ["Tasks dengan prioritas, label, assignee, sub-task, checklist, dan komentar", "Board Kanban dengan status yang bisa diatur", "Sprints dan kapasitas tim", "Projects dan Timeline", "Reports flow time", "Undangan anggota lewat email", "Import task dari ClickUp", "Upload file dan gambar ke cloud storage dan tautan SharePoint", "Bisa dibuka di browser HP"];
+const included = ["Tasks dengan prioritas, label, assignee, sub-task, checklist, dan komentar", "Board Kanban dengan status yang bisa diatur", "Sprints dan kapasitas tim", "Projects dan Timeline", "Reports flow time", "Undangan anggota lewat email", "Import task dari ClickUp dan Trello", "Upload file dan gambar ke cloud storage dan tautan SharePoint", "Bisa dibuka di browser HP"];
 // Vendor prices checked on their official pricing pages on 31 October 2026, annual billing.
 const usdRate = 18_067;
 const comparison = [
@@ -30,8 +30,8 @@ export default function Page() {
     <JsonLd value={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }} />
     <section className="mk-wrap">
       <p className="mk-eyebrow"><span className="mk-dot" /> Harga KanbanKita</p>
-      <h1>Semua fitur, <em>gratis sampai 8 orang.</em></h1>
-      <p className="mk-lead">Bayar sesuai ukuran tim, bukan per orang. Satu paket berbayar bisa mencakup beberapa workspace, misalnya satu workspace per client. Ketika tim bertambah, admin cukup memilih paket berikutnya.</p>
+      <h1>Gratis sampai 8 orang. <em>Bayar per tim, bukan per orang.</em></h1>
+      <p className="mk-lead">Harga mengikuti ukuran tim. Satu paket berbayar bisa mencakup beberapa workspace, misalnya satu workspace per client. Ketika tim bertambah, admin cukup memilih paket berikutnya.</p>
       <h2 className="sr-only">Pilihan paket</h2>
       <div className="mk-grid mk-plans">
         {plans.map((plan) => <article className="mk-card" key={plan.name} aria-labelledby={`paket-${plan.upTo}`}>
@@ -47,7 +47,6 @@ export default function Page() {
         </article>)}
       </div>
       <p className="mk-caption">Penjual: {owner} (KanbanKita). Kontak bisnis: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · Email dukungan: <a href={`mailto:${contact}`}>{contact}</a>. Dengan melakukan pembayaran, Anda menyetujui <Link href="/ketentuan#pembayaran">ketentuan pembayaran dan pengembalian dana</Link>.</p>
-      <p className="mk-caption">Saat upload cloud tersedia, kapasitas tambahan bisa dibeli per workspace: +10 GB seharga Rp 29.000/bulan atau +50 GB seharga Rp 99.000/bulan. Tautan SharePoint tidak memakai kuota cloud storage.</p>
     </section>
 
     <section className="mk-wrap mk-prose mk-after-plans">
@@ -64,7 +63,7 @@ export default function Page() {
           <tr><td><strong>KanbanKita Tim</strong></td><td>Per ukuran tim</td><td><strong>{rupiah(plans[1].monthly)}</strong></td></tr>
         </tbody>
       </table></div>
-      <p className="mk-caption">Tarif Trello dan ClickUp per orang per bulan diambil dari halaman harga resmi masing-masing pada 31 Oktober 2026 untuk tagihan tahunan, lalu dikonversi ke Rupiah dengan kurs {rupiah(usdRate)} per dolar AS. Semua transaksi KanbanKita menggunakan Rupiah. Harga KanbanKita Tim adalah harga bulanan per paket, mencakup hingga 2 workspace. Trello gratis untuk hingga 10 kolaborator per workspace, dan ClickUp punya paket gratis dengan batasan fitur. Harga dapat berubah, jadi periksa situs resminya.</p>
+      <p className="mk-caption">Tarif Trello dan ClickUp per orang per bulan diambil dari halaman harga resmi masing-masing pada 31 Oktober 2026 untuk tagihan tahunan, lalu dikonversi ke Rupiah dengan kurs {rupiah(usdRate)} per dolar AS. Semua transaksi KanbanKita menggunakan Rupiah. Harga KanbanKita Tim adalah harga bulanan per paket, mencakup hingga 2 workspace. Trello gratis untuk hingga 10 kolaborator per workspace, dan ClickUp punya paket gratis dengan batasan fitur. Harga dapat berubah, jadi periksa situs resminya. Lihat juga <Link href="/panduan/alternatif-trello">perbandingan Trello dan KanbanKita</Link>.</p>
 
       <h2>Pertanyaan umum</h2>
       {faq.map(([question, answer]) => <div key={question}><h3>{question}</h3><p>{answer}</p></div>)}
