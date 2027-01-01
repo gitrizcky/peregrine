@@ -173,7 +173,8 @@ test("workspace roles, manual allocation, sprint capacity, and read-only develop
       await developer
         .getByRole("button", { name: "Log in", exact: true })
         .click();
-      await expect(developer).toHaveURL(/\/team\/.+\/issues/);
+      await expect(developer).toHaveURL(/\/today$/);
+      await developer.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Tasks", exact: true }).click();
       await developer.getByRole("button", { name: title, exact: true }).click();
       const readonly = developer.getByRole("dialog", {
         name: title,

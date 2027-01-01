@@ -22,7 +22,10 @@ const geistMono = Geist_Mono({
 
 const themeScript = `
 try {
-  const theme = localStorage.getItem("peregrine-theme") || "dark";
+  // The workspace is light unless someone chose dark there. Its key is separate because the older
+  // "peregrine-theme" was saved as "dark" on every visit, chosen or not.
+  const studio = document.documentElement.dataset.skin === "studio";
+  const theme = (studio ? localStorage.getItem("kanbankita-theme") : localStorage.getItem("peregrine-theme") || "dark") === "dark" ? "dark" : "light";
   document.documentElement.classList.toggle("dark", theme === "dark");
   document.documentElement.style.colorScheme = theme;
 } catch {}
@@ -43,7 +46,7 @@ export function SiteDocument({
       lang={lang}
       data-skin={skin}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased ${className ?? ""}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${skin === "studio" ? "" : "dark"} h-full antialiased ${className ?? ""}`}
     >
       <body className="min-h-full flex flex-col">
         {/* Applies the saved theme before paint. next/script injects it into the server HTML only; a raw <script>

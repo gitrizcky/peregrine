@@ -34,16 +34,11 @@ test.describe("workspace shell", () => {
     expect(await count()).toBe(before + 1);
   });
 
-  test("theme choice persists and auth pages stay dark", async ({ page }) => {
+  test("the workspace is light by default, and a dark choice persists", async ({ page }) => {
+    // Older versions saved "dark" on every visit, so that value is not a choice.
+    await page.addInitScript(() => localStorage.setItem("peregrine-theme", "dark"));
     await openView(page, "Tasks");
-    await expect(page.locator("html")).toHaveClass(/dark/);
-
-    await page.getByRole("button", { name: "Switch to light theme" }).click();
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: /^Tasks/ })).toBeVisible();
-    await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
 
     // Portaled overlays inherit the document theme.
     await page.getByRole("button", { name: "Create task" }).click();
@@ -51,9 +46,12 @@ test.describe("workspace shell", () => {
     expect(dialogBackground).toBe("rgb(255, 255, 255)");
     await page.keyboard.press("Escape");
 
-    await page.goto("/login");
-    await expect(page.locator("main.auth-shell")).toHaveClass(/dark/);
-    expect(await page.evaluate(() => localStorage.getItem("peregrine-theme"))).toBe("light");
+    await page.getByRole("button", { name: "Switch to dark theme" }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /^Tasks/ })).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
   });
 
   test("command search finds and opens a task", async ({ page }) => {

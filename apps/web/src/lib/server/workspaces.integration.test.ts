@@ -73,7 +73,7 @@ describe.skipIf(!testUrl)("creating and opening workspaces with PostgreSQL", () 
       { slug: shared.workspace.slug, name: "Acme", role: "Member" },
       { slug: own.workspace.slug, name: "Guest's Lab", role: "Admin" },
     ]);
-    expect(await workspaceHomePath(own.workspace.slug, guest.id)).toBe(`/${own.workspace.slug}/team/${own.team.id}/issues`);
+    expect(await workspaceHomePath(own.workspace.slug, guest.id)).toBe(`/${own.workspace.slug}/today`);
   });
 
   it("opens settings for a workspace without teams", async () => {

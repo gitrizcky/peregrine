@@ -337,7 +337,7 @@ test.describe("registration email verification", () => {
       await page.getByLabel("Email", { exact: true }).fill(user.email);
       await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
       await page.getByRole("button", { name: "Log in", exact: true }).click();
-      await expect(page).toHaveURL(/\/acme\/team\/.+\/issues/);
+      await expect(page).toHaveURL(/\/acme\/today$/);
     } finally { await sql.end(); }
   });
 

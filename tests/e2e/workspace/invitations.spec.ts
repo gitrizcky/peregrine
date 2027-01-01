@@ -50,7 +50,7 @@ test("new invitees create a password and join; the link cannot be reused", async
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill("guest-password-123");
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await expect(page).toHaveURL(/\/acme\/team\/.+\/issues/);
+    await expect(page).toHaveURL(/\/acme\/today$/);
   } finally { await context.close(); }
 });
 
@@ -72,7 +72,7 @@ test("existing accounts require their current password and keep it after accepti
     await page.getByLabel("Email", { exact: true }).fill(MAYA.email);
     await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await expect(page).toHaveURL(/\/acme\/team\/.+\/issues/);
+    await expect(page).toHaveURL(/\/acme\/today$/);
   } finally { await context.close(); }
 });
 

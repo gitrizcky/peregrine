@@ -139,7 +139,7 @@ export async function listUserWorkspaces(userId: string) {
     .orderBy(asc(workspaces.createdAt));
 }
 
-/** The page a workspace opens on: its first active team's tasks, or settings when it has no teams. */
+/** The page a workspace opens on: Today, or settings when it has no teams. */
 export async function workspaceHomePath(slug: string, userId: string) {
   const [team] = await getDb()
     .select({ id: teams.id })
@@ -149,7 +149,7 @@ export async function workspaceHomePath(slug: string, userId: string) {
     .where(eq(workspaces.slug, slug))
     .orderBy(asc(teams.archived), asc(teams.createdAt))
     .limit(1);
-  return team ? `/${slug}/team/${team.id}/issues` : `/${slug}/settings#teams`;
+  return team ? `/${slug}/today` : `/${slug}/settings#teams`;
 }
 
 /** Where a signed-in person lands: the workspace this browser used last, else their first, else workspace creation. */

@@ -5,6 +5,9 @@ The look of the signed-in workspace: one white sheet on sage ground, large plain
 **Applies to** `app/(workspace)`. Marketing, auth and founder pages keep the emerald tokens in `globals.css`.
 **Tokens live in** `apps/web/src/app/workspace-skin.css`, scoped to `html[data-skin="studio"]`. Change a value there, not in a component.
 
+**Theme:** the workspace is light until someone picks dark. Only the toggle saves a choice (`kanbankita-theme`).
+**Home:** signing in, or opening a workspace, lands on Today.
+
 ## Principles
 
 1. **Say the answer, then show the data.** A page opens with a sentence a person could say out loud: "3 tasks need you, 1 overdue."
