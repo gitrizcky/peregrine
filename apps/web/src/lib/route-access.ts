@@ -43,7 +43,7 @@ export function isWorkspacePath(pathname: string) {
 }
 
 /** Routes under app/(workspace)/[workspace]. route-access.test.ts checks this against the folder. */
-export const workspaceSections = new Set(["my-issues", "reports", "settings", "team", "timeline"]);
+export const workspaceSections = new Set(["my-issues", "reports", "settings", "team", "timeline", "today"]);
 
 /**
  * A URL that could be a real workspace page: a known section, or a bare /slug ending in the 6 hex characters every

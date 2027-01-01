@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { relativeDate } from "@/lib/domain";
+import { localDay } from "@/lib/today";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import { PriorityIcon, StatusChip } from "./issue-primitives";
@@ -57,6 +58,7 @@ export function IssueRow({
   const showPoints = useTeamEstimation(issue.teamId);
   const isOpen = selectedIssueId === issue.id;
   const isDone = status?.type === "completed" || status?.type === "cancelled";
+  const overdue = Boolean(issue.dueDate && issue.dueDate < localDay() && status && !isDone);
 
   return (
     <div
@@ -120,8 +122,9 @@ export function IssueRow({
           )}
           <DeliverableProgress issue={issue} className="md:hidden xl:inline-flex" />
           {visible.has("dueDate") && (
-            <span className={cn("inline-flex items-center gap-1.5 md:w-[4.5rem]", !issue.dueDate && "max-md:hidden")}>
+            <span className={cn("inline-flex items-center gap-1.5 md:w-[4.5rem]", !issue.dueDate && "max-md:hidden", overdue && "font-medium text-attention-foreground")}>
               <CalendarDays className="size-3.5 shrink-0" />
+              {overdue && <span className="sr-only">Overdue, due </span>}
               {relativeDate(issue.dueDate)}
             </span>
           )}

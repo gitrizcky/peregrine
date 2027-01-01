@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page";
 import { useWorkspaceReady } from "@/hooks/use-workspace-ready";
 import { relativeDate } from "@/lib/domain";
+import { localDay } from "@/lib/today";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
@@ -91,7 +92,7 @@ export function KanbanBoard({ teamId }: { teamId: string }) {
           </div>
           <DragOverlay dropAnimation={null}>
             {activeIssue && (
-              <div data-testid="dragged-task" aria-hidden="true" className="w-full cursor-grabbing rounded-xl border border-primary/50 bg-card p-3 text-left shadow-(--overlay-shadow)">
+              <div data-testid="dragged-task" aria-hidden="true" className="w-full cursor-grabbing rotate-2 rounded-2xl bg-card p-3.5 text-left shadow-(--overlay-shadow) motion-reduce:rotate-0">
                 <KanbanCardContent issue={activeIssue} />
               </div>
             )}
@@ -112,8 +113,8 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
       ref={setNodeRef}
       aria-labelledby={headingId}
       className={cn(
-        "flex h-full w-[82vw] shrink-0 snap-start flex-col rounded-panel border border-border bg-muted/50 transition-[background-color,box-shadow,border-color] duration-150 sm:w-[300px]",
-        isOver && "border-primary/60 bg-accent/70 ring-2 ring-primary/30",
+        "flex h-full w-[82vw] shrink-0 snap-start flex-col rounded-panel border border-transparent bg-muted transition-[background-color,box-shadow,border-color] duration-150 sm:w-[300px]",
+        isOver && "border-primary/60 bg-accent",
       )}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 pr-1.5 pl-4">
@@ -121,7 +122,7 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
         <h2 id={headingId} className="truncate text-sm font-semibold">
           {status.name}
         </h2>
-        <span className="rounded-full bg-card px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground ring-1 ring-border">
+        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-card px-1.5 text-xs font-semibold tabular-nums">
           {issues.length}
         </span>
         <Button
@@ -135,12 +136,12 @@ function KanbanColumn({ issues, status }: { issues: Issue[]; status: WorkflowSta
           <Plus className="size-4" />
         </Button>
       </div>
-      <div className="workspace-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
+      <div className="workspace-scroll min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pt-0.5 pb-2">
         {issues.map((issue) => (
           <KanbanCard key={issue.id} issue={issue} />
         ))}
         {!issues.length && !adding && (
-          <div className={cn("grid h-20 place-items-center rounded-xl border border-dashed border-border text-xs text-muted-foreground", isOver && "border-primary/60 text-foreground")}>
+          <div className={cn("grid h-20 place-items-center rounded-2xl border border-dashed border-input text-xs text-muted-foreground", isOver && "border-primary/60 text-foreground")}>
             {isOver ? "Drop to move here" : "No tasks"}
           </div>
         )}
@@ -160,7 +161,7 @@ function KanbanCard({ issue }: { issue: Issue }) {
       type="button"
       aria-haspopup="dialog"
       className={cn(
-        "block w-full rounded-xl border border-border bg-card p-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow,background-color] duration-150 outline-none hover:border-muted-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40",
+        "block w-full rounded-2xl border border-transparent bg-card p-3.5 text-left shadow-(--card-shadow) transition-[border-color,box-shadow,background-color] duration-150 outline-none hover:border-input focus-visible:ring-3 focus-visible:ring-ring/40",
         isDragging && "opacity-0",
       )}
       onClick={() => selectIssue(issue.id)}
@@ -178,21 +179,26 @@ function KanbanCardContent({ issue }: { issue: Issue }) {
   const assignee = users.find((user) => user.id === issue.assigneeId);
   const issueLabels = labels.filter((label) => issue.labelIds.includes(label.id));
 
+  const status = useWorkspaceStore((state) => state.statuses.find((candidate) => candidate.id === issue.statusId));
+  const overdue = Boolean(issue.dueDate && issue.dueDate < localDay() && status?.type !== "completed");
+
   return (
     <>
       <span className="flex items-center gap-2">
-        <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span><WorkTypeBadge type={issue.workType} />
+        <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">{issue.identifier}</span>
+        <WorkTypeBadge type={issue.workType} />
         <UserAvatar user={assignee} size="sm" label={assignee ? `Assigned to ${assignee.name}` : "Unassigned"} className="ml-auto" />
       </span>
-      <span className="mt-2 line-clamp-3 block text-sm leading-5 font-medium">{issue.title}</span>
-      <span className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <span className="mt-2.5 line-clamp-3 block text-sm leading-5 font-semibold tracking-[-0.01em]">{issue.title}</span>
+      <span className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <PriorityIcon priority={issue.priority} className="size-3.5" />
           {issue.priority}
         </span>
         {issue.dueDate && (
-          <span className="inline-flex items-center gap-1">
+          <span className={cn("inline-flex items-center gap-1", overdue && "relative rounded-full bg-attention px-2 py-0.5 font-medium text-attention-foreground")}>
             <CalendarDays className="size-3.5" />
+            {overdue && <span className="sr-only">Overdue, due </span>}
             {relativeDate(issue.dueDate)}
           </span>
         )}
@@ -251,7 +257,7 @@ function QuickAddCard({
     return (
       <button
         type="button"
-        className="flex h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-card hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10"
+        className="flex h-11 w-full items-center gap-2 rounded-full px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-card hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10"
         onClick={() => onOpenChange(true)}
       >
         <Plus className="size-4" />
@@ -262,7 +268,7 @@ function QuickAddCard({
 
   return (
     <form
-      className="rounded-xl border border-primary/50 bg-card p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+      className="rounded-2xl border border-primary/50 bg-card p-2.5 shadow-(--card-shadow)"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

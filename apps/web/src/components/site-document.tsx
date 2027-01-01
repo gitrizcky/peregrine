@@ -29,16 +29,21 @@ try {
 `;
 
 export function SiteDocument({
-  children, lang,
+  children, className, lang, skin,
 }: Readonly<{
   children: React.ReactNode;
+  /** Extra classes for <html>, such as a font variable only one area needs. */
+  className?: string;
   lang: "en" | "id";
+  /** Visual skin for this area. Omit it for the default tokens in globals.css. */
+  skin?: "studio";
 }>) {
   return (
     <html
       lang={lang}
+      data-skin={skin}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased ${className ?? ""}`}
     >
       <body className="min-h-full flex flex-col">
         {/* Applies the saved theme before paint. next/script injects it into the server HTML only; a raw <script>

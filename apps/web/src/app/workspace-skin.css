@@ -1,0 +1,101 @@
+/*
+ * "Studio" skin: the signed-in workspace only. See DESIGN.md at the repository root.
+ *
+ * Scoped to html[data-skin="studio"] (set by app/(workspace)/layout.tsx), so the marketing, auth and founder
+ * pages keep the tokens in globals.css. The attribute sits on <html> because dialogs and menus are portaled to <body>.
+ */
+html[data-skin="studio"] {
+  --ground: #e7eadd;
+  --background: #ffffff;
+  --foreground: #17211b;
+  --card: #ffffff;
+  --card-foreground: #17211b;
+  --popover: #ffffff;
+  --popover-foreground: #17211b;
+  --primary: #17211b;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f4ec;
+  --secondary-foreground: #17211b;
+  --muted: #f2f4ec;
+  --muted-foreground: #596259;
+  --accent: #eff5c9;
+  --accent-foreground: #17211b;
+  --highlight: #d9ec5b;
+  --highlight-foreground: #17211b;
+  --attention: #f7e1f9;
+  --attention-foreground: #7d2371;
+  --attention-strong: #b83aa6;
+  --destructive: #c4372b;
+  --border: #e3e7d9;
+  --input: #cfd5c3;
+  --ring: #66761a;
+  --chart-1: #66761a;
+  --chart-2: #b83aa6;
+  --chart-3: #2f6fb0;
+  --chart-4: #c4372b;
+  --chart-5: #b7791f;
+
+  --radius: 0.75rem;
+  --radius-panel: 1.5rem;
+  --radius-control: 999px;
+
+  --sidebar: var(--ground);
+  --sidebar-foreground: #17211b;
+  --sidebar-primary: #17211b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 62%);
+  --sidebar-accent-foreground: #17211b;
+  --sidebar-border: #d3d8c5;
+  --sidebar-ring: #66761a;
+
+  --panel-shadow: none;
+  --card-shadow: 0 1px 2px rgb(23 33 27 / 5%), 0 6px 16px -12px rgb(23 33 27 / 18%);
+  --canvas-shadow: 0 1px 2px rgb(23 33 27 / 4%), 0 24px 60px -40px rgb(23 33 27 / 30%);
+  --overlay-shadow: 0 28px 70px -24px rgb(23 33 27 / 34%), 0 2px 6px rgb(23 33 27 / 6%);
+
+  font-family: var(--font-studio), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-skin="studio"].dark {
+  --ground: #0e110d;
+  --background: #171b16;
+  --foreground: #f2f4ea;
+  --card: #282e26;
+  --card-foreground: #f2f4ea;
+  --popover: #282e26;
+  --popover-foreground: #f2f4ea;
+  --primary: #f2f4ea;
+  --primary-foreground: #17211b;
+  --secondary: #343b31;
+  --secondary-foreground: #f2f4ea;
+  --muted: #1f241d;
+  --muted-foreground: #a9b2a3;
+  --accent: #363f1b;
+  --accent-foreground: #f2f4ea;
+  --highlight: #d3e653;
+  --highlight-foreground: #17211b;
+  --attention: #45233f;
+  --attention-foreground: #f5c9ee;
+  --attention-strong: #e58ad6;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: #343b31;
+  --input: #454e40;
+  --ring: #d3e653;
+  --chart-1: #b9cc3f;
+  --chart-2: #e58ad6;
+  --chart-3: oklch(0.68 0.12 245);
+  --chart-4: oklch(0.72 0.15 25);
+  --chart-5: oklch(0.78 0.14 75);
+
+  --sidebar-foreground: #f2f4ea;
+  --sidebar-primary: #f2f4ea;
+  --sidebar-primary-foreground: #17211b;
+  --sidebar-accent: #20251e;
+  --sidebar-accent-foreground: #f2f4ea;
+  --sidebar-border: #2a3027;
+  --sidebar-ring: #d3e653;
+
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --canvas-shadow: none;
+  --overlay-shadow: 0 28px 70px -24px rgb(0 0 0 / 80%);
+}

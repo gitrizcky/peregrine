@@ -39,9 +39,9 @@ const projectStatuses: ProjectStatus[] = ["Planned", "In Progress", "Completed",
 type ProjectFormValues = Omit<Project, "id">;
 
 const statusTone: Record<ProjectStatus, string> = {
-  Planned: "border-border bg-muted text-muted-foreground",
-  "In Progress": "border-primary/30 bg-accent text-accent-foreground",
-  Completed: "border-primary/40 bg-primary text-primary-foreground",
+  Planned: "border-transparent bg-muted text-muted-foreground",
+  "In Progress": "border-transparent bg-accent text-accent-foreground",
+  Completed: "border-transparent bg-primary text-primary-foreground",
   Cancelled: "border-destructive/30 bg-destructive/10 text-destructive",
 };
 
@@ -109,7 +109,7 @@ export function ProjectOverview({ teamId }: { teamId: string }) {
           return (
             <Panel key={project.id} aria-labelledby={headingId} className="flex flex-col p-5">
               <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-primary uppercase">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-semibold text-accent-foreground uppercase">
                   {project.name.slice(0, 2)}
                 </span>
                 <div className="min-w-0 flex-1">

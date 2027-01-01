@@ -47,6 +47,12 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --radius-panel: 1rem;
+  --color-ground: var(--ground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-attention: var(--attention);
+  --color-attention-foreground: var(--attention-foreground);
+  --color-attention-strong: var(--attention-strong);
   --color-priority-urgent: var(--priority-urgent);
   --color-priority-high: var(--priority-high);
   --color-priority-medium: var(--priority-medium);
@@ -54,6 +60,9 @@
 }
 
 :root {
+  /* Button corners; the workspace skin turns them into pills. */
+  --radius-control: 0.625rem;
+
   /* Light theme: graphite text on soft green-grey, emerald accent. */
   --background: #f6f8f7;
   --foreground: #18211d;
@@ -177,10 +186,10 @@
 
 @layer utilities {
   .app-shell-bg {
-    background: var(--background);
+    background: var(--ground, var(--background));
   }
 
-  /* Rounded 16px surface used by every page panel. */
+  /* Rounded surface used by every page panel. */
   .surface-panel {
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);

@@ -17,6 +17,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sun,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -80,8 +81,8 @@ export function SidebarContent({
   const base = `/${workspace.slug}`;
   const teamBase = activeTeam ? `${base}/team/${activeTeam.id}` : base;
   const shellClassName = cn(
-    "h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out",
-    isDesktop ? "hidden lg:flex" : "flex w-full border-r-0",
+    "h-full shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out",
+    isDesktop ? "hidden lg:flex" : "flex w-full",
     isDesktop && (isCollapsed ? "w-[76px]" : "w-[264px]"),
   );
 
@@ -148,7 +149,7 @@ export function SidebarContent({
               type="button"
               aria-label={`Switch workspace, current: ${workspace.name}`}
               className={cn(
-                "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/40",
+                "flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-1.5 text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/40",
                 isCollapsed && "flex-none justify-center px-1",
               )}
             >
@@ -191,7 +192,7 @@ export function SidebarContent({
         <Button
           type="button"
           variant="outline"
-          className={cn("w-full justify-start gap-2 bg-background text-muted-foreground", isCollapsed && "justify-center px-0")}
+          className={cn("w-full justify-start gap-2 border-transparent bg-background text-muted-foreground", isCollapsed && "justify-center px-0")}
           aria-label="Search or run a command"
           aria-keyshortcuts="Control+K Meta+K"
           onClick={() => {
@@ -211,6 +212,7 @@ export function SidebarContent({
 
       <nav className="workspace-scroll mt-4 flex flex-1 flex-col overflow-y-auto px-3 pb-4" aria-label="Views">
         <div className="space-y-0.5">
+          {renderNavLink({ href: `${base}/today`, icon: Sun, label: "Today" })}
           {renderNavLink({ href: `${base}/my-issues`, icon: Inbox, label: "My Tasks" })}
         </div>
 
@@ -338,7 +340,7 @@ function SidebarSection({
         <div className="mx-auto mb-2 h-px w-8 bg-sidebar-border" />
       ) : (
         <div className="flex items-center justify-between px-3 pb-1.5">
-          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{title}</p>
+          <p className="text-xs font-medium text-muted-foreground">{title}</p>
           {action}
         </div>
       )}
@@ -362,7 +364,7 @@ function WorkspaceBadge({ name, small = false }: { name: string; small?: boolean
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center rounded-lg bg-primary font-semibold text-primary-foreground uppercase",
+        "grid shrink-0 place-items-center rounded-xl bg-primary font-semibold text-primary-foreground uppercase",
         small ? "size-6 rounded-md text-[10px]" : "size-9 text-[13px]",
       )}
     >
@@ -404,16 +406,15 @@ function SidebarLink({
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        "group relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
-        active && "bg-accent font-medium text-accent-foreground hover:bg-accent",
+        "group relative flex h-11 items-center gap-3 rounded-full px-3.5 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
+        active && "bg-highlight font-semibold text-highlight-foreground hover:bg-highlight hover:text-highlight-foreground",
         current && "font-medium text-foreground",
         compact && "h-9 text-[13px] md:h-8",
         collapsed && "justify-center px-0",
       )}
     >
-      {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />}
       {Icon ? (
-        <Icon className={cn("size-4 shrink-0", active && "text-primary")} />
+        <Icon className={"size-4 shrink-0"} />
       ) : dot ? (
         <span aria-hidden className="grid size-4 shrink-0 place-items-center">
           <span className="size-2 rounded-full bg-muted-foreground/50" />
