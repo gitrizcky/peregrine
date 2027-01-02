@@ -29,13 +29,12 @@ export default function Page() {
     })))} />
     <JsonLd value={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }} />
     <section className="mk-wrap">
-      <p className="mk-eyebrow"><span className="mk-dot" /> Harga KanbanKita</p>
       <h1>Gratis sampai 8 orang. <em>Bayar per tim, bukan per orang.</em></h1>
       <p className="mk-lead">Harga mengikuti ukuran tim. Satu paket berbayar bisa mencakup beberapa workspace, misalnya satu workspace per client. Ketika tim bertambah, admin cukup memilih paket berikutnya.</p>
       <h2 className="sr-only">Pilihan paket</h2>
       <div className="mk-grid mk-plans">
         {plans.map((plan) => <article className="mk-card" key={plan.name} aria-labelledby={`paket-${plan.upTo}`}>
-          <span className="mk-number">{plan.members.toUpperCase()}</span>
+          <span className="mk-number">{plan.members}</span>
           <h3 id={`paket-${plan.upTo}`} className="mk-plan-name">{plan.name}</h3>
           <p className="mk-price"><strong>{rupiah(plan.monthly)}</strong>per bulan</p>
           {plan.monthly ? <p>{rupiah(plan.monthly * 10)} / tahun<br />≈ {rupiah(Math.round(plan.monthly / plan.upTo / 100) * 100)} per orang per bulan untuk {plan.upTo} orang</p> : <p>Untuk tim kecil yang baru mulai.<br />Tanpa kartu kredit.</p>}
@@ -43,7 +42,7 @@ export default function Page() {
           <p>{plan.storageGb} GB cloud storage per workspace</p>
           {plan.monthly
             ? <Link className="mk-button secondary" href={`/pesan?paket=${plan.id}`}>Pesan paket</Link>
-            : <Link className="mk-button" href="/register">Buat akun ↗</Link>}
+            : <Link className="mk-button" href="/register">Buat akun</Link>}
         </article>)}
       </div>
       <p className="mk-caption">Penjual: {owner} (KanbanKita). Kontak bisnis: <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp {businessPhone}</a> · Email dukungan: <a href={`mailto:${contact}`}>{contact}</a>. Dengan melakukan pembayaran, Anda menyetujui <Link href="/ketentuan#pembayaran">ketentuan pembayaran dan pengembalian dana</Link>.</p>
@@ -69,11 +68,10 @@ export default function Page() {
       {faq.map(([question, answer]) => <div key={question}><h3>{question}</h3><p>{answer}</p></div>)}
     </section>
 
-    <section className="mk-dark"><div className="mk-wrap">
-      <p className="mk-eyebrow">Mulai tanpa biaya</p>
+    <section className="mk-cta"><div className="mk-wrap">
       <h2>Gratis untuk tim sampai 8 orang.</h2>
       <p className="mk-lead">Buat workspace, undang tim Anda, dan kelola task, board, dan sprint di satu tempat.</p>
-      <div className="mk-actions"><Link href="/register" className="mk-button">Mulai gratis →</Link></div>
+      <div className="mk-actions"><Link href="/register" className="mk-button">Mulai gratis</Link></div>
     </div></section>
   </>;
 }

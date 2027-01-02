@@ -40,8 +40,8 @@ function delay(ms: number): CSSProperties {
 }
 
 function StateIcon({ state, className }: { state: TaskState; className?: string }) {
-  if (state === "done") return <CircleCheck className={cn("size-4 text-primary", className)} />;
-  if (state === "progress") return <CircleDot className={cn("size-4 text-amber-300", className)} />;
+  if (state === "done") return <CircleCheck className={cn("size-4 text-chart-1", className)} />;
+  if (state === "progress") return <CircleDot className={cn("size-4 text-chart-5", className)} />;
   return <CircleDashed className={cn("size-4 text-muted-foreground", className)} />;
 }
 
@@ -135,7 +135,7 @@ export function TasksScene() {
 
 function BoardCard({ task, state, className, style }: { task: SampleTask; state?: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <div className={cn("flex h-[4.5rem] flex-col justify-between rounded-lg border border-border/80 bg-card p-2.5", className)} style={style}>
+    <div className={cn("flex h-[4.5rem] flex-col justify-between rounded-lg border border-border bg-card p-2.5 shadow-(--card-shadow)", className)} style={style}>
       <div className="flex items-center gap-1.5">
         {state ?? <StateIcon state={task.state} className="size-3.5" />}
         <span className="font-mono text-[10.5px] text-muted-foreground">{task.id}</span>

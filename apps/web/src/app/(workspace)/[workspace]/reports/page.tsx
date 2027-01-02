@@ -29,10 +29,10 @@ export default async function ReportsPage({
     <Link
       key={c.key}
       href={drill(c)}
-      className="min-w-0 rounded-xl border border-border bg-card p-4 outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+      className="min-w-0 rounded-panel border border-border bg-card p-4 outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="block text-sm text-muted-foreground">{c.label}</span>
-      <strong className="mt-2 block text-2xl tabular-nums">
+      <strong className="mt-2 block text-3xl tracking-tight tabular-nums">
         {unknown
           ? "Unknown"
           : duration

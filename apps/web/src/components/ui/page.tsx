@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-/** Page title row rendered beneath the global topbar: 24px title, optional count, page actions. */
+/** Page title row rendered beneath the global topbar: 30px title, optional count, page actions. */
 export function PageHeader({
   title,
   count,
@@ -19,10 +19,10 @@ export function PageHeader({
   return (
     <header className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-5 pb-4 sm:px-6 sm:pt-6", className)}>
       <div className="min-w-0 flex-1">
-        <h1 id="page-title" className="flex items-center gap-2.5 text-2xl leading-8 font-semibold tracking-tight">
+        <h1 id="page-title" className="flex items-center gap-3 text-[26px] leading-8 font-bold tracking-[-0.03em] sm:text-3xl sm:leading-9">
           <span className="truncate">{title}</span>
           {count !== undefined && (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tracking-normal tabular-nums text-muted-foreground">
               {count}
             </span>
           )}
@@ -61,7 +61,7 @@ export function PanelHeader({
   return (
     <div className={cn("flex flex-wrap items-center gap-3 border-b border-border px-4 py-4 sm:px-5", className)}>
       {Icon && (
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
           <Icon className="size-4" />
         </span>
       )}
@@ -118,7 +118,7 @@ export function PageSkeleton({ variant = "list" }: { variant?: "list" | "board" 
               <div key={column} className="w-[82vw] shrink-0 space-y-3 sm:w-[300px]">
                 <Skeleton className="h-6 w-32" />
                 {[0, 1, 2].map((card) => (
-                  <Skeleton key={card} className="h-24 rounded-xl" />
+                  <Skeleton key={card} className="h-24 rounded-2xl" />
                 ))}
               </div>
             ))}

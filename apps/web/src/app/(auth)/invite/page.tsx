@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthBrand } from "@/components/auth/auth-brand";
 import { InvitationForm } from "@/components/auth/invitation-form";
 import { getInvitation } from "@/lib/server/invitations";
 
@@ -16,10 +17,10 @@ export default async function InvitationPage({ searchParams }: {
   const token = typeof params.token === "string" ? params.token : "";
   const invitation = await getInvitation(token);
   return (
-    <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
-      <section className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">KanbanKita</p>
-        <h1 className="mt-6 text-2xl font-semibold">{invitation ? `Join ${invitation.teamName}` : "Invitation unavailable"}</h1>
+    <main className="auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
+      <section className="auth-panel w-full max-w-md p-6 sm:p-8">
+        <AuthBrand />
+        <h1 className="mt-6 text-[26px] leading-8 font-bold tracking-[-0.03em]">{invitation ? `Join ${invitation.teamName}` : "Invitation unavailable"}</h1>
         {invitation ? (
           <>
             <p className="mt-3 text-sm text-muted-foreground">Hi {invitation.name}, this invitation is for {invitation.email}.</p>

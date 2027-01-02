@@ -20,7 +20,7 @@ export function AccountLinks() {
     return () => controller.abort();
   }, []);
 
-  if (!session) return <div className="mk-auth"><Link className="mk-button secondary" href="/login">Masuk</Link><Link className="mk-button" href="/register">Buat akun <span aria-hidden>↗</span></Link></div>;
+  if (!session) return <div className="mk-auth"><Link className="mk-button secondary" href="/login">Masuk</Link><Link className="mk-button" href="/register">Buat akun</Link></div>;
   return <div className="mk-auth">
     <span className="mk-account" title={session.name}><span className="mk-account-initial" aria-hidden>{session.name.trim().charAt(0).toUpperCase()}</span><span className="mk-account-name">{session.name}</span></span>
     <Link className="mk-button" href={session.href}>Buka workspace <span aria-hidden>→</span></Link>

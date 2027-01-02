@@ -16,8 +16,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: workspaceRoot },
   // E2E builds use their own directory so they never disturb a running `next dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  // AVIF first (smaller screenshots); browsers without support get WebP.
-  images: { formats: ["image/avif", "image/webp"] },
+  // AVIF first (smaller screenshots); browsers without support get WebP. The default quality of 75 smears the small
+  // text in screenshots; as the only allowed value, 90 applies to every image.
+  images: { formats: ["image/avif", "image/webp"], qualities: [90] },
   transpilePackages: ["@peregrine/scheduling", "@peregrine/database", "@peregrine/types"],
   // The app has three root layouts, so a single app/not-found.tsx cannot cover unmatched URLs.
   experimental: {

@@ -74,7 +74,7 @@ test("consented signup and first persisted task emit private-safe milestones onc
   await page.getByLabel('Email',{exact:true}).fill(user.email);
   await page.getByLabel('Password',{exact:true}).fill(MAYA.password);
   await page.getByRole('button',{name:'Log in',exact:true}).click();
-  await page.waitForURL(/\/team\/.+\/issues/);
+  await page.waitForURL(/\/today$/);
   await expect.poll(events).toContain('sign_up_completed');
   await page.getByRole('button',{name:'Create task',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Create task'});

@@ -1,4 +1,4 @@
-/** Three Kanban columns of different heights. Inherits its color from the surrounding `.mk-logo` tile. */
+/** Three Kanban columns of different heights. Inherits its color from the surrounding `.mk-logo` or auth tile. */
 export function BrandMark() {
   return (
     <span aria-hidden>

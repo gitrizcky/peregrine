@@ -122,7 +122,7 @@ export function WorkspaceFrame({
   };
 
   return (
-    <div className="app-shell-bg flex h-dvh overflow-hidden bg-background text-foreground">
+    <div className="app-shell-bg flex h-dvh overflow-hidden text-foreground">
       <AppSidebar workspaces={workspaces} aiAsisten={aiAsisten} />
       {/* A modal drawer would hide the tour card from assistive tech, so it is non-modal while the tour runs. */}
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen} modal={!tourRunning}>
@@ -134,7 +134,8 @@ export function WorkspaceFrame({
           <AppSidebar variant="mobile" workspaces={workspaces} aiAsisten={aiAsisten} onNavigate={() => setMobileNavOpen(false)} />
         </SheetContent>
       </Sheet>
-      <main className="flex min-w-0 flex-1 flex-col">
+      {/* The canvas: one rounded sheet on the sage ground. Phones and tablets use the full screen instead. */}
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background lg:my-3 lg:mr-3 lg:rounded-[1.75rem] lg:shadow-(--canvas-shadow)">
         <WorkspaceTopbar pathname={pathname} onMenuClick={() => setMobileNavOpen(true)} />
         {mutationError&&<div role="alert" className="flex items-center justify-between gap-2 bg-destructive/10 px-4 py-2 text-sm text-destructive"><span>{mutationError}</span><button className="underline" onClick={()=>useWorkspaceStore.setState({mutationError:null})}>Dismiss</button></div>}
         <div ref={contentRef} className="min-h-0 flex-1 overflow-hidden">

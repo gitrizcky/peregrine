@@ -25,7 +25,7 @@ test.describe("checkout", () => {
     await expect(order).toContainText("Rp 14.990.000");
     await expect(page.getByRole("link", { name: "Konfirmasi via WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/6281311040040\?text=/);
     const back = page.getByRole("link", { name: /Kembali ke workspace/ });
-    await expect(back).toHaveAttribute("href", /^\/[a-z0-9-]+\/team\/[0-9a-f-]+\/issues$/);
+    await expect(back).toHaveAttribute("href", /^\/[a-z0-9-]+\/today$/);
 
     // Submitting the same order again reuses the pending one instead of piling up duplicates.
     const first = page.url();
@@ -99,7 +99,7 @@ test("the Midtrans notification endpoint refuses requests when payments are not 
 test("the marketing header shows the signed-in person and a link to their workspace", async ({ page, browser, baseURL }) => {
   await page.goto("/harga");
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: /Buka workspace/ })).toHaveAttribute("href", /^\/[a-z0-9-]+\/team\/[0-9a-f-]+\/issues$/);
+  await expect(header.getByRole("link", { name: /Buka workspace/ })).toHaveAttribute("href", /^\/[a-z0-9-]+\/today$/);
   await expect(header).toContainText("Maya");
   await expect(header.getByRole("link", { name: "Masuk" })).toHaveCount(0);
 

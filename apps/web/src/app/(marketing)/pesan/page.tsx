@@ -63,7 +63,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const here = link({});
 
   return <section className="mk-wrap mk-checkout">
-    <p className="mk-eyebrow"><span className="mk-dot" /> Pesan paket</p>
     <h1>{price?.current ? "Upgrade atau perpanjang paket" : "Pesan paket KanbanKita"}</h1>
     <p className="mk-lead">Pilih paket sesuai jumlah anggota dan workspace Anda, lalu buat pesanan. Instruksi pembayaran langsung ditampilkan di halaman pesanan Anda di KanbanKita.</p>
 

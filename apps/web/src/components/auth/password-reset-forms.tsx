@@ -18,7 +18,7 @@ export function ForgotPasswordForm() {
       <div className="space-y-2">
         <label htmlFor="forgot-password-email" className="block text-sm font-medium">Email</label>
         <Input id="forgot-password-email" name="email" type="email" autoComplete="email" required maxLength={254}
-          className="auth-input h-12" aria-describedby={state.error ? "forgot-password-error" : undefined} />
+          className="h-12" aria-describedby={state.error ? "forgot-password-error" : undefined} />
       </div>
       <SubmitButton label="Send reset link" pendingLabel="Sending email…" />
     </form>

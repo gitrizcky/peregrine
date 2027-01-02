@@ -2,6 +2,7 @@
 
 import type { DisplayPreference } from "@peregrine/types";
 import { Bell, Menu, Search, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { useEffect } from "react";
 import { listNotificationsAction } from "@/actions/notification-actions";
 import { PushToggle } from "@/components/workspace/push-toggle";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { relativeDate } from "@/lib/domain";
+import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 
 const viewOptions = [
@@ -63,7 +65,7 @@ export function WorkspaceTopbar({
   const activeTeam = teams.find((team) => pathname.includes(`/team/${team.id}`)) ?? teams[0];
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/80 px-3 backdrop-blur supports-backdrop-filter:bg-card/70 sm:px-6">
+    <header className="flex h-16 shrink-0 items-center gap-2 px-3 sm:px-6">
       <Button type="button" size="icon-sm" variant="ghost" className="-ml-1 lg:hidden" onClick={onMenuClick} aria-label="Open navigation">
         <Menu className="size-5" />
       </Button>
@@ -91,7 +93,9 @@ export function WorkspaceTopbar({
         )}
       </nav>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+      {onTeamRoute && activeTeam && <TeamViews base={`/${workspace.slug}/team/${activeTeam.id}`} pathname={pathname} />}
+
+      <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5 xl:flex-1">
         <Button
           type="button"
           size="icon-sm"
@@ -110,6 +114,41 @@ export function WorkspaceTopbar({
         <CreateTaskDialog team={activeTeam} />
       </div>
     </header>
+  );
+}
+
+const teamViews = [
+  { segment: "issues", label: "List" },
+  { segment: "board", label: "Board" },
+  { segment: "cycles", label: "Sprints" },
+] as const;
+
+/** Switches between the three ways of looking at one team's tasks. The sidebar still holds every view. */
+function TeamViews({ base, pathname }: { base: string; pathname: string }) {
+  if (!teamViews.some((view) => pathname === `${base}/${view.segment}`)) return null;
+
+  return (
+    <nav aria-label="Task layout" className="hidden shrink-0 rounded-full bg-muted p-1 xl:block">
+      <ul className="flex">
+        {teamViews.map((view) => {
+          const active = pathname === `${base}/${view.segment}`;
+          return (
+            <li key={view.segment}>
+              <Link
+                href={`${base}/${view.segment}`}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-8 items-center rounded-full px-4 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40",
+                  active && "bg-card font-semibold text-foreground shadow-(--card-shadow)",
+                )}
+              >
+                {view.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -154,7 +193,7 @@ function NotificationsMenu() {
           className="relative"
         >
           <Bell className="size-4" />
-          {unread > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-primary ring-2 ring-card" />}
+          {unread > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-attention-strong ring-2 ring-background" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[22rem] max-w-[calc(100vw-1.5rem)] p-0">

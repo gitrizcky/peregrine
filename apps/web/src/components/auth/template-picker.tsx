@@ -16,7 +16,7 @@ export function TemplatePicker({ idPrefix = "template" }: { idPrefix?: string })
       <label htmlFor={idPrefix} className="block text-sm font-medium">
         What will you use KanbanKita for?
       </label>
-      <NativeSelect id={idPrefix} name="template" value={id} onChange={(event) => setId(event.target.value)} aria-describedby={`${idPrefix}-hint`} className="auth-input h-12 md:h-12 md:text-[15px]">
+      <NativeSelect id={idPrefix} name="template" value={id} onChange={(event) => setId(event.target.value)} aria-describedby={`${idPrefix}-hint`} className="h-12 md:h-12 md:text-[15px]">
         {workspaceTemplates.map((item) => (
           <option key={item.id} value={item.id}>{item.name}</option>
         ))}

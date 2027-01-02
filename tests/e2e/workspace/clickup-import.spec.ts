@@ -111,7 +111,7 @@ test('ClickUp import flattens tasks, preserves dates and document links, persist
   }finally{await db.end();}
   const context=await browser.newContext({baseURL,storageState:{cookies:[],origins:[]}});
   try{
-    const memberPage=await context.newPage();await memberPage.goto('/login');await memberPage.getByLabel('Email',{exact:true}).fill(memberEmail);await memberPage.getByLabel('Password',{exact:true}).fill(MAYA.password);await memberPage.getByRole('button',{name:'Log in',exact:true}).click();await memberPage.waitForURL(/\/team\/.+\/issues/);
+    const memberPage=await context.newPage();await memberPage.goto('/login');await memberPage.getByLabel('Email',{exact:true}).fill(memberEmail);await memberPage.getByLabel('Password',{exact:true}).fill(MAYA.password);await memberPage.getByRole('button',{name:'Log in',exact:true}).click();await memberPage.waitForURL(/\/today$/);
     const response=await context.request.post(validationRequest.url(),{headers:{'Next-Action':validationRequest.headers()['next-action'],'Content-Type':validationRequest.headers()['content-type']},data:validationRequest.postData()!});
     expect(await response.text()).toContain('Only administrators');
   }finally{await context.close();}

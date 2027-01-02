@@ -35,7 +35,7 @@ const products = [
   },
 ] as const;
 
-/** Oracle-style product hub: a vertical tab rail whose active tab overlaps a panel of copy, links, and a live preview. */
+/** Product hub: a vertical tab rail beside a panel of copy, links, and a live preview. */
 export function ProductExplorer() {
   const baseId = useId();
   const [active, setActive] = useState(0);
@@ -103,8 +103,8 @@ export function ProductExplorer() {
 
 function Preview({ product }: { product: (typeof products)[number] }) {
   return (
-    <div className="mk-explorer-device dark" lang="en">
-      <div className="tour-frame overflow-hidden rounded-xl border">
+    <div className="mk-explorer-device" lang="en">
+      <div className="tour-frame overflow-hidden rounded-2xl border">
         <div aria-hidden className="flex h-8 items-center gap-1.5 border-b border-border/70 px-3">
           <span className="size-2 rounded-full bg-muted-foreground/30" />
           <span className="size-2 rounded-full bg-muted-foreground/30" />

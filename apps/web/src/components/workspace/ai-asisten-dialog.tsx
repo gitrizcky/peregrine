@@ -37,7 +37,7 @@ export function AiAsistenDialog({ workspaceId, requested, onRequested, collapsed
           aria-label="AI Asisten, coming soon"
           title={collapsed ? "AI Asisten (coming soon)" : undefined}
           className={cn(
-            "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
+            "flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
             collapsed && "justify-center px-0",
           )}
         >

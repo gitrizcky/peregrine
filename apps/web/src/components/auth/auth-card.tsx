@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authErrorMessages, type AuthErrorCode, type AuthMode } from "@/lib/auth-errors";
 import { PasswordField, SubmitButton } from "./auth-form-controls";
-import { BrandMark } from "@/components/marketing/brand-mark";
+import { AuthBrand } from "./auth-brand";
 import { TemplatePicker } from "./template-picker";
 import { FeatureTour } from "./feature-tour";
 
@@ -30,19 +30,13 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
   const passwordInvalid = error === "invalid-credentials" || error === "invalid-registration";
 
   return (
-    // `dark` is scoped to the auth pages so the saved workspace theme stays untouched.
-    <main className="dark auth-shell flex-1">
+    <main className="auth-shell flex-1">
       <div className="mx-auto grid w-full max-w-[1280px] gap-5 px-4 py-6 sm:gap-8 sm:px-6 sm:py-10 lg:min-h-dvh lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-12 lg:px-10 lg:py-12">
         <section aria-labelledby="auth-title" className="lg:order-2">
-          <div className="auth-panel mx-auto w-full max-w-[28rem] rounded-2xl border p-6 sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-                <BrandMark />
-              </span>
-              <span className="text-[15px] font-semibold tracking-tight">KanbanKita</span>
-            </div>
+          <div className="auth-panel mx-auto w-full max-w-[28rem] p-6 sm:p-8">
+            <AuthBrand />
 
-            <h1 id="auth-title" className="mt-8 text-[1.75rem] font-semibold tracking-tight">
+            <h1 id="auth-title" className="mt-8 text-[1.875rem] leading-9 font-bold tracking-[-0.035em]">
               {isRegister ? "Create your account" : "Welcome back"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -52,13 +46,13 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
             </p>
 
             {verified && !isRegister && (
-              <p role="status" className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-3 text-sm">
+              <p role="status" className="mt-6 rounded-lg bg-accent px-3.5 py-3 text-sm">
                 Your email is verified. Log in to continue.
               </p>
             )}
 
             {reset && !isRegister && (
-              <p role="status" className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-3 text-sm">
+              <p role="status" className="mt-6 rounded-lg bg-accent px-3.5 py-3 text-sm">
                 Your password has been reset. Log in with your new password.
               </p>
             )}
@@ -86,16 +80,16 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
 
             <form action={googleSignInAction} className="mt-6">
               {next && <input type="hidden" name="next" value={next} />}
-              <Button type="submit" variant="outline" className="h-12 w-full gap-2.5 rounded-lg text-[15px] font-medium md:h-12">
+              <Button type="submit" variant="outline" className="h-12 w-full gap-2.5 text-[15px] font-medium md:h-12">
                 <GoogleLogo />
                 Continue with Google
               </Button>
             </form>
 
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
-              <span className="h-px flex-1 bg-border/70" />
+              <span className="h-px flex-1 bg-border" />
               or
-              <span className="h-px flex-1 bg-border/70" />
+              <span className="h-px flex-1 bg-border" />
             </div>
 
             <form action={isRegister ? signupAction : loginAction} className="space-y-5">
@@ -107,7 +101,7 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
                   </label>
                   <Input
                     id="auth-name"
-                    className="auth-input h-12 px-3.5 text-base md:h-12 md:text-[15px]"
+                    className="h-12 px-3.5 text-base md:h-12 md:text-[15px]"
                     name="name"
                     placeholder="Maya Chen"
                     autoComplete="name"
@@ -123,7 +117,7 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
                 </label>
                 <Input
                   id="auth-email"
-                  className="auth-input h-12 px-3.5 text-base md:h-12 md:text-[15px]"
+                  className="h-12 px-3.5 text-base md:h-12 md:text-[15px]"
                   name="email"
                   type="email"
                   placeholder="you@company.com"
@@ -141,7 +135,7 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
                   {!isRegister && (
                     <Link
                       href="/forgot-password"
-                      className="rounded-sm text-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
+                      className="rounded-sm text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
                     >
                       Forgot password?
                     </Link>
@@ -168,7 +162,7 @@ export function AuthCard({ mode, error, verified = false, reset = false, next }:
               </div>
             </form>
 
-            <p className="mt-6 border-t border-border/70 pt-5 text-center text-sm text-muted-foreground">
+            <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
               {isRegister ? "Already have an account?" : "New to KanbanKita?"}{" "}
               <Link
                 className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"

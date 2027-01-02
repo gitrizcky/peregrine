@@ -395,7 +395,7 @@ test.describe("task lists", () => {
 
   test("No date metadata meets text contrast in the light theme", async ({ page }) => {
     await openView(page, "Tasks");
-    await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
     const label = page.getByText("No date", { exact: true }).first();
     await expect(label).toBeVisible();
     const ratio = await label.evaluate((node) => {

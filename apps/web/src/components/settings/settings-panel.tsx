@@ -113,11 +113,11 @@ export function SettingsPanel({ reportingSettings, billing }: { reportingSetting
                   aria-current={activeSection === section.id ? "true" : undefined}
                   onClick={() => setActiveSection(section.id)}
                   className={cn(
-                    "flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
-                    activeSection === section.id && "bg-accent font-medium text-accent-foreground hover:bg-accent",
+                    "flex h-11 items-center gap-2.5 rounded-full px-3.5 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 md:h-10",
+                    activeSection === section.id && "bg-muted font-semibold text-foreground",
                   )}
                 >
-                  <section.icon className={cn("size-4", activeSection === section.id && "text-primary")} />
+                  <section.icon className="size-4" />
                   {section.label}
                 </a>
               </li>

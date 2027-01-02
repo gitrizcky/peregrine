@@ -21,7 +21,7 @@ export function PasswordField({
     <div className="relative">
       <Input
         id="auth-password"
-        className="auth-input h-12 pr-12 pl-3.5 text-base md:h-12 md:text-[15px]"
+        className="h-12 pr-12 pl-3.5 text-base md:h-12 md:text-[15px]"
         name="password"
         type={visible ? "text" : "password"}
         placeholder={autoComplete === "new-password" ? "Create a password" : "Enter your password"}
@@ -53,7 +53,7 @@ export function SubmitButton({ label, pendingLabel }: { label: string; pendingLa
       <Button
         type="submit"
         disabled={pending}
-        className="auth-submit h-12 w-full gap-2 rounded-lg text-[15px] font-semibold disabled:opacity-80 md:h-12"
+        className="h-12 w-full gap-2 text-[15px] font-semibold disabled:opacity-80 md:h-12"
       >
         {pending ? (
           <>
