@@ -1,8 +1,8 @@
 /*
- * "Studio" skin: the signed-in workspace only. See DESIGN.md at the repository root.
+ * "Studio" skin: the workspace, public and auth pages. See DESIGN.md at the repository root.
  *
- * Scoped to html[data-skin="studio"] (set by app/(workspace)/layout.tsx), so the marketing, auth and founder
- * pages keep the tokens in globals.css. The attribute sits on <html> because dialogs and menus are portaled to <body>.
+ * Scoped to html[data-skin="studio"] (set by each area's root layout), so the founder pages keep the tokens in
+ * globals.css. The attribute sits on <html> because dialogs and menus are portaled to <body>.
  */
 html[data-skin="studio"] {
   --ground: #e7eadd;

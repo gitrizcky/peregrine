@@ -194,15 +194,11 @@ export function FeatureTour({ className }: { className?: string }) {
       lang="en"
       data-tour-running={running}
       data-tour-static={!wantsPlay}
-      className={cn("auth-showcase relative flex min-w-0 flex-col rounded-2xl border p-3 min-[360px]:p-4 sm:p-6 lg:p-8", className)}
+      className={cn("auth-showcase relative flex min-w-0 flex-col py-4", className)}
       onPointerEnter={(event) => onPointerHover(event, true)}
       onPointerLeave={(event) => onPointerHover(event, false)}
     >
-      <p className="flex items-center gap-2 text-xs font-medium text-primary">
-        <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-        KanbanKita workspace
-      </p>
-      <h2 id={`${baseId}-heading`} className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">
+      <h2 id={`${baseId}-heading`} className="text-2xl font-bold tracking-[-0.035em] text-balance sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">
         Your team’s work, moving forward.
       </h2>
       <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
@@ -213,7 +209,7 @@ export function FeatureTour({ className }: { className?: string }) {
         <div
           role="tablist"
           aria-label="Product features"
-          className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-xl border border-border/80 bg-background/60 p-1"
+          className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-full bg-sidebar-accent p-1"
         >
           {features.map((item, index) => {
             const selected = index === active;
@@ -233,8 +229,8 @@ export function FeatureTour({ className }: { className?: string }) {
                 onClick={() => select(index)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
                 className={cn(
-                  "relative flex h-10 min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-0.5 text-[11.5px] font-medium tracking-tight min-[360px]:text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:text-[13px]",
-                  selected ? "bg-muted text-foreground shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground",
+                  "relative flex h-10 min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full px-0.5 text-[11.5px] font-medium tracking-tight min-[360px]:text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:text-[13px]",
+                  selected ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <item.icon className={cn("hidden size-4 shrink-0 sm:block", selected && "text-primary")} aria-hidden />
@@ -243,7 +239,7 @@ export function FeatureTour({ className }: { className?: string }) {
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute inset-x-2 bottom-0.5 h-0.5 overflow-hidden rounded-full bg-border transition-opacity",
+                      "absolute inset-x-5 bottom-1 h-0.5 overflow-hidden rounded-full bg-border transition-opacity",
                       !wantsPlay && "opacity-0",
                     )}
                   >
@@ -267,7 +263,7 @@ export function FeatureTour({ className }: { className?: string }) {
             if (!wantsPlay) dispatch({ type: "show", index: playback === "finished" ? 0 : active, animate: false });
             setPlayback(wantsPlay ? "paused" : "playing");
           }}
-          className="flex h-12 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-background/60 sm:w-auto sm:px-3.5 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-60"
+          className="flex h-12 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sidebar-accent sm:w-auto sm:px-3.5 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-60"
         >
           {wantsPlay ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           <span className="hidden sm:inline">{wantsPlay ? "Pause" : playback === "finished" ? "Replay" : "Play"}</span>
@@ -275,7 +271,7 @@ export function FeatureTour({ className }: { className?: string }) {
       </div>
 
       <div id={panelId} role="tabpanel" aria-labelledby={tabId(active)} className="mt-3">
-        <div className="tour-frame overflow-hidden rounded-xl border">
+        <div className="tour-frame overflow-hidden rounded-panel border">
           <div aria-hidden className="flex h-8 items-center gap-1.5 border-b border-border/70 px-3">
             <span className="size-2 rounded-full bg-muted-foreground/30" />
             <span className="size-2 rounded-full bg-muted-foreground/30" />

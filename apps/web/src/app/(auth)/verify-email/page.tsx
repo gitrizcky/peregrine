@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthBrand } from "@/components/auth/auth-brand";
 import { ResendVerificationForm, VerifyEmailForm } from "@/components/auth/email-verification-forms";
 import { canVerifyEmail } from "@/lib/server/email-verification";
 
@@ -12,10 +13,10 @@ export default async function VerifyEmailPage({ searchParams }: {
   const hasToken = token !== undefined;
   const valid = typeof token === "string" && await canVerifyEmail(token);
   return (
-    <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
-      <section aria-labelledby="verification-title" className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">KanbanKita</p>
-        <h1 id="verification-title" className="mt-6 text-2xl font-semibold">
+    <main className="auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
+      <section aria-labelledby="verification-title" className="auth-panel w-full max-w-md p-6 sm:p-8">
+        <AuthBrand />
+        <h1 id="verification-title" className="mt-6 text-[26px] leading-8 font-bold tracking-[-0.03em]">
           {valid ? "Verify your email" : hasToken ? "Verification link unavailable" : "Check your email"}
         </h1>
         {valid ? <>

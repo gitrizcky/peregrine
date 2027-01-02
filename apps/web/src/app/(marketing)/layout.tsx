@@ -5,6 +5,10 @@ import { SiteDocument } from "@/components/site-document";
 import { BrandMark } from "@/components/marketing/brand-mark";
 import { AccountLinks } from "@/components/marketing/account-links";
 import { JsonLd, businessAddressText, businessPhone, contact, origin, owner, siteGraph, whatsappUrl } from "@/lib/marketing/site";
+import { MainNav } from "@/components/marketing/main-nav";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { studioSans } from "@/lib/studio-font";
+import "@/app/studio-skin.css";
 import "@/components/marketing/marketing.css";
 export const metadata: Metadata = {
   metadataBase: new URL(origin), title: { default: "KanbanKita", template: "%s | KanbanKita" },
@@ -14,14 +18,14 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "KanbanKita", statusBarStyle: "default" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <SiteDocument lang="id"><JsonLd value={siteGraph} /><div className="marketing">
+  return <SiteDocument lang="id" skin="studio" theme="light" className={studioSans.variable}><JsonLd value={siteGraph} /><div className="marketing">
     <a href="#konten" className="skip-link">Langsung ke konten</a>
-    <header className="mk-header"><Link className="mk-logo" href="/" aria-label="KanbanKita beranda"><BrandMark /> KanbanKita</Link>
-      <nav aria-label="Navigasi utama"><Link href="/fitur">Fitur</Link><Link href="/harga">Harga</Link><Link href="/panduan">Panduan</Link><Link href="/template">Template</Link></nav>
+    <SiteHeader><Link className="mk-logo" href="/" aria-label="KanbanKita beranda"><BrandMark /> KanbanKita</Link>
+      <MainNav />
       <AccountLinks />
-    </header>
-    <main id="konten">{children}</main>
-    <footer className="mk-footer"><div><Link className="mk-logo" href="/">KanbanKita<span className="mk-dot" /></Link><p>Kerja tim yang lebih terarah.</p></div>
+    </SiteHeader>
+    <main id="konten" className="mk-canvas">{children}</main>
+    <footer className="mk-footer"><div><Link className="mk-logo" href="/"><BrandMark /> KanbanKita</Link><p>Kerja tim yang lebih terarah.</p></div>
       <nav aria-label="Informasi"><Link href="/tentang">Tentang</Link><Link href="/privasi">Privasi</Link><Link href="/ketentuan">Ketentuan</Link><a href={`mailto:${contact}`}>Hubungi kami</a></nav>
       <address>
         <span className="mk-contact"><MapPin aria-hidden size={15} />{businessAddressText}</span>

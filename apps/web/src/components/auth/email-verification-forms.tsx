@@ -26,7 +26,7 @@ export function ResendVerificationForm() {
       <div className="space-y-2">
         <label htmlFor="resend-email" className="block text-sm font-medium">Email</label>
         <Input id="resend-email" name="email" type="email" autoComplete="email" required maxLength={254}
-          className="auth-input h-12" aria-describedby={state.error ? "resend-error" : undefined} />
+          className="h-12" aria-describedby={state.error ? "resend-error" : undefined} />
       </div>
       <div className="space-y-2">
         <label htmlFor="auth-password" className="block text-sm font-medium">Password</label>

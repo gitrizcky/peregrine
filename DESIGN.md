@@ -1,11 +1,11 @@
 # KanbanKita design system: Studio
 
-The look of the signed-in workspace: one white sheet on sage ground, large plain headings, pill controls, and two accent colours that each mean one thing.
+The look of KanbanKita, from the landing page to the workspace: one white sheet on sage ground, large plain headings, pill controls, and two accent colours that each mean one thing.
 
-**Applies to** `app/(workspace)`. Marketing, auth and founder pages keep the emerald tokens in `globals.css`.
-**Tokens live in** `apps/web/src/app/workspace-skin.css`, scoped to `html[data-skin="studio"]`. Change a value there, not in a component.
+**Applies to** `app/(workspace)`, `app/(marketing)`, `app/(auth)` and the 404 page. Only the private founder pages keep the emerald tokens in `globals.css`.
+**Tokens live in** `apps/web/src/app/studio-skin.css`, scoped to `html[data-skin="studio"]`. Change a value there, not in a component.
 
-**Theme:** the workspace is light until someone picks dark. Only the toggle saves a choice (`kanbankita-theme`).
+**Theme:** the workspace is light until someone picks dark. Only the toggle saves a choice (`kanbankita-theme`). Account pages follow it; public pages are always light.
 **Home:** signing in, or opening a workspace, lands on Today.
 
 ## Principles
@@ -89,6 +89,21 @@ Sentence case everywhere. No all-caps labels.
 
 **Empty state.** Say what is true and what will appear here. Offer the action if there is one.
 
+## Public pages
+
+Styles are in `components/marketing/marketing.css`, built only from the tokens above.
+
+- **Shell:** header and footer sit on the ground, the page is one white canvas. The header stays in view and lifts onto a white bar at 90% opacity once the page scrolls under it; on phones only the menu row stays. The menu is one `muted` capsule, and the section being read is its white pill.
+- **Type:** h1 34 to 60px, h2 26 to 38px, both 700. Body is 15 to 18px, because these pages are read, not scanned.
+- **Lime:** the active explorer tab, the three step cards on the home page (`.mk-steps`), and one closing call to action per page (`.mk-cta`). Nowhere else. Selected choices use `accent` with an ink border.
+- **Cards** are `muted` wells without a border. The second button on a well is a plain white pill.
+- **No eyebrow above a heading** unless it carries information, such as an order number.
+- **Screenshots** come from `scripts/capture-marketing.ts`, at twice the display size, with the fictional team in `scripts/marketing-demo.ts`. Use believable work, never placeholder titles. Re-run it when the workspace's look changes.
+
+## Account pages
+
+Sign-in, registration, password and invitation pages: one white 28px sheet (`.auth-panel`) on the ground, starting with `AuthBrand`. The product tour sits beside it directly on the ground.
+
 ## Today: what each number means
 
 Logic is in `lib/today.ts`, tested in `today.test.ts`.
@@ -114,7 +129,7 @@ Short, specific, calm. "Nothing is waiting on you", not "Woohoo, inbox zero!". N
 
 ## Don't
 
-- Put lime on more than navigation, one tile and one count per screen.
+- Put lime on more than navigation, one tile and one count per screen (public pages: see above).
 - Add gradients, glass, or coloured side stripes on cards.
 - Nest a bordered card in a bordered card.
 - Hard-code a hex value in a component.

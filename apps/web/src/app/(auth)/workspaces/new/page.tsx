@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthBrand } from "@/components/auth/auth-brand";
 import { logoutAction } from "@/actions/auth-actions";
 import { createWorkspaceAction } from "@/actions/workspace-actions";
 import { SubmitButton } from "@/components/auth/auth-form-controls";
@@ -19,10 +20,10 @@ export default async function NewWorkspacePage({ searchParams }: {
   const current = memberships[0];
   const full = quota.used >= quota.plan.workspaces;
   return (
-    <main className="dark auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
-      <section aria-labelledby="new-workspace-title" className="auth-panel w-full max-w-md rounded-2xl border p-6 sm:p-8">
-        <p className="text-sm font-semibold">KanbanKita</p>
-        <h1 id="new-workspace-title" className="mt-6 text-2xl font-semibold">
+    <main className="auth-shell flex min-h-dvh items-center justify-center px-4 py-10">
+      <section aria-labelledby="new-workspace-title" className="auth-panel w-full max-w-md p-6 sm:p-8">
+        <AuthBrand />
+        <h1 id="new-workspace-title" className="mt-6 text-[26px] leading-8 font-bold tracking-[-0.03em]">
           {current ? "Create a workspace" : "You're not in a workspace yet"}
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -53,7 +54,7 @@ export default async function NewWorkspacePage({ searchParams }: {
             </label>
             <Input
               id="workspace-name"
-              className="auth-input h-12 px-3.5 text-base md:h-12 md:text-[15px]"
+              className="h-12 px-3.5 text-base md:h-12 md:text-[15px]"
               name="name"
               defaultValue={`${user.name.split(" ")[0] || "My"} Workspace`}
               maxLength={80}

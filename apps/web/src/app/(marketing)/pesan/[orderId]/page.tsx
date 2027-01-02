@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ orderId: stri
   const confirmText = `Halo KanbanKita, saya sudah membayar pesanan ${order.orderNumber} (paket ${order.plan.name}, ${order.period.label.toLowerCase()}, ${rupiah(order.amount)}) untuk workspace ${order.workspaceName}.`;
 
   return <section className="mk-wrap mk-checkout">
-    <p className="mk-eyebrow"><span className="mk-dot" /> Pesanan {order.orderNumber}</p>
+    <p className="mk-eyebrow">Pesanan {order.orderNumber}</p>
     <h1>{order.status === "pending" ? "Selesaikan pembayaran" : statusLabels[order.status]}</h1>
 
     <div className="mk-checkout-grid">

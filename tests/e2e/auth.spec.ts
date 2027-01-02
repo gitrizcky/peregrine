@@ -180,7 +180,7 @@ test.describe("feature tour", () => {
   test("tour transitions never move the form", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openTour(page);
-    const form = page.locator("form");
+    const form = page.locator("form", { has: page.getByLabel("Email") });
     const before = await form.boundingBox();
 
     for (let step = 0; step < 4; step += 1) {
@@ -200,12 +200,17 @@ test.describe("feature tour", () => {
 });
 
 test.describe("auth form", () => {
-  test("the dark auth design preserves the saved light workspace theme", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("peregrine-theme", "light"));
+  test("account pages follow the saved workspace theme and public pages stay light", async ({ page }) => {
     await page.goto("/login");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await expect(page.locator("main")).toHaveClass(/dark/);
-    expect(await page.evaluate(() => localStorage.getItem("peregrine-theme"))).toBe("light");
+
+    await page.evaluate(() => localStorage.setItem("kanbankita-theme", "dark"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+
+    await page.goto("/");
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    expect(await page.evaluate(() => localStorage.getItem("kanbankita-theme"))).toBe("dark");
   });
 
   test("login has labeled fields, password visibility, and register navigation", async ({ page }) => {
@@ -285,7 +290,7 @@ test.describe("responsive layout", () => {
   test("form comes before the showcase below 1024px", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.goto("/login");
-    const form = await page.locator("form").boundingBox();
+    const form = await page.locator("form", { has: page.getByLabel("Email") }).boundingBox();
     const tour = await page.getByRole("tablist", { name: "Product features" }).boundingBox();
     expect(form!.y).toBeLessThan(tour!.y);
   });
@@ -298,7 +303,7 @@ test.describe("registration email verification", () => {
     await page.getByLabel("Display name").fill("Verification Guest");
     await page.getByLabel("Email", { exact: true }).fill("invalid-email");
     await page.getByLabel("Password", { exact: true }).fill(MAYA.password);
-    await page.locator("form").evaluate((form: HTMLFormElement) => { form.noValidate = true; });
+    await page.locator("form", { has: page.getByLabel("Email") }).evaluate((form: HTMLFormElement) => { form.noValidate = true; });
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page).toHaveURL(/\/register\?error=invalid$/);
     await page.getByLabel("Display name").fill("Verification Guest");

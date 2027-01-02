@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { SiteDocument } from "@/components/site-document";
-import "@/app/workspace-skin.css";
-
-const studioSans = Plus_Jakarta_Sans({ variable: "--font-studio", display: "optional", subsets: ["latin"] });
+import { studioSans } from "@/lib/studio-font";
+import "@/app/studio-skin.css";
 
 export const metadata: Metadata = { title: "KanbanKita", description: "Your team's project workspace.", robots: { index: false, follow: false },
   icons: { icon: "/icon.svg", apple: "/apple-icon.png" }, appleWebApp: { capable: true, title: "KanbanKita", statusBarStyle: "default" } };
